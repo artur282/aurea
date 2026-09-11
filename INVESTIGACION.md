@@ -30,8 +30,8 @@ Lo que cubría el subagente caído lo verifiqué yo directamente: `MediaMuxer.Ou
 | `androidx.datastore:datastore-preferences` **1.2.1** | Google Maven | ✅ existe (1.3.x es alpha) |
 | `androidx.work:work-runtime-ktx` **2.11.2** | Google Maven | ✅ existe |
 | `com.google.mlkit:text-recognition` **16.0.1** | Google Maven | ✅ existe (para v2, no v1) |
-| `com.github.techempower-org.VoxSherpa-TTS:engine-lib` **2.10.0** | JitPack | ✅ builds `ok` (plan B del motor) |
-| `org.mp4parser:muxer` **1.9.56** | Maven Central | ✅ Apache-2.0. Necesario para escribir los capítulos del M4B (`MediaMuxer` no los soporta) |
+| `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` | JitPack | ✅ builds `ok`. **Coordenada corregida** (2026-09-10) leyendo el `core-playback/build.gradle.kts` de candela: este documento la tenía mal escrita como `.VoxSherpa-TTS:engine-lib`, que no es una coordenada Gradle válida |
+| `org.mp4parser:muxer` **1.9.56** | Maven Central | ✅ Apache-2.0. Sirve para escribir los capítulos del M4B (`MediaMuxer` no los soporta). ⚠️ **No es la única vía**: candela los escribe **a mano** en JVM puro, sin mp4parser — ver `docs/estudio-candela.md` §5 |
 | ~~`com.arthenica:ffmpeg-kit`~~ | — | ❌ **Retirado** (jul-2026). Su sucesor es *source-only* y no publica en Maven Central: en `com/arthenica/` solo quedan `smart-exception-*`. **No se usa** |
 
 **Lección:** el intento anterior en Flutter murió, entre otras cosas, porque `pdfbox-android` vivía en `jcenter`, que desapareció. Hoy está en **Maven Central** y el problema no existe.
@@ -130,7 +130,7 @@ Lo verificado leyendo sus ficheros de build **y su código** (clon superficial e
 | Estructura | **48 módulos** según su propia documentación; **49 `include(...)`** contados en su `settings.gradle.kts` |
 | Stack **que declara candela** | Kotlin 2.4.10, AGP 9.4.0, KSP 2.3.11, Compose BOM 2026.08.00, Media3 1.11.0, Room 2.8.4, Hilt, JVM 17 → el stack **verificado para nosotros** es un poco más nuevo (§2 de `ARQUITECTURA.md`) |
 | SDK | `minSdk = 26`, `targetSdk = 36` |
-| Motor | AAR `com.github.techempower-org.VoxSherpa-TTS:engine-lib` (JitPack, 2.10.0 ✅) con las cuatro familias dentro (`KokoroEngine`, `KittenEngine`, `SupertonicEngine`, Piper), **más** un motor de nube (`:source-azure`) y `SystemTtsEngine` (el TTS del sistema) |
+| Motor | `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` **y** `com.github.k2-fsa:sherpa-onnx:1.13.4`, ambos por JitPack — coordenadas literales de su `core-playback/build.gradle.kts`. Dentro, las cuatro familias (`KokoroEngine`, `KittenEngine`, `SupertonicEngine`, Piper), **más** un motor de nube (`:source-azure`) y `SystemTtsEngine` |
 | Comentario clave | *"We link the engines in-process to bypass Android's TextToSpeech framework path (its small AudioTrack buffer underruns between sentences on modest hardware)"* |
 
 **Lo que cambia el encuadre: candela NO es un conversor de EPUB a audiolibro.** Es un lector con **~30 fuentes enchufables** (`:source-reddit`, `:source-arxiv`, `:source-wikipedia`, `:source-epub`, `:source-pdf`, `:source-ocr`, `:source-azure`…) montadas con un patrón *plugin* propio (`@SourcePlugin` + KSP → Hilt `@IntoSet`), más chat con LLM (`:core-llm`), sincronización (`:core-sync`), Wear OS (`:wear`) y *baseline profile*. **Sus 48 módulos son de la matriz de fuentes y de eso, no del audio.** Los que resuelven *nuestro* problema son seis: `:core-playback`, `:core-data`, `:core-ui`, `:source-epub`, `:source-pdf`, `:source-audiobook-writer`.
@@ -164,9 +164,29 @@ Detalles que se copian sin coste (son ideas, no código):
 
 **Por qué no se copia:** es GPL-3, así que se puede *leer* (y se cita), no *copiar* sin liberar. Y su tamaño no es un objetivo: seis módulos resuelven este problema; los otros cuarenta y dos resuelven *su* producto.
 
-✅ **Estudio cerrado el 2026-09-10.** El subagente que lo tenía encargado murió sin entregar informe, pero dejó el clon del repo en disco y de ahí salió todo lo de arriba; su transcripción está en `%LOCALAPPDATA%\hermes\cache\delegation\live\deleg_f964fff2\task-0.log`. Queda por leer (no hace falta todavía): su esquema Room completo, su escritura de M4B y `:core-sync`.
+✅ **Estudio cerrado el 2026-09-10. Hay dos fuentes y conviene no confundirlas:**
 
-**Acciones que salen de aquí:** (1) fase 1 — comparar `BreakIterator` con el segmentador propio contra los 42 EPUB; (2) fase 3 — **puerta de silencio**: un capítulo no se marca `DONE` si su audio es silencio, y (3) fase 3 — clave de caché = voz + velocidad + versión del troceador.
+- El **informe del subagente** —632 líneas, **120 afirmaciones marcadas `[V]`** (leídas en el fichero citado) y 7 `[NV]` (no verificadas, con la ruta que se intentó)— está guardado en este repo: **[`docs/estudio-candela.md`](docs/estudio-candela.md)**. Es la referencia detallada: los 49 módulos uno a uno, el contrato de ficheros que necesita el motor, el esquema Room completo, la matemática de los capítulos M4B y siete subsecciones de trampas citadas literalmente.
+- Mi **lectura propia del clon**, que produjo la tabla de arriba cuando creí que el informe se había perdido. Fue un error de lectura por mi parte, no del subagente.
+
+**Correcciones que ese informe impone sobre lo que yo había escrito:**
+
+| Yo había puesto | Lo verificado en su código |
+|---|---|
+| Coordenada `...VoxSherpa-TTS:engine-lib` | `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` **+** `com.github.k2-fsa:sherpa-onnx:1.13.4` (JitPack). La mía no era una coordenada Gradle válida |
+| Umbral de *underrun* de 7 000 ms | Es el umbral; el hueco **medido** fue **8 021 ms de mediana** y **19 601 ms** el peor caso, con RTF **0,285×** |
+| «Sustituyen el pipeline por caché» | Además: *"No in-pipeline tuning closes the gap when synthesis \< playback rate"* → render a disco **y** `pause-buffer-resume` cuando el margen baja de 2 s, con cola de 8 trozos y `AudioTrack` al `minBufferSize` |
+| «Su exportación esquiva `mediaProcessing`» | Exacto, y ahora sé cómo: `@HiltWorker CoroutineWorker` + `setForeground(..., FOREGROUND_SERVICE_TYPE_DATA_SYNC)`, con `requiresStorageNotLow` y `enqueueUniqueWork(..., KEEP)` |
+| — | Su formato de export es **AAC-LC mono 64 kbps en MP4** (`MediaCodec` + `MediaMuxer`), no Opus: así los átomos de capítulos van en el mismo contenedor |
+| — | Room: **15 entidades, 13 DAOs, `version = 19`, `exportSchema = true`**. El progreso se guarda **por `charOffset` + `paragraphIndex`**, no por milisegundos (su trampa #965: un offset obsoleto hace que la reproducción «salte hacia delante») |
+| — | EPUB con `android.util.Xml` / `XmlPullParser` (**no Readium**); el PDF devuelve `null` si no hay capa de texto y **entonces** enruta a OCR (`PdfRenderer` → bitmap → ML Kit) |
+| — | `EngineMutex @Singleton` porque el motor nativo es un *singleton* y WorkManager puede ser un segundo hilo entrando en JNI |
+| — | En el export renderizan a **1.0×** aunque la velocidad del usuario sea otra (compromiso aceptado: si no, la caché se llena de velocidades) |
+| — | Su `Mp4MetadataInjector` **anexa `udta` al final y crece el `size` de `moov`**: sólo es seguro si `moov` está al final, y si no **se salta en silencio** |
+
+Queda sin leer (no hace falta todavía): el cuerpo completo de `EnginePlayer.kt`, las reglas exactas de `SentenceChunker`, `VoiceManager`, y 43 `.md` de su carpeta `docs/`.
+
+**Acciones que salen de aquí:** (1) fase 1 — comparar `BreakIterator` con el segmentador propio contra los 42 EPUB; (2) fase 2 — comprobar en JitPack la coordenada corregida `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` **antes** de pelear con el AAR oficial, y tenerla de plan B real; (3) fase 3 — **puerta de silencio**: un capítulo no se marca `DONE` si su audio es silencio; (4) fase 3 — clave de caché = voz + velocidad + versión del troceador; (5) fase 3 — decidir el M4B (v2): `mp4parser` o átomos a mano.
 
 ---
 

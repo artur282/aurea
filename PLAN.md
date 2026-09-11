@@ -141,7 +141,7 @@ Trabajo:
 - `MediaMuxer` (o escritura propia de páginas Ogg si el muxer da guerra) → un fichero por capítulo + `sidecar.json` con `startMs/endMs` por frase (§9).
 - `WorkManager` + servicio en primer plano `foregroundServiceType="mediaProcessing"` ✅ con notificación de progreso real.
 - Estado en Room (`ConversionJob`), fichero `.part` → renombrado atómico, y **`onTimeout` implementado** por el límite de **6 h por cada 24 h** que impone la plataforma ✅.
-- ⚠️ `MediaMuxer` **no tiene API de capítulos**: el M4B con capítulos (v2) se escribirá con **mp4parser 1.9.56** (Apache-2.0), que Media3 1.11.0 ya sabe leer. **Nada de ffmpeg**: ffmpeg-kit está retirado y su sucesor no publica binarios.
+- ⚠️ `MediaMuxer` **no tiene API de capítulos**: el M4B con capítulos (v2) se escribirá con **mp4parser 1.9.56** (Apache-2.0), que Media3 1.11.0 ya sabe leer — o escribiendo los átomos a mano en JVM puro, que es lo que hace candela (`docs/estudio-candela.md` §5). **Nada de ffmpeg**: ffmpeg-kit está retirado y su sucesor no publica binarios.
 - Al importar, `takePersistableUriPermission` es **obligatorio**: sin él, el permiso del libro se pierde al cerrar la app.
 
 **Criterio de aceptación.**

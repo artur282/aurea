@@ -31,7 +31,7 @@
 | Room | **2.8.5** | ✅ **Google Maven** (no Central) |
 | DataStore | 1.2.1 | ✅ Google Maven (1.3.x es alpha; no la queremos) |
 | Paging · Navigation · Hilt | 3.5.1 · 2.10.1 · 2.60.1 (o Koin 4.2.2) | ✅ verificado |
-| mp4parser (capítulos del M4B) | **org.mp4parser:muxer:1.9.56** | ✅ Apache-2.0. Hace falta porque `MediaMuxer` **no tiene API de capítulos** |
+| mp4parser (capítulos del M4B) | **org.mp4parser:muxer:1.9.56** | ✅ Apache-2.0. Hace falta porque `MediaMuxer` **no tiene API de capítulos**. Alternativa verificada en la app de referencia: escribir los átomos a mano en JVM puro, sin dependencia (`docs/estudio-candela.md` §5) |
 | WorkManager | 2.11.2 | ✅ Google Maven |
 | pdfbox-android (`com.tom-roush:pdfbox-android`) | 2.0.27.0 | ✅ **Maven Central**, 29 versiones. El infierno de jcenter que mató el intento Flutter ya no existe |
 | Readium kotlin-toolkit (`readium-shared`, `readium-streamer`) | 3.3.0 | ✅ Maven Central, BSD-3 |
@@ -98,7 +98,7 @@ El paso [5] es el que define la arquitectura entera: **como sintetizamos por fra
 | Fallback | **AAC/M4A 48 kbps mono** | El **encoder Opus entra en API 29** ✅ (Android 10). En 26–28 no hay Opus: se detecta en runtime y se usa AAC |
 | Prohibido | WAV PCM | **158,8 MB/hora** ✅. Un libro de 15 h = 2,4 GB. Con 28 GB libres (Q15) te caben 11 libros y ya no es una biblioteca |
 | Capítulos | **Un fichero por capítulo** + índices en Room | Borrar lo ya oído, cambiar de voz por capítulo, reanudar sin recomprimir. M4B llega en v2 como *export* |
-| M4B con capítulos (v2, *export*) | Pista de capítulos **QuickTime** escrita con **mp4parser 1.9.56** (Apache-2.0) | ✅ Media3 **1.11.0** lee esos capítulos y los expone como `androidx.media3.extractor.metadata.Chapter` (`getStartTimeMs` / `getEndTimeMs` / `getTitle`, anotado `@UnstableApi`) → navegación nativa. Ojo: los tiempos vienen relativos al *Period*, hay que restar el `windowOffset` antes de `seekTo`. **No hay `seekToChapter()` de alto nivel** |
+| M4B con capítulos (v2, *export*) | Pista de capítulos **QuickTime** escrita con **mp4parser 1.9.56** (Apache-2.0) o **a mano** como candela (`docs/estudio-candela.md` §5) | ✅ Media3 **1.11.0** lee esos capítulos y los expone como `androidx.media3.extractor.metadata.Chapter` (`getStartTimeMs` / `getEndTimeMs` / `getTitle`, anotado `@UnstableApi`) → navegación nativa. Ojo: los tiempos vienen relativos al *Period*, hay que restar el `windowOffset` antes de `seekTo`. **No hay `seekToChapter()` de alto nivel** |
 | Detección | `Build.VERSION.SDK_INT >= 29` en runtime | Un solo APK sirve en tu S23 y en cualquier móvil viejo. No subimos `minSdk` por un encoder |
 
 ⚠️ El muxer Ogg de Android (`MediaMuxer` con `MUXER_OUTPUT_OGG`) es el punto con más riesgo de la fase 3. **Plan B ya decidido:** si da problemas, AAC/M4A; y si el formato contenedor sigue estorbando, escribir las páginas Ogg a mano (Opus es un formato de páginas sencillo) o pasar a `.opus` crudo sin muxer. No se bloquea el proyecto por un contenedor.
@@ -112,7 +112,7 @@ El paso [5] es el que define la arquitectura entera: **como sintetizamos por fra
 | Ruta | Cuándo | Nota |
 |---|---|---|
 | **A. AAR oficial de sherpa-onnx** ← elegida (Q17a) | Fase 2 | Descargar `sherpa-onnx-v1.13.8-android.tar.bz2` ✅, copiar las `.so` a `jniLibs/<abi>`, compilar con `./gradlew :sherpa_onnx:assembleRelease`. API Kotlin `OfflineTts` / `generateWithCallback` |
-| B. `VoxSherpa-TTS:engine-lib` (JitPack, 2.10.0 ✅) | Plan B | Ya empaquetado y resuelto. Añade dependencia de un proyecto de 10★ |
+| B. `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` (JitPack) | Plan B | Ya empaquetado, resuelto y **verificado en producción en candela** (su `core-playback/build.gradle.kts` usa esa coordenada + `com.github.k2-fsa:sherpa-onnx:1.13.4`) |
 | **D. `TextToSpeech` del sistema** ← elegida (Q17d) | Siempre disponible | Voz de reserva y "léeme esta frase". Cero MB. **No** es el motor de conversión: se corta con la pantalla apagada. ⚠️ Y **no puede hacer read-along**: `onRangeStart()` solo funciona si el motor lo implementa, y los motores neuronales instalables (como HayaiTTS) **nunca llaman a `SynthesisCallback.rangeStart()`**. El resaltado fino es exclusivo de nuestro motor in-process |
 
 `<queries>` con `TTS_SERVICE` en el manifiesto (obligatorio en API 30+ para poder ver el motor del sistema).
@@ -300,7 +300,7 @@ Caché máxima, "borrar lo escuchado automáticamente", velocidad por defecto, s
 
 | # | Riesgo | Prob. | Plan B |
 |---|---|---|---|
-| 1 | Integrar el AAR de sherpa-onnx y las 3 piezas del modelo | Media | Copiar el modelo por cable en vez de descargarlo; en último término `VoxSherpa-TTS:engine-lib` (JitPack 2.10.0 ✅) o el TTS del sistema |
+| 1 | Integrar el AAR de sherpa-onnx y las 3 piezas del modelo | Media | Copiar el modelo por cable en vez de descargarlo; en último término `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` (JitPack) o el TTS del sistema |
 | 2 | El muxer Ogg de Android no produce un fichero válido | Media | AAC/M4A (§5); si el contenedor sigue estorbando, escribir las páginas Ogg a mano |
 | 3 | El motor no arranca: `"Failed to create offline tts"` | Media-alta | Es el fallo exacto del prototipo. Checklist: ¿están las 3 piezas?, ¿la ruta es correcta?, ¿el ABI es arm64? |
 | 4 | RTF peor de lo esperado → convertir un libro tarda horas | Baja-media | Referencia: 0,357 en una Pi 4 ✅. Mitigación: convertir solo el capítulo que vas a oír; el resto bajo demanda |
