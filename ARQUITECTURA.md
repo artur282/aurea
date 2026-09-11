@@ -24,7 +24,7 @@
 | AGP / Gradle | **9.4.0 / 9.7.1** | ✅ verificado |
 | Compose BOM | **2026.09.00** (Material3 1.4.0) | ✅ verificado |
 | JDK / JVM target | JBR 25 (IDE) → **target 17** | ✅ `jbr/bin/java.exe` = OpenJDK **25.0.2**; target 17 es el estándar Android actual |
-| minSdk / targetSdk | **26 / 36** | ✅ candela: `minSdk = 26`, `targetSdk = 36` |
+| minSdk / targetSdk / compileSdk | **26 / 36 / 37** | ✅ candela usa `minSdk = 26` y `targetSdk = 36`; `compileSdk = 37` porque es la plataforma que quedó instalada (tabla de estado del `PLAN.md`) |
 | Media3 (ExoPlayer + Session) | **1.11.0** | ✅ **Google Maven** (⚠️ androidx **no está en Maven Central**: verificado que el directorio `androidx/media3/` no existe en Central). minSdk 23. **Es la versión mínima útil**: la primera que navega capítulos de MP4/M4A/M4B nativamente |
 | Room | **2.8.5** | ✅ **Google Maven** (no Central) |
 | DataStore | 1.2.1 | ✅ Google Maven (1.3.x es alpha; no la queremos) |

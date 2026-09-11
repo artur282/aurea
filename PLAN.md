@@ -29,7 +29,7 @@ Concretado en números, para que no sea una frase bonita:
 | Hecho | Estado |
 |---|---|
 | Android Studio instalado | ✅ build 261 (2026.1), con **JDK 25** dentro |
-| SDK de Android | ❌ **falta todo**: en `AppData/Local/Android/Sdk` solo hay `licenses` y `sources`. **Sin plataformas, sin build-tools, sin `adb`** |
+| SDK de Android | ✅ **instalado (2026-09-10)**: `platforms;android-37.0` (+ revision 2), `build-tools;36.0.0`, `platform-tools` → **`adb 37.0.1` funcionando**, `sources`, y `emulator` (inerte: **sin imagen de sistema**, no arranca). ⚠️ Sin `cmdline-tools` → no hay `sdkmanager` por consola |
 | Discos | ✅ C: 220 GB libres · G: 209 GB libres |
 | Espacio en el teléfono | 28 GB libres (Q15) |
 | Biblioteca | ✅ **42 EPUB** en `Documents/ebooks` (0,4–3,5 MB, saga Horus Heresy numerada 07–58) + **9 PDF** en 3 subcarpetas de `Documents/libros` (Habla / Seducción / Social) |
@@ -77,7 +77,12 @@ Cada fase tiene **entregable**, **criterio de aceptación medible** y **por qué
 **Entregable.** SDK instalado, teléfono conectado, proyecto Compose que arranca en el S23, repo con `git init` y primer commit.
 
 Pasos concretos:
-1. SDK Manager (dentro de Android Studio) → instalar: **SDK Platform 36**, **Build-Tools 36.0.x**, **Platform-Tools**, **cmdline-tools (latest)**. **NDK: NO** (el AAR de sherpa-onnx ya trae las `.so` arm64).
+1. ~~SDK Manager → `SDK Platform` + `Build-Tools` + `Platform-Tools`~~ ✅ **HECHO (2026-09-10)**. Quedó: `platforms;android-37.0`, `build-tools;36.0.0`, `platform-tools`, `sources`. Matices verificados:
+   - ⚠️ **No hay `cmdline-tools`** → no existe `sdkmanager` por consola. Sólo hace falta si quieres instalar SDKs sin abrir el IDE o montar CI (fase 6). Se instala en un clic cuando llegue el momento.
+   - ⚠️ Se instaló el **`emulator` pero sin imagen de sistema** → no arranca. **No se necesita**: el dispositivo de pruebas es el S23. Si algún día quieres emulador, son ~2 GB más de imagen — no ahora.
+   - **NDK: NO** (el AAR de sherpa-onnx ya trae las `.so` arm64). Correcto no haberlo puesto.
+   - **`compileSdk = 37`** (es la plataforma que hay) pero **`targetSdk = 36`**: compilar contra lo último y declarar comportamiento de Android 16. `minSdk = 26`. Si Gradle pide `build-tools;37.x`, se instala con un clic y se anota aquí.
+   - **App ID: `com.artur282.audilibros`** (tu handle de GitHub, verificado en el remoto de `odoo-sgu`). **No se cambia después** sin desinstalar.
 2. Rutas: dejar el SDK donde está (`C:\Users\Luis\AppData\Local\Android`) y el proyecto en `C:\Users\Luis\Documents\Desarrollo\audilibros apk`.
 3. En el S23: Ajustes → Acerca del teléfono → **Número de compilación ×7** → activar **Depuración USB**; conectar por cable y aceptar la huella.
 4. Windows → Herramientas del sistema → **Depuración de dispositivos**: elegir siempre **Modo MTP**. Por ahora se hará por cable (más fiable para depurar; la conexión inalámbrica queda como comodidad futura).

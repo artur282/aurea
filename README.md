@@ -27,7 +27,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Compilar
 
-Requiere Android Studio y el SDK de Android (`SDK Platform 36`, `Build-Tools 36.0.x`, `Platform-Tools`, `cmdline-tools`). El JDK viene incluido en Android Studio.
+Requiere Android Studio y el SDK de Android: **`platforms;android-37.0`**, **`build-tools;36.0.0`**, **`platform-tools`**. El JDK viene incluido en Android Studio. `cmdline-tools` es opcional (sólo para `sdkmanager` desde consola). `compileSdk 37` / `targetSdk 36` / `minSdk 26`.
 
 ```bash
 git clone <este repo>
