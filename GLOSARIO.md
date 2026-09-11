@@ -14,6 +14,7 @@
 | **JNI** | El puente para llamar desde Kotlin a código nativo (C/C++). El motor de voz lo usa por debajo |
 | **`minSdk` / `targetSdk`** | Versión mínima de Android que soporta la app (26 = Android 8) y versión para la que está desarrollada (36) |
 | **AGP / KSP / Compose BOM** | El plugin de Gradle para Android, el procesador de anotaciones (lo necesita Room) y el fichero que fija la versión coherente de toda la UI Compose |
+| **KGP (Kotlin Gradle Plugin)** | El plugin que hace que Gradle compile Kotlin. Desde **AGP 9** viene **incorporado**: ya **no** se aplica `org.jetbrains.kotlin.android` (hacerlo rompe el build con un error explícito). Para usar una versión de Kotlin distinta a la que trae AGP (2.2.10) hay que declararla en el bloque `buildscript` del `build.gradle.kts` raíz |
 | **R8** | El optimizador/compresor de código del build de release |
 
 ## La app

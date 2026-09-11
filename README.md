@@ -6,7 +6,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Estado
 
-**Fase 0 — entorno.** El plan y la arquitectura están cerrados; el SDK de Android está pendiente de instalar.
+**Fase 0 — entorno (casi cerrada).** Plan y arquitectura cerrados; SDK instalado (`platforms;android-37.0`, `build-tools;36.0.0`, `platform-tools` con `adb` 37.0.1); esqueleto Gradle de **4 módulos** (`:app`, `:core`, `:data`, `:tts`) escrito y **verificado compilando**: `:core:test` **11/11 en verde** y `:app:assembleDebug` → APK de **12 MB**. Falta el paso humano: conectar el S23 por USB con depuración activada.
 
 ## Documentación
 
@@ -33,6 +33,12 @@ Requiere Android Studio y el SDK de Android: **`platforms;android-37.0`**, **`bu
 git clone <este repo>
 # abrir la carpeta en Android Studio y ejecutar, o:
 ./gradlew assembleDebug
+```
+
+Desde consola hace falta `JAVA_HOME` apuntando al JDK que viene con el IDE:
+
+```bash
+export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
 ```
 
 Núcleo testeable sin teléfono ni emulador:

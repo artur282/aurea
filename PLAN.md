@@ -74,7 +74,9 @@ Cada fase tiene **entregable**, **criterio de aceptación medible** y **por qué
 
 ### Fase 0 — Entorno (medio día)
 
-**Entregable.** SDK instalado, teléfono conectado, proyecto Compose que arranca en el S23, repo con `git init` y primer commit.
+**Entregable.** SDK instalado ✅, teléfono conectado ⏳, proyecto Compose que arranca en el S23 ⏳ (ya compila y genera APK ✅), repo con `git init` y primer commit ✅.
+
+**Estado real (2026-09-10) — escrito y verificado compilando:** el esqueleto Gradle completo está en el repo: 4 módulos (`:app`, `:core`, `:data`, `:tts`), `:core:test` **11/11 tests verdes**, `:app:assembleDebug` → `app-debug.apk` de **12 MB** (`com.artur282.audilibros`, `targetSdk 36`, lanzador `MainActivity`). Falta sólo el paso humano: conectar el S23.
 
 Pasos concretos:
 1. ~~SDK Manager → `SDK Platform` + `Build-Tools` + `Platform-Tools`~~ ✅ **HECHO (2026-09-10)**. Quedó: `platforms;android-37.0`, `build-tools;36.0.0`, `platform-tools`, `sources`. Matices verificados:
@@ -83,7 +85,7 @@ Pasos concretos:
    - **NDK: NO** (el AAR de sherpa-onnx ya trae las `.so` arm64). Correcto no haberlo puesto.
    - **`compileSdk = 37`** (es la plataforma que hay) pero **`targetSdk = 36`**: compilar contra lo último y declarar comportamiento de Android 16. `minSdk = 26`. Si Gradle pide `build-tools;37.x`, se instala con un clic y se anota aquí.
    - **App ID: `com.artur282.audilibros`** (tu handle de GitHub, verificado en el remoto de `odoo-sgu`). **No se cambia después** sin desinstalar.
-2. Rutas: dejar el SDK donde está (`C:\Users\Luis\AppData\Local\Android`) y el proyecto en `C:\Users\Luis\Documents\Desarrollo\audilibros apk`.
+2. Rutas: dejar el SDK donde está (`C:\Users\Luis\AppData\Local\Android`) y el proyecto en `C:\Users\Luis\Documents\Desarrollo\audilibros` (renombrada el 2026-09-10 desde `audilibros apk`: el espacio en la ruta es un footgun clásico de Android — escapes en `local.properties`, NDK/CMake, scripts. Git no se enteró del renombrado).
 3. En el S23: Ajustes → Acerca del teléfono → **Número de compilación ×7** → activar **Depuración USB**; conectar por cable y aceptar la huella.
 4. Windows → Herramientas del sistema → **Depuración de dispositivos**: elegir siempre **Modo MTP**. Por ahora se hará por cable (más fiable para depurar; la conexión inalámbrica queda como comodidad futura).
 5. Verificar: `adb devices` debe listar el S23 como `device` (no `unauthorized`).
@@ -101,7 +103,8 @@ Pasos concretos:
 Trabajo:
 - Lector EPUB: Readium (`readium-shared` + `readium-streamer`, BSD-3, Maven Central ✅) para contenedor, TOC y metadatos. **Spike de 2 h**: ¿el API de contenido de Readium o parsear el HTML del *spine* con Jsoup? Se decide con una tabla de dos columnas (calidad del texto / líneas de código) y se escribe la decisión en `INVESTIGACION.md`.
 - Lector PDF: `pdfbox-android` 2.0.27.0, página a página, `PDFTextStripper` con orden por posición, y el *outline* para los capítulos. Sin capa de texto → estado `NEEDS_OCR` y aviso.
-- **Segmentador en frases:** `android.icu.text.BreakIterator` no existe en JVM puro → en `:core` se usa una implementación propia con `BreakIterator` de Java + reglas españolas (abreviaturas: `Sr.`, `Dra.`, `etc.`, `p. ej.`, decimales `3,5`, siglas, `—` de diálogo). ⚠️ Es el punto delicado del módulo: los tests son la única garantía.
+- **Segmentador en frases:** `android.icu.text.BreakIterator` no existe en JVM puro → en `:core` se usa una implementación propia con `BreakIterator` de Java + reglas españolas (abreviaturas, decimales `3,5`, siglas, `—` de diálogo). ⚠️ Es el punto delicado del módulo: los tests son la única garantía.
+  - **Ya escrito y verde (fase 0):** `SentenceSegmenter` + 11 tests en `:core`. Regla medida que hay que recordar: en la lista de abreviaturas que *nunca* cierran frase van los títulos (`Sr.`, `Dra.`) y las que preceden a cifras (`cap.`, `art.`), pero **`etc.`, `p.` y `ej.` NO van**: si van seguidas de minúscula ya las protege la regla de minúsculas, y si van seguidas de mayúscula **sí cierran frase** (`…pan, leche, etc. Luego volvió.`). Meterlas en la lista se come el corte más frecuente del corpus.
 - **Normalizador para TTS:** números, fechas, símbolos y abreviaturas → palabras (`1984` → "mil novecientos ochenta y cuatro"), guiones de final de línea, espacios múltiples. El diccionario de pronunciación se aplica aquí.
 
 **Criterio de aceptación (medible).**

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Tema XML mínimo: sólo se usa para el arranque de la ventana.
+      Todo el aspecto real lo pone Compose (MaterialTheme) en MainActivity.
+      Se apoya en un tema del sistema para no arrastrar la librería de Material
+      XML sólo por una línea.
+    -->
+    <style name="Theme.Audilibros" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

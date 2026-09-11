@@ -1,0 +1,46 @@
+# Catálogo de versiones — la única fuente de verdad de versiones del proyecto.
+# Cada entrada marcada ✅ fue comprobada contra el repositorio real (Google Maven
+# o Maven Central) antes de escribirse aquí. Detalle en ARQUITECTURA.md §2.
+
+[versions]
+# --- Build ---
+agp = "9.4.0"                 # ✅ Google Maven (última estable: 9.5.0-alpha05)
+kotlin = "2.4.20"             # ✅ Maven Central
+ksp = "2.3.12"                # ✅ Maven Central
+composeBom = "2026.09.00"     # ✅ Google Maven
+junit = "4.13.2"              # ✅ Maven Central
+
+# --- AndroidX (Google Maven) ---
+coreKtx = "1.19.0"            # ✅ última estable
+activityCompose = "1.13.0"    # ✅ última estable (1.14.0-alpha02 es alpha)
+lifecycle = "2.11.0"          # ✅ última estable (2.12.0-alpha03 es alpha)
+
+# --- Dependencias de fases posteriores (verificadas, aún sin usar) ---
+media3 = "1.11.0"             # ✅ Google Maven — primera con capítulos MP4/M4A/M4B
+room = "2.8.5"                # ✅ Google Maven (NO existe en Maven Central)
+datastore = "1.2.1"           # ✅ Google Maven
+work = "2.11.2"               # ✅ Google Maven
+pdfbox = "2.0.27.0"           # ✅ Maven Central
+readium = "3.3.0"             # ✅ Maven Central, BSD-3
+
+[libraries]
+# --- Fase 0 ---
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+# NO existe kotlin-android a propósito: AGP 9 trae Kotlin incorporado y aplicar
+# "org.jetbrains.kotlin.android" ahora es un ERROR de build, no un requisito.

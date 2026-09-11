@@ -4,7 +4,9 @@
 /local.properties
 /.idea/
 .DS_Store
-/build
+# OJO: `build/` sin barra inicial = cualquier profundidad. Con `/build` sólo se
+# ignoraba la carpeta de la raíz y los `app/build/`, `core/build/`… se colaban.
+build/
 /captures
 .externalNativeBuild
 .cxx

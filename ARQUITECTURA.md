@@ -24,6 +24,8 @@
 | AGP / Gradle | **9.4.0 / 9.7.1** | ✅ verificado |
 | Compose BOM | **2026.09.00** (Material3 1.4.0) | ✅ verificado |
 | JDK / JVM target | JBR 25 (IDE) → **target 17** | ✅ `jbr/bin/java.exe` = OpenJDK **25.0.2**; target 17 es el estándar Android actual |
+| Kotlin: cómo se declara su versión | **en el `buildscript` de la raíz** | ⚠️ **AGP 9 trae Kotlin incorporado** (`android.builtInKotlin=true` por defecto): aplicar `org.jetbrains.kotlin.android` es ahora un **error de build**, no un requisito, y su KGP embebido es 2.2.10. Para el **2.4.20** verificado hay que añadir `classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20")` en el `build.gradle.kts` raíz. Comprobado compilando (2026-09-10) |
+| `jvmTarget` en módulos Android | **17, sin declararlo** | Kotlin incorporado lo alinea con `compileOptions`; verificado en el bytecode (`major 61` = Java 17) |
 | minSdk / targetSdk / compileSdk | **26 / 36 / 37** | ✅ candela usa `minSdk = 26` y `targetSdk = 36`; `compileSdk = 37` porque es la plataforma que quedó instalada (tabla de estado del `PLAN.md`) |
 | Media3 (ExoPlayer + Session) | **1.11.0** | ✅ **Google Maven** (⚠️ androidx **no está en Maven Central**: verificado que el directorio `androidx/media3/` no existe en Central). minSdk 23. **Es la versión mínima útil**: la primera que navega capítulos de MP4/M4A/M4B nativamente |
 | Room | **2.8.5** | ✅ **Google Maven** (no Central) |
