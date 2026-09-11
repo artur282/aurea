@@ -1,0 +1,36 @@
+# --- Android / Gradle ---
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output.json
+
+# --- Kotlin ---
+.kotlin/
+
+# --- Modelos de voz y audio convertido (pesados, nunca al repo) ---
+*.onnx
+tokens.txt
+espeak-ng-data/
+*.ogg
+*.m4a
+*.opus
+*.wav
+!gradle/wrapper/gradle-wrapper.jar
+
+# --- Firmas y secretos ---
+*.jks
+*.keystore
+keystore.properties
+.env
