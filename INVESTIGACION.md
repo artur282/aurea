@@ -123,21 +123,50 @@ Traducción: el hueco es real y el proyecto tiene valor de portafolio por sí mi
 
 Existe **una** implementación seria y reciente de exactamente este problema: Android nativo, Kotlin, Compose, **GPL-3.0**, EPUB → audiolibro con motores TTS neuronales.
 
-Lo verificado leyendo sus ficheros de build:
+Lo verificado leyendo sus ficheros de build **y su código** (clon superficial en `%LOCALAPPDATA%\Temp\candela-git`, 2026-09-10):
 
 | Dato | Valor ✅ |
 |---|---|
-| Estructura | 48 módulos Gradle (`core-playback`, `core-data`, `core-ui`, `core-llm`, `source-epub`, `source-pdf`, `source-ocr`, `source-outline`, `core-voice-testkit`…) |
+| Estructura | **48 módulos** según su propia documentación; **49 `include(...)`** contados en su `settings.gradle.kts` |
 | Stack **que declara candela** | Kotlin 2.4.10, AGP 9.4.0, KSP 2.3.11, Compose BOM 2026.08.00, Media3 1.11.0, Room 2.8.4, Hilt, JVM 17 → el stack **verificado para nosotros** es un poco más nuevo (§2 de `ARQUITECTURA.md`) |
 | SDK | `minSdk = 26`, `targetSdk = 36` |
-| Motor | AAR `com.github.techempower-org.VoxSherpa-TTS:engine-lib` (JitPack, 2.10.0 ✅) que empaqueta sherpa-onnx + Piper/Kokoro/KittenTTS/Supertonic |
+| Motor | AAR `com.github.techempower-org.VoxSherpa-TTS:engine-lib` (JitPack, 2.10.0 ✅) con las cuatro familias dentro (`KokoroEngine`, `KittenEngine`, `SupertonicEngine`, Piper), **más** un motor de nube (`:source-azure`) y `SystemTtsEngine` (el TTS del sistema) |
 | Comentario clave | *"We link the engines in-process to bypass Android's TextToSpeech framework path (its small AudioTrack buffer underruns between sentences on modest hardware)"* |
 
-Es decir: **la app de referencia llegó a la misma conclusión que este plan**, por el mismo motivo, y con el mismo teléfono de referencia.
+**Lo que cambia el encuadre: candela NO es un conversor de EPUB a audiolibro.** Es un lector con **~30 fuentes enchufables** (`:source-reddit`, `:source-arxiv`, `:source-wikipedia`, `:source-epub`, `:source-pdf`, `:source-ocr`, `:source-azure`…) montadas con un patrón *plugin* propio (`@SourcePlugin` + KSP → Hilt `@IntoSet`), más chat con LLM (`:core-llm`), sincronización (`:core-sync`), Wear OS (`:wear`) y *baseline profile*. **Sus 48 módulos son de la matriz de fuentes y de eso, no del audio.** Los que resuelven *nuestro* problema son seis: `:core-playback`, `:core-data`, `:core-ui`, `:source-epub`, `:source-pdf`, `:source-audiobook-writer`.
 
-**Por qué no se copia:** es GPL-3, así que se puede *leer* (y se cita), no *copiar* sin liberar. Y sus 48 módulos (con chat LLM, Wear OS y generación de ficción) son justo la sobreingeniería que este proyecto evita a propósito.
+### Lo que su código nos ahorra aprender a golpes
 
-⚠️ **Estudio arquitectónico detallado de candela: en curso** (subagente `deleg_f964fff2`). Su informe se añadirá a esta sección: mapa de módulos, cómo enchufa el motor, pipeline de audio sin huecos, conversión en background, capitulación/M4B, esquema Room y trampas que sus autores documentan.
+Su reproductor (`EnginePlayer.kt`) es **un solo fichero de 340 KB**, subclase de `SimpleBasePlayer` de Media3, con un hilo productor sintetizando frases contra `AudioTrack` y un consumidor reproduciéndolas. Casi todo lo que hay ahí dentro existe porque algo sonó mal:
+
+| Cicatriz | Número medido ✅ |
+|---|---|
+| Umbral de *underrun* antes de pausar y mostrar «cargando» | **7 000 ms** (empezó en 1 500, subió a 3 000, acabó en 7 000). Midieron **2,5 s de hueco** en un dispositivo real |
+| Silencio entre frases que empalma la narración | **280 ms**, escalado por velocidad de reproducción y por un multiplicador de accesibilidad (TalkBack) |
+| Instrumentación permanente del hueco real | `ChunkGapLogger`: `gap_ms = inicio[N+1] − fin[N]`, sólo con log verboso |
+| Caché de audio (PCM crudo) por capítulo | Cuota por defecto **2 GB** (500 MB modo ligero), desalojo LRU por `mtime` |
+| Tamaño real de un capítulo | **26 min de Piper-high ≈ 68 MB** → **≈157 MB/h**, que confirma el 158,8 MB/h con el que este plan prohibió WAV |
+| Clave de la caché | **voz + velocidad + `CHUNKER_VERSION`**: si cambia el troceado de frases, la caché entera se invalida |
+| Un capítulo «hecho» que sonaba a nada | Un render produjo silencio y se sirvió desde la caché: tuvieron que añadir detector de silencio (`PcmSilence`, issues #1128 y #1281) |
+
+Y tres cosas que confirman decisiones de este plan, ahora con la factura al lado:
+
+1. **El TTS del sistema se queda corto de verdad.** Su `SystemTtsEngine` documenta el fallo exacto que Q17 anticipó: si `synthesizeToFile` devuelve `null`, **la frase se salta en silencio** — hueco audible y texto perdido sin aviso.
+2. **Ellos tampoco saben en qué carácter va la voz.** Su resaltador (`VoicePacedScroller`) **extrapola**: `carácter_proyectado = offset + ritmo_de_lectura × 350 ms`. Por eso este plan va **por frase con marcas de tiempo reales** (`startMs`/`endMs` en el *sidecar*): a granularidad de frase se puede saber, a la de carácter no.
+3. **Su troceador es `java.text.BreakIterator`** con detección de escritura (issue #899: usaban el *locale* del dispositivo y partían mal el texto no latino). El nuestro es de reglas propias → **spike de la fase 1: comparar los dos contra el corpus real de 42 EPUB.**
+
+Detalles que se copian sin coste (son ideas, no código):
+
+- `docs/compose-gotchas.md`: su fichero de trampas de Compose, con formato **Trampa → Síntoma → Arreglo → Recibo (PR)**. Vale más que cualquier tutorial.
+- Sus tests llevan **el número de issue y la hipótesis refutada** en el nombre (`isPlaying true is the whole gate — refutes the buffering-gap hypothesis`).
+- Interruptor por fichero marcador (`pcm-cache-enabled` en `filesDir`) para activar funciones nuevas sin migración.
+- Servicios en primer plano que usan: **`mediaPlayback`** (reproducción) y **`dataSync`** (su sincronización). **No usan `mediaProcessing` en ningún sitio**, y este plan sí lo eligió (`ARQUITECTURA.md` §13, riesgo 10). No es un error de ninguno: su exportación corre con la app abierta y así esquiva el tope de 6 h/24 h.
+
+**Por qué no se copia:** es GPL-3, así que se puede *leer* (y se cita), no *copiar* sin liberar. Y su tamaño no es un objetivo: seis módulos resuelven este problema; los otros cuarenta y dos resuelven *su* producto.
+
+✅ **Estudio cerrado el 2026-09-10.** El subagente que lo tenía encargado murió sin entregar informe, pero dejó el clon del repo en disco y de ahí salió todo lo de arriba; su transcripción está en `%LOCALAPPDATA%\hermes\cache\delegation\live\deleg_f964fff2\task-0.log`. Queda por leer (no hace falta todavía): su esquema Room completo, su escritura de M4B y `:core-sync`.
+
+**Acciones que salen de aquí:** (1) fase 1 — comparar `BreakIterator` con el segmentador propio contra los 42 EPUB; (2) fase 3 — **puerta de silencio**: un capítulo no se marca `DONE` si su audio es silencio, y (3) fase 3 — clave de caché = voz + velocidad + versión del troceador.
 
 ---
 
