@@ -35,6 +35,7 @@ Concretado en números, para que no sea una frase bonita:
 | Biblioteca | ✅ **42 EPUB** en `Documents/ebooks` (0,4–3,5 MB, saga Horus Heresy numerada 07–58) + **9 PDF** en 3 subcarpetas de `Documents/libros` (Habla / Seducción / Social) |
 | Corpus PDF | ✅ Los 9 PDF **tienen capa de texto** (ya extraídos a `.md` con pymupdf) → el camino PDF es viable, no hay que escanear nada |
 | Motor de voz | ✅ Disponible ahora mismo: **sherpa-onnx v1.13.8**, asset `sherpa-onnx-v1.13.8-android.tar.bz2` |
+| Informes de investigación | ✅ Los dos grandes llegaron: **TTS** (25 KB) y **arquitectura** (48 KB, al tercer intento tras dos muertes por el guardrail) |
 
 ---
 
@@ -132,6 +133,8 @@ Trabajo:
 - `MediaMuxer` (o escritura propia de páginas Ogg si el muxer da guerra) → un fichero por capítulo + `sidecar.json` con `startMs/endMs` por frase (§9).
 - `WorkManager` + servicio en primer plano `foregroundServiceType="mediaProcessing"` ✅ con notificación de progreso real.
 - Estado en Room (`ConversionJob`), fichero `.part` → renombrado atómico, y **`onTimeout` implementado** por el límite de **6 h por cada 24 h** que impone la plataforma ✅.
+- ⚠️ `MediaMuxer` **no tiene API de capítulos**: el M4B con capítulos (v2) se escribirá con **mp4parser 1.9.56** (Apache-2.0), que Media3 1.11.0 ya sabe leer. **Nada de ffmpeg**: ffmpeg-kit está retirado y su sucesor no publica binarios.
+- Al importar, `takePersistableUriPermission` es **obligatorio**: sin él, el permiso del libro se pierde al cerrar la app.
 
 **Criterio de aceptación.**
 - `07 - Legion.epub` (tu libro más pequeño, 0,4 MB) convertido **de principio a fin** con audio audible y continuo.
@@ -159,7 +162,7 @@ Trabajo: Room completo (`Book`, `Chapter`, `Collection`/`Tag`, `ConversionJob`),
 
 **Entregable.** La app funciona con la pantalla apagada y en segundo plano, y resalta la frase que se está leyendo.
 
-Trabajo: `MediaSessionService` + `mediaPlayback` (fin del corte con pantalla apagada del prototipo), cola de capítulos, velocidad 0,5×–3×, temporizador de apagado, rebobinado al reanudar, marcadores con nota, resaltado de la frase activa desde el sidecar (búsqueda binaria por `currentPosition`), *tocar una frase te lleva a su segundo*, auto-scroll que se rinde si el usuario está leyendo.
+Trabajo: `MediaSessionService` + `mediaPlayback` (fin del corte con pantalla apagada del prototipo), cola de capítulos, velocidad 0,5×–3×, temporizador de apagado, rebobinado al reanudar, marcadores con nota, resaltado de la frase activa desde el sidecar (búsqueda binaria por `currentPosition`), *tocar una frase te lleva a su segundo*, auto-scroll que se rinde si el usuario está leyendo. ⚠️ Media3 **no** guarda la posición de escucha: se restaura con `setMediaItems(items, índice, posiciónMs)` desde Room.
 
 **Criterio de aceptación.** Escuchar 30 minutos con la pantalla apagada, sin cortes ni saltos; al volver, la frase resaltada coincide con lo que suena (± 300 ms); tocar una frase cualquiera salta a ese punto.
 

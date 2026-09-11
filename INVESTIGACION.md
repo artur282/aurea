@@ -13,7 +13,7 @@ La investigación se hizo con **subagentes en paralelo** (uno por tema) más **v
 | TTS offline en Android, español, licencias | ✅ **Completado.** Informe de 25 KB en `C:\Users\Luis\tts-offline-android-2026.md` |
 | Extracción de texto EPUB/PDF | ✅ Completado |
 | Estado del arte / apps existentes | ✅ Completado |
-| Arquitectura Android/Kotlin + Media3 | ❌ **Falló dos veces** (guardrail del sistema, informe vacío) |
+| Arquitectura Android/Kotlin + Media3 | ✅ **Completado al tercer intento** (48 KB en `C:\Users\Luis\audiolibros-offline-arquitectura-2026.md`). Los dos primeros intentos murieron con el informe vacío |
 
 Lo que cubría el subagente caído lo verifiqué yo directamente: `MediaMuxer.OutputFormat`, `MediaCodecList`, el nivel de API de Opus, los tipos de servicio en primer plano, el release de sherpa-onnx y cada coordenada de Gradle. **Regla adoptada:** ninguna dependencia entra al Gradle sin comprobar que existe y en qué repositorio.
 
@@ -26,11 +26,13 @@ Lo que cubría el subagente caído lo verifiqué yo directamente: `MediaMuxer.Ou
 | `com.tom-roush:pdfbox-android:2.0.27.0` | Maven Central | ✅ existe (29 versiones) |
 | `org.readium.kotlin-toolkit:readium-shared` / `readium-streamer` **3.3.0** | Maven Central | ✅ existe, BSD-3, minSdk 23, sin WebView |
 | `androidx.media3:*` **1.11.0** | Google Maven | ✅ existe |
-| `androidx.room:room-*` **2.8.4** | Maven Central | ✅ existe |
+| `androidx.room:room-*` **2.8.5** | **Google Maven** | ✅ existe. ⚠️ **Corrección:** androidx **no** está en Maven Central (verificado: el directorio `androidx/media3/` no existe en `repo1.maven.org`) |
 | `androidx.datastore:datastore-preferences` **1.2.1** | Google Maven | ✅ existe (1.3.x es alpha) |
 | `androidx.work:work-runtime-ktx` **2.11.2** | Google Maven | ✅ existe |
 | `com.google.mlkit:text-recognition` **16.0.1** | Google Maven | ✅ existe (para v2, no v1) |
 | `com.github.techempower-org.VoxSherpa-TTS:engine-lib` **2.10.0** | JitPack | ✅ builds `ok` (plan B del motor) |
+| `org.mp4parser:muxer` **1.9.56** | Maven Central | ✅ Apache-2.0. Necesario para escribir los capítulos del M4B (`MediaMuxer` no los soporta) |
+| ~~`com.arthenica:ffmpeg-kit`~~ | — | ❌ **Retirado** (jul-2026). Su sucesor es *source-only* y no publica en Maven Central: en `com/arthenica/` solo quedan `smart-exception-*`. **No se usa** |
 
 **Lección:** el intento anterior en Flutter murió, entre otras cosas, porque `pdfbox-android` vivía en `jcenter`, que desapareció. Hoy está en **Maven Central** y el problema no existe.
 
@@ -96,6 +98,14 @@ Para Luis esto **no tiene consecuencias**: no se distribuye la app (Q1: herramie
 | **Límite de `mediaProcessing`** | *"The system allows this service a limited time to run; under normal circumstances, this time limit would be 6 hours out of every 24"* — **compartido por todos los servicios de la app**. Si se agota, el sistema llama a `onTimeout(int,int)` |
 | **`TextToSpeech` del sistema** | `getMaxSpeechInputLength()` está limitado (trocear en ~4000 caracteres); requiere `<queries>` con `TTS_SERVICE` en API 30+ para poder ver el motor instalado |
 | **El corte con la pantalla apagada** | Causa raíz: el buffer de `AudioTrack` del framework `TextToSpeech` se vacía entre frases. Solución: enlazar el motor **en el proceso** con `AudioTrack` propio + prefetch |
+| **Media3 y la posición** | ⚠️ Media3 **no persiste** la posición de reproducción: se restaura con `setMediaItems(items, index, startPositionMs)` |
+| **Capítulos en Media3** | ✅ **1.11.0** es la primera versión que extrae metadatos de capítulos (formatos Nero y QuickTime) y los expone como `androidx.media3.extractor.metadata.Chapter` (`getStartTimeMs` / `getEndTimeMs` / `getTitle`, `@UnstableApi`) → *"native chapter navigation in MP4, M4A, and M4B files"*. Sus tiempos son relativos al *Period*: hay que restar el `windowOffset`. **No existe `seekToChapter()`** de alto nivel |
+| **Jerarquía de Media3** | ✅ `MediaLibraryService extends MediaSessionService extends LifecycleService`; minSdk de Media3 1.11.0 = **23** |
+| **Errores de servicio en primer plano** | ⚠️ Sin tipo declarado → `MissingForegroundServiceTypeException`; sin `stopSelf()` al acabar → `RemoteServiceException`; Android 12+ prohíbe arrancar un FGS desde segundo plano; `BOOT_COMPLETED` no puede lanzar `mediaProcessing`; `POST_NOTIFICATIONS` no exime de mostrar la notificación |
+| **Imprescindible al importar** | `takePersistableUriPermission` — sin él, el permiso del fichero se pierde al cerrar la app |
+| **Salida visible a otros reproductores** | `MediaStore.Audio` incluye la carpeta nativa **`Audiobooks/`**; se escribe con `IS_PENDING` |
+| **Encoders reales** | AAC-LC ✅ · FLAC ✅ · **Opus ✅ (Android 10+)** · MP3 ❌ · Vorbis ❌ |
+| **Tamaños reales** | Opus 32 kbps ≈ **13,7 MB/h** · AAC-LC 64 kbps ≈ 27,5 MB/h · PCM 22,05 kHz mono ≈ **151 MB/h** |
 
 **Consecuencia de diseño #1:** la conversión de un libro **no puede ser un proceso monótono de 15 horas**; tiene que ser una cola de capítulos cortos y reanudables con `onTimeout` implementado. Eso no es elegancia: es la plataforma.
 
@@ -118,7 +128,7 @@ Lo verificado leyendo sus ficheros de build:
 | Dato | Valor ✅ |
 |---|---|
 | Estructura | 48 módulos Gradle (`core-playback`, `core-data`, `core-ui`, `core-llm`, `source-epub`, `source-pdf`, `source-ocr`, `source-outline`, `core-voice-testkit`…) |
-| Stack | Kotlin 2.4.10, AGP 9.4.0, KSP 2.3.11, Compose BOM 2026.08.00, Media3 1.11.0, Room 2.8.4, Hilt, JVM 17 |
+| Stack **que declara candela** | Kotlin 2.4.10, AGP 9.4.0, KSP 2.3.11, Compose BOM 2026.08.00, Media3 1.11.0, Room 2.8.4, Hilt, JVM 17 → el stack **verificado para nosotros** es un poco más nuevo (§2 de `ARQUITECTURA.md`) |
 | SDK | `minSdk = 26`, `targetSdk = 36` |
 | Motor | AAR `com.github.techempower-org.VoxSherpa-TTS:engine-lib` (JitPack, 2.10.0 ✅) que empaqueta sherpa-onnx + Piper/Kokoro/KittenTTS/Supertonic |
 | Comentario clave | *"We link the engines in-process to bypass Android's TextToSpeech framework path (its small AudioTrack buffer underruns between sentences on modest hardware)"* |
@@ -128,6 +138,23 @@ Es decir: **la app de referencia llegó a la misma conclusión que este plan**, 
 **Por qué no se copia:** es GPL-3, así que se puede *leer* (y se cita), no *copiar* sin liberar. Y sus 48 módulos (con chat LLM, Wear OS y generación de ficción) son justo la sobreingeniería que este proyecto evita a propósito.
 
 ⚠️ **Estudio arquitectónico detallado de candela: en curso** (subagente `deleg_f964fff2`). Su informe se añadirá a esta sección: mapa de módulos, cómo enchufa el motor, pipeline de audio sin huecos, conversión en background, capitulación/M4B, esquema Room y trampas que sus autores documentan.
+
+---
+
+## 6.2 Otras implementaciones que existen (y qué vale de cada una)
+
+✅ Verificado en el informe de arquitectura. **Ninguna** app de código abierto hace EPUB→M4B con capítulos **y** read-along por palabra. La más cercana (candela) llega hasta **la frase** — que es exactamente la granularidad que este plan eligió en Q14.
+
+| Repo | Lenguaje | Licencia | TTS | Qué aporta |
+|---|---|---|---|---|
+| **candela** | Kotlin + Java | **GPL-3.0** | VoxSherpa-TTS sobre sherpa-onnx (4 familias) + TTS del sistema | La referencia más cercana: 48 módulos, caché de PCM, **exporta `.m4b` con marcadores por capítulo**, resalta **la frase** |
+| **Voice** | Kotlin | **GPL-3.0** | No sintetiza | La referencia de **funciones**: capítulos, marcadores, temporizador de apagado, velocidad, Android Auto |
+| **HayaiTTS** | Kotlin | **GPL-3.0** | *Es* un `TextToSpeechService` con sherpa-onnx | Prueba de que un motor neural se puede instalar como motor del sistema… **pero no llama nunca a `rangeStart()`**: sin rangos de texto |
+| **OpenAudioBookify** | Kotlin | **BSD** ✅ | `synthesizeToFile()` a WAV (`utteranceId = "chunk_$i"`) | Pipeline por *chunks*: M4A 48 kbps, SAF de entrada **y** salida. **Licencia copiable** |
+| **epub-tts-app** | Kotlin | **sin LICENSE** ⛔ | sherpa-onnx in-process | Caché LRU de 500 MB (idea reutilizable), pero ExoPlayer 1.2.0 (anticuado) y sin resaltado |
+| **readium/kotlin-toolkit** | Kotlin | **BSD-3** ✅ | — | El motor de lectura: `Decoration API` para resaltar, **media overlays 📆 *planned*** (no implementados) |
+
+**Lección para el portafolio:** no hay ninguna app que resuelva el read-along por palabra con TTS neural on-device sin un pase extra de alineación forzada. **No prometer palabra**: prometer frase, que es lo que el motor realmente da.
 
 ---
 
@@ -167,5 +194,8 @@ Lo que **no** está verificado y por tanto no se usa como hecho:
 - **RTF en el S23**: no medido. La referencia de 0,357 es una Raspberry Pi 4. Se medirá en la fase 2 y se anotará aquí.
 - **Género de las voces**: no documentado en las fuentes. Se decide por catálogo y por red de seguridad del TTS del sistema (Q18 = elige tú).
 - **`ncnn-android-piper`** (~1 GB de RAM medido en otro proyecto) no se ha evaluado: es una ruta distinta (ncnn) y no es la elegida.
+- **El RTF citado de candela (0,285× realtime)**: el propio informe se contradice («14 h de cómputo para 4 h de audio» no cuadra con ese factor). **No se usa como hecho.**
+- **Cifras de CPU, batería, throttling térmico y comportamiento en Doze del S23**: no medidas. Se miden en la fase 2.
+- **El límite de URIs con permiso persistente de SAF y las cuotas de *expedited jobs***: no verificados.
 - **El muxer Ogg de Android**: existe, pero **no se ha probado que produzca un fichero válido**. Es el riesgo nº 2 de la fase 3.
 - **La app de referencia (candela)**: leídos sus ficheros de configuración y build; su **código interno** está en estudio (sección 6.1).
