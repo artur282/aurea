@@ -1,0 +1,1005 @@
+package com.artur282.audilibros.player
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.artur282.audilibros.R
+import com.artur282.audilibros.core.model.SidecarUtterance
+import com.artur282.audilibros.core.readalong.ReadAlongParagraph
+import com.artur282.audilibros.data.BookmarkEntity
+import com.artur282.audilibros.data.JobState
+import com.artur282.audilibros.ui.kit.PaletaPortada
+import com.artur282.audilibros.ui.kit.PortadaLibro
+import com.artur282.audilibros.ui.kit.calcularPaletaPortada
+import com.artur282.audilibros.ui.theme.AudilibrosTheme
+import com.artur282.audilibros.ui.theme.EstiloTiempo
+import com.artur282.audilibros.ui.theme.coloresAudilibros
+import kotlin.math.roundToInt
+
+/** Tag de la pantalla para los tests instrumentados. */
+const val TAG_REPRODUCTOR = "reproductor"
+
+/** Lado máximo de la carátula del modo Portada (lámina: 320 dp). */
+private val LADO_PORTADA = 320.dp
+
+/** Hojas que la pantalla puede enseñar por encima del contenido. */
+private enum class HojaReproductor { NINGUNA, VELOCIDAD, SUENO, CAPITULOS, COLA, MARCADORES }
+
+/**
+ * Pantalla del reproductor (Portada ⇄ Read-along). La portada enseña el
+ * degradado Palette de la carátula, metadatos, scrubber, transporte
+ * (±10/30 s, anterior/siguiente, play/pausa) y la fila
+ * Velocidad · Sueño · Capítulos · Cola · Marcadores. Read-along pinta el
+ * sidecar del capítulo activo: frase resaltada, tap para saltar y auto-scroll
+ * que cede. Marcadores abre la hoja de creación y lista.
+ */
+@Composable
+fun PantallaReproductor(
+    viewModel: ReproductorViewModel,
+    readAlong: ReadAlongViewModel,
+    marcadores: MarcadoresViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.uiState.collectAsState()
+    val readAlongState by readAlong.uiState.collectAsState()
+    val listaMarcadores by marcadores.marcadores.collectAsState()
+    ContenidoReproductor(
+        state = state,
+        readAlongState = readAlongState,
+        marcadores = listaMarcadores,
+        onFraseTap = readAlong::onFraseTap,
+        onUsuarioToca = readAlong::onInteraccionUsuario,
+        onAutoScroll = readAlong::onAutoScroll,
+        onPlayPause = viewModel::onPlayPause,
+        onSeekTo = viewModel::onSeekTo,
+        onRetroceder = viewModel::onRetroceder,
+        onAvanzar = viewModel::onAvanzar,
+        onAnterior = viewModel::onPrevious,
+        onSiguiente = viewModel::onNext,
+        onCapitulo = viewModel::onCapitulo,
+        onSpeed = viewModel::onSpeed,
+        onRebobinar = viewModel::onRebobinar,
+        onSleep = viewModel::onSleep,
+        onCrearMarcador = marcadores::onCrear,
+        onBorrarMarcador = marcadores::onBorrar,
+        onActualizarNota = marcadores::onActualizarNota,
+        onIrAMarcador = marcadores::onIrA,
+        modifier = modifier.testTag(TAG_REPRODUCTOR),
+    )
+}
+
+/**
+ * Parte presentacional: estado inmutable y callbacks, sin ViewModel. Es la
+ * puerta que usan los tests instrumentados y las previsualizaciones.
+ */
+@Composable
+fun ContenidoReproductor(
+    state: ReproductorUiState,
+    readAlongState: ReadAlongUiState,
+    marcadores: List<BookmarkEntity>,
+    onFraseTap: (Long) -> Unit,
+    onUsuarioToca: () -> Unit,
+    onAutoScroll: (Boolean) -> Unit,
+    onPlayPause: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onRetroceder: () -> Unit,
+    onAvanzar: () -> Unit,
+    onAnterior: () -> Unit,
+    onSiguiente: () -> Unit,
+    onCapitulo: (Int) -> Unit,
+    onSpeed: (Float) -> Unit,
+    onRebobinar: (Int) -> Unit,
+    onSleep: (TemporizadorApagado, Boolean) -> Unit,
+    onCrearMarcador: (Int, Long, String?) -> Unit,
+    onBorrarMarcador: (Long) -> Unit,
+    onActualizarNota: (Long, String?) -> Unit,
+    onIrAMarcador: (BookmarkEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var pestana by rememberSaveable { mutableIntStateOf(0) }
+    var hoja by rememberSaveable { mutableStateOf(HojaReproductor.NINGUNA) }
+    val paleta by produceState<PaletaPortada?>(initialValue = null, key1 = state.coverPath) {
+        value = calcularPaletaPortada(state.coverPath)
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        FondoPaleta(paleta)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+        ) {
+            FilaPestanas(
+                seleccionada = pestana,
+                onSeleccionar = { elegida -> pestana = elegida },
+            )
+            if (pestana == 0) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CaratulaHero(state = state, paleta = paleta)
+                    }
+                    MetadatosPortada(state)
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    CabeceraReadAlong(state)
+                    ReadAlongView(
+                        state = readAlongState,
+                        onFraseTap = onFraseTap,
+                        onUsuarioToca = onUsuarioToca,
+                        onAutoScroll = onAutoScroll,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    )
+                }
+            }
+            RielProgreso(
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                habilitado = state.hasMedia,
+                onSeekTo = onSeekTo,
+            )
+            Transporte(
+                isPlaying = state.isPlaying,
+                onPlayPause = onPlayPause,
+                onRetroceder = onRetroceder,
+                onAvanzar = onAvanzar,
+                onAnterior = onAnterior,
+                onSiguiente = onSiguiente,
+            )
+            FilaAcciones(
+                state = state,
+                totalMarcadores = marcadores.size,
+                marcadoresHabilitados = readAlongState.paragraphs.isNotEmpty() &&
+                    readAlongState.aviso == null,
+                onAbrir = { elegida -> hoja = elegida },
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    when (hoja) {
+        HojaReproductor.VELOCIDAD -> HojaVelocidad(
+            velocidadActual = state.speed,
+            rebobinadoActual = state.rebobinadoSegundos,
+            onSpeed = onSpeed,
+            onRebobinar = onRebobinar,
+            onCerrar = { hoja = HojaReproductor.NINGUNA },
+        )
+
+        HojaReproductor.SUENO -> HojaTemporizador(
+            activo = state.sleepActivo,
+            restanteMs = state.sleepRestanteMs,
+            fadeActivo = state.fadeActivo,
+            onSleep = onSleep,
+            onCerrar = { hoja = HojaReproductor.NINGUNA },
+            contexto = listOfNotNull(
+                state.bookTitle,
+                state.chapterTitle?.let { "Cap. ${state.chapterIndex + 1}: $it" },
+            ).joinToString(" • ").takeIf { it.isNotBlank() },
+        )
+
+        HojaReproductor.CAPITULOS -> HojaCapitulos(
+            capitulos = state.chapters,
+            chapterIndex = state.chapterIndex,
+            onCapitulo = onCapitulo,
+            onCerrar = { hoja = HojaReproductor.NINGUNA },
+        )
+
+        HojaReproductor.COLA -> HojaCola(
+            capitulos = state.chapters,
+            chapterIndex = state.chapterIndex,
+            positionMs = state.positionMs,
+            isPlaying = state.isPlaying,
+            onPlayPause = onPlayPause,
+            onCapitulo = onCapitulo,
+            onCerrar = { hoja = HojaReproductor.NINGUNA },
+        )
+
+        HojaReproductor.MARCADORES -> HojaMarcadores(
+            marcadores = marcadores,
+            paragraphs = readAlongState.paragraphs,
+            activeIndex = readAlongState.activeIndex,
+            chapterIndex = state.chapterIndex,
+            positionMs = state.positionMs,
+            onCrear = onCrearMarcador,
+            onBorrar = onBorrarMarcador,
+            onActualizarNota = onActualizarNota,
+            onIrA = { marcador ->
+                onIrAMarcador(marcador)
+                hoja = HojaReproductor.NINGUNA
+            },
+            onCerrar = { hoja = HojaReproductor.NINGUNA },
+        )
+
+        HojaReproductor.NINGUNA -> Unit
+    }
+}
+
+/**
+ * Degradado ambiental del reproductor: del color vibrante de la portada al
+ * `background` del tema. Sin portada legible cae en el ámbar de la marca.
+ */
+@Composable
+private fun FondoPaleta(paleta: PaletaPortada?) {
+    val esquema = MaterialTheme.colorScheme
+    val vibrante = paleta?.vibrante ?: esquema.primary
+    val dominante = paleta?.dominante ?: esquema.surfaceContainerHigh
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to vibrante.copy(alpha = 0.34f),
+                    0.45f to dominante.copy(alpha = 0.20f),
+                    1f to esquema.background,
+                ),
+            ),
+    )
+}
+
+@Composable
+private fun FilaPestanas(seleccionada: Int, onSeleccionar: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Pestana(
+                texto = "Portada",
+                icono = R.drawable.ic_album,
+                activa = seleccionada == 0,
+                onClick = { onSeleccionar(0) },
+            )
+            Pestana(
+                texto = "Read-along",
+                icono = R.drawable.ic_menu_book,
+                activa = seleccionada == 1,
+                onClick = { onSeleccionar(1) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Pestana(
+    texto: String,
+    icono: Int,
+    activa: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (activa) MaterialTheme.colorScheme.primary else Color.Transparent,
+        contentColor = if (activa) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                painter = painterResource(icono),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(text = texto, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/**
+ * Carátula grande con halo ambiental y chapas de estado; se ajusta al alto
+ * disponible para que los metadatos nunca queden fuera de pantalla.
+ */
+@Composable
+private fun CaratulaHero(state: ReproductorUiState, paleta: PaletaPortada?) {
+    val vibrante = paleta?.vibrante ?: MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier
+            .sizeIn(maxWidth = LADO_PORTADA, maxHeight = LADO_PORTADA)
+            .aspectRatio(1f)
+            .background(
+                brush = Brush.radialGradient(
+                    colors = listOf(vibrante.copy(alpha = 0.35f), Color.Transparent),
+                ),
+                shape = RoundedCornerShape(32.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp)
+                .clip(RoundedCornerShape(24.dp)),
+        ) {
+            PortadaLibro(
+                coverPath = state.coverPath,
+                titulo = state.bookTitle.orEmpty(),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                recorte = 24,
+            )
+            ChapaPortada(
+                texto = "En dispositivo · ${formatearVelocidad(state.speed)}",
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp),
+                puntoColor = MaterialTheme.coloresAudilibros.exito,
+            )
+            ChapaPortada(
+                texto = "Audio local",
+                icono = R.drawable.ic_memory,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp),
+            )
+        }
+    }
+}
+
+/** Título, autor, capítulo y sello de generación local. */
+@Composable
+private fun MetadatosPortada(state: ReproductorUiState) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = state.bookTitle ?: "Sin libro",
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        state.author?.let { autor ->
+            Text(
+                text = autor,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Text(
+            text = subtituloDeReproduccion(state),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(top = 6.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check_circle),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = "Generado en dispositivo • Sin conexión",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChapaPortada(
+    texto: String,
+    modifier: Modifier = Modifier,
+    icono: Int? = null,
+    puntoColor: Color? = null,
+) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.8f),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (puntoColor != null) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .background(puntoColor, CircleShape),
+                )
+            }
+            icono?.let {
+                Icon(
+                    painter = painterResource(it),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CabeceraReadAlong(state: ReproductorUiState) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+            )
+            Text(
+                text = contextoDeCapitulo(state),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = state.bookTitle ?: "Sin libro",
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        Text(
+            text = listOfNotNull(state.author, state.chapterTitle).joinToString(" — "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun contextoDeCapitulo(state: ReproductorUiState): String {
+    val capitulo = "Capítulo ${state.chapterIndex + 1}"
+    return if (state.chapters.isNotEmpty()) {
+        "$capitulo de ${state.chapters.size}".uppercase()
+    } else {
+        capitulo.uppercase()
+    }
+}
+
+private fun subtituloDeReproduccion(state: ReproductorUiState): String {
+    state.error?.let { return it }
+    if (!state.hasMedia) return "Este libro todavía no tiene capítulos listos para sonar."
+    val capitulo = "Capítulo ${state.chapterIndex + 1}"
+    return state.chapterTitle?.let { "$capitulo: $it" } ?: capitulo
+}
+
+/**
+ * Scrubber con riel de 6 dp, caché local pintada bajo el progreso, tiempo
+ * transcurrido/restante y pulgar que crece de 16 a 24 dp mientras se arrastra.
+ * El audio es local, así que todo el riel va "cargado": no hay buffer de red.
+ */
+@Composable
+private fun RielProgreso(
+    positionMs: Long,
+    durationMs: Long,
+    habilitado: Boolean,
+    onSeekTo: (Long) -> Unit,
+) {
+    var arrastrando by remember { mutableStateOf(false) }
+    var fraccionArrastre by remember { mutableFloatStateOf(0f) }
+    val duracionMs = durationMs.coerceAtLeast(1L)
+    val fraccion = if (arrastrando) {
+        fraccionArrastre
+    } else {
+        (positionMs.toFloat() / duracionMs).coerceIn(0f, 1f)
+    }
+    val tamanoPulgar by animateDpAsState(
+        targetValue = if (arrastrando) 24.dp else 16.dp,
+        label = "pulgar-scrubber",
+    )
+    val esquema = MaterialTheme.colorScheme
+    val posicionMostrada = if (arrastrando) (fraccion * duracionMs).toLong() else positionMs
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(32.dp)
+                .pointerInput(habilitado, duracionMs) {
+                    if (!habilitado) return@pointerInput
+                    detectTapGestures { punto ->
+                        val destino = (punto.x / size.width).coerceIn(0f, 1f) * duracionMs
+                        onSeekTo(destino.toLong())
+                    }
+                }
+                .pointerInput(habilitado, duracionMs) {
+                    if (!habilitado) return@pointerInput
+                    detectHorizontalDragGestures(
+                        onDragStart = { punto ->
+                            arrastrando = true
+                            fraccionArrastre = (punto.x / size.width).coerceIn(0f, 1f)
+                        },
+                        onDragEnd = {
+                            onSeekTo((fraccionArrastre * duracionMs).toLong())
+                            arrastrando = false
+                        },
+                        onDragCancel = { arrastrando = false },
+                    ) { change, _ ->
+                        fraccionArrastre = (change.position.x / size.width).coerceIn(0f, 1f)
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            val anchoRiel = maxWidth
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .background(esquema.surfaceContainerHighest, CircleShape),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .background(esquema.primary.copy(alpha = 0.28f), CircleShape),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraccion)
+                    .height(6.dp)
+                    .background(esquema.primary, CircleShape),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = (anchoRiel - tamanoPulgar) * fraccion)
+                    .size(tamanoPulgar)
+                    .background(esquema.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(tamanoPulgar * 0.35f)
+                        .background(esquema.onPrimary, CircleShape),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = formatearTiempo(posicionMostrada),
+                style = EstiloTiempo,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val restanteMs = (durationMs - posicionMostrada).coerceAtLeast(0L)
+                Text(
+                    text = "-${formatearTiempo(restanteMs)}",
+                    style = EstiloTiempo,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "•",
+                    style = EstiloTiempo,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+                Text(
+                    text = formatearTiempo(durationMs),
+                    style = EstiloTiempo,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Transporte(
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onRetroceder: () -> Unit,
+    onAvanzar: () -> Unit,
+    onAnterior: () -> Unit,
+    onSiguiente: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BotonTransporte(
+            icono = R.drawable.ic_replay_10,
+            descripcion = "Retroceder 10 segundos",
+            onClick = onRetroceder,
+        )
+        BotonTransporte(
+            icono = R.drawable.ic_skip_previous,
+            descripcion = "Capítulo anterior",
+            tamanoIcono = 30,
+            onClick = onAnterior,
+        )
+        FilledIconButton(
+            onClick = onPlayPause,
+            modifier = Modifier.size(64.dp),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (isPlaying) R.drawable.ic_pause_fill1 else R.drawable.ic_play_arrow_fill1,
+                ),
+                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        BotonTransporte(
+            icono = R.drawable.ic_skip_next,
+            descripcion = "Capítulo siguiente",
+            tamanoIcono = 30,
+            onClick = onSiguiente,
+        )
+        BotonTransporte(
+            icono = R.drawable.ic_forward_30,
+            descripcion = "Avanzar 30 segundos",
+            onClick = onAvanzar,
+        )
+    }
+}
+
+@Composable
+private fun BotonTransporte(
+    icono: Int,
+    descripcion: String,
+    onClick: () -> Unit,
+    tamanoIcono: Int = 28,
+) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Icon(
+            painter = painterResource(icono),
+            contentDescription = descripcion,
+            modifier = Modifier.size(tamanoIcono.dp),
+        )
+    }
+}
+
+@Composable
+private fun FilaAcciones(
+    state: ReproductorUiState,
+    totalMarcadores: Int,
+    marcadoresHabilitados: Boolean,
+    onAbrir: (HojaReproductor) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        AccionRapida(
+            etiqueta = "Velocidad",
+            textoCentral = formatearVelocidad(state.speed),
+            onClick = { onAbrir(HojaReproductor.VELOCIDAD) },
+        )
+        AccionRapida(
+            etiqueta = "Sueño",
+            icono = painterResource(R.drawable.ic_bedtime),
+            badge = badgeDeSueno(state),
+            activa = state.sleepActivo != TemporizadorApagado.Inactivo,
+            onClick = { onAbrir(HojaReproductor.SUENO) },
+        )
+        AccionRapida(
+            etiqueta = "Capítulos",
+            icono = painterResource(R.drawable.ic_format_list_bulleted),
+            onClick = { onAbrir(HojaReproductor.CAPITULOS) },
+        )
+        AccionRapida(
+            etiqueta = "Cola",
+            icono = painterResource(R.drawable.ic_queue_music),
+            onClick = { onAbrir(HojaReproductor.COLA) },
+        )
+        AccionRapida(
+            etiqueta = "Marcadores",
+            icono = painterResource(R.drawable.ic_bookmarks),
+            badge = totalMarcadores.takeIf { it > 0 }?.toString(),
+            enabled = marcadoresHabilitados,
+            onClick = { onAbrir(HojaReproductor.MARCADORES) },
+        )
+    }
+}
+
+/** Texto del badge del temporizador: "20m" o "fin" si para al acabar. */
+private fun badgeDeSueno(state: ReproductorUiState): String? = when (val activo = state.sleepActivo) {
+    TemporizadorApagado.Inactivo -> null
+    TemporizadorApagado.FinDeCapitulo -> "fin"
+    is TemporizadorApagado.Duracion -> {
+        val minutos = state.sleepRestanteMs
+            ?.let { (it / MS_POR_MINUTO.toFloat()).roundToInt() }
+            ?: activo.minutos
+        "${minutos.coerceAtLeast(1)}m"
+    }
+}
+
+private const val MS_POR_MINUTO = 60_000L
+
+@Composable
+private fun AccionRapida(
+    etiqueta: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icono: Painter? = null,
+    textoCentral: String? = null,
+    badge: String? = null,
+    activa: Boolean = false,
+    enabled: Boolean = true,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.widthIn(min = 56.dp),
+    ) {
+        Box {
+            Surface(
+                onClick = onClick,
+                enabled = enabled,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = when {
+                    !enabled -> MaterialTheme.colorScheme.outline
+                    icono != null -> if (activa) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+
+                    else -> MaterialTheme.colorScheme.primary
+                },
+                modifier = Modifier
+                    .size(44.dp)
+                    .semantics { contentDescription = etiqueta },
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (icono != null) {
+                        Icon(
+                            painter = icono,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    } else if (textoCentral != null) {
+                        Text(
+                            text = textoCentral,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+            if (badge != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 6.dp, y = (-4).dp),
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.outline
+            },
+            maxLines = 1,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/**
+ * "18:42" o "1:02:03" según la duración; figuras tabulares en la UI para que
+ * los dígitos no bailen con cada tick.
+ */
+internal fun formatearTiempo(ms: Long): String {
+    val totalSegundos = (ms / 1000).coerceAtLeast(0)
+    val horas = totalSegundos / 3600
+    val minutos = (totalSegundos % 3600) / 60
+    val segundos = totalSegundos % 60
+    return if (horas > 0) {
+        "%d:%02d:%02d".format(horas, minutos, segundos)
+    } else {
+        "%d:%02d".format(minutos, segundos)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewReproductor() {
+    AudilibrosTheme {
+        ContenidoReproductor(
+            state = ReproductorUiState(
+                bookId = "1",
+                chapterIndex = 11,
+                chapterTitle = "La biblioteca de Babel",
+                bookTitle = "Ficciones",
+                author = "Jorge Luis Borges",
+                positionMs = 1_122_000,
+                durationMs = 2_710_000,
+                isPlaying = true,
+                speed = 1.25f,
+                hasMedia = true,
+                rebobinadoSegundos = 10,
+                chapters = listOf(
+                    ChapterItem(0, "Tlön, Uqbar, Orbis Tertius", JobState.DONE, 100, 1_200_000),
+                    ChapterItem(1, "El Sur", JobState.DONE, 100, 840_000),
+                    ChapterItem(2, "El Aleph", JobState.RUNNING, 72, null),
+                ),
+            ),
+            readAlongState = ReadAlongUiState(
+                paragraphs = listOf(
+                    ReadAlongParagraph(
+                        index = 0,
+                        utterances = listOf(
+                            SidecarUtterance(
+                                index = 0,
+                                paragraphIndex = 0,
+                                startMs = 0,
+                                endMs = 1_500,
+                                text = "Muerto, no faltarán manos piadosas que me tiren por la barandilla.",
+                                charStart = 0,
+                                charEnd = 68,
+                            ),
+                            SidecarUtterance(
+                                index = 1,
+                                paragraphIndex = 0,
+                                startMs = 1_500,
+                                endMs = 4_000,
+                                text = "El universo (que otros llaman la Biblioteca) se compone de un " +
+                                    "número indefinido de galerías hexagonales.",
+                                charStart = 69,
+                                charEnd = 184,
+                            ),
+                        ),
+                    ),
+                ),
+                activeIndex = 1,
+                activeParagraph = 0,
+            ),
+            marcadores = listOf(
+                BookmarkEntity(
+                    id = 1,
+                    bookId = "1",
+                    chapterIndex = 11,
+                    sentenceIndex = 1,
+                    positionMs = 1_122_000,
+                    note = "La Biblioteca como metáfora del universo.",
+                    createdAt = 0,
+                ),
+            ),
+            onFraseTap = {},
+            onUsuarioToca = {},
+            onAutoScroll = {},
+            onPlayPause = {},
+            onSeekTo = {},
+            onRetroceder = {},
+            onAvanzar = {},
+            onAnterior = {},
+            onSiguiente = {},
+            onCapitulo = {},
+            onSpeed = {},
+            onRebobinar = {},
+            onSleep = { _, _ -> },
+            onCrearMarcador = { _, _, _ -> },
+            onBorrarMarcador = {},
+            onActualizarNota = { _, _ -> },
+            onIrAMarcador = {},
+        )
+    }
+}

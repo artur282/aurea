@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copia de seguridad en la nube/ADB: fuera el contenido pesado y privado del
+  libro (texto de origen, audio convertido y portadas). La biblioteca se puede
+  reimportar; los datos de la app (ajustes, progreso y catálogo) sí se copian.
+-->
+<full-backup-content>
+    <exclude domain="file" path="sources/" />
+    <exclude domain="file" path="audio/" />
+    <exclude domain="file" path="covers/" />
+</full-backup-content>

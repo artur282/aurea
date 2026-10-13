@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#4f4536", "tertiary": "#a2f6a8", "on-surface-variant": "#d3c4b1", "surface-container-lowest": "#100e0b", "secondary-fixed-dim": "#f5bd58", "secondary-container": "#976a00", "inverse-on-surface": "#33302c", "on-primary-fixed": "#271900", "surface-container-highest": "#373431", "on-tertiary-container": "#026024", "tertiary-container": "#87d98e", "on-primary-container": "#6e4d00", "on-primary-fixed-variant": "#5e4100", "inverse-surface": "#e8e1dc", "surface-tint": "#f5be58", "on-secondary-container": "#fff7f0", "tertiary-fixed-dim": "#87d98e", "on-secondary-fixed": "#271900", "primary-fixed-dim": "#f5be58", "on-tertiary-fixed-variant": "#00531d", "secondary": "#f5bd58", "background": "#151310", "error": "#ffb4ab", "surface-container-low": "#1d1b18", "error-container": "#93000a", "on-secondary-fixed-variant": "#5f4100", "on-secondary": "#422c00", "surface-container-high": "#2c2a26", "primary-container": "#f5be58", "outline": "#9c8f7d", "on-error": "#690005", "tertiary-fixed": "#a2f6a8", "surface": "#151310", "on-tertiary": "#003912", "on-error-container": "#ffdad6", "on-primary": "#422c00", "surface-variant": "#373431", "surface-bright": "#3c3935", "inverse-primary": "#7d5800", "on-surface": "#e8e1dc", "primary-fixed": "#ffdea9", "on-tertiary-fixed": "#002107", "on-background": "#e8e1dc", "surface-dim": "#151310", "primary": "#ffdeaa", "secondary-fixed": "#ffdeaa", "surface-container": "#221f1c" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "1rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-lg": "1.5rem" }, "fontFamily": { "body-lg": ["Roboto Flex"], "label-sm": ["Roboto Flex"], "title-md": ["Roboto Flex"], "label-md": ["Roboto Flex"], "title-sm": ["Roboto Flex"], "label-lg": ["Roboto Flex"], "headline-sm": ["Roboto Flex"], "headline-md": ["Roboto Flex"], "display-lg": ["Roboto Flex"], "headline-lg-mobile": ["Roboto Flex"], "body-md": ["Roboto Flex"], "body-sm": ["Roboto Flex"], "headline-lg": ["Roboto Flex"], "title-lg": ["Roboto Flex"] }, "fontSize": { "body-lg": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.02em", "fontWeight": "400" }], "label-sm": ["0.6875rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-md": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-sm": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-lg": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-sm": ["1.25rem", { "lineHeight": "1.75rem", "fontWeight": "500" }], "headline-md": ["1.5rem", { "lineHeight": "2rem", "fontWeight": "500" }], "display-lg": ["3.5rem", { "lineHeight": "4rem", "letterSpacing": "-0.015em", "fontWeight": "400" }], "headline-lg-mobile": ["1.75rem", { "lineHeight": "2.25rem", "fontWeight": "500" }], "body-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.015em", "fontWeight": "400" }], "body-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "400" }], "headline-lg": ["2rem", { "lineHeight": "2.5rem", "fontWeight": "400" }], "title-lg": ["1.375rem", { "lineHeight": "1.75rem", "fontWeight": "400" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; } body { overscroll-behavior: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-secondary/30 selection:text-secondary"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)]"><div class="h-6 px-margin flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm"><span class="font-medium tracking-tight text-on-surface">09:41</span><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px]">network_wifi</span><span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span><span class="material-symbols-outlined text-[15px]">battery_full</span></div></div><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm"><img alt="Audilibros Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XbeFO6crrjt2Q_AIPyhF742NzLUss0kHPUJ5lVMX3JdYJbVlI5cfalBlH8POsX0MYLykP_xyhsEEif8Ubu0_3BEwhXiswNrB_eonUqviTwLb_T5wcNTlVrpDbTSow9wlqIQ5SB6BG4SzGTVAxM_EEJCemJvCH4egbMGdvksX8qNZPh2iNer4Ad90gNjVR98tbZQULZEI2Wo2BJdXCmQdcmX_yez91g9Ko-tE2deADlaftseOFI_vV-wrc"/><div class="flex flex-col"><span class="font-title-lg text-title-lg text-secondary tracking-tight font-semibold">Audilibros</span><span class="font-label-sm text-label-sm text-on-surface-variant hidden">Biblioteca</span></div></div><div class="flex items-center gap-space-xs"><button aria-label="Buscar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[22px]">search</span></button><div class="relative group"><button aria-label="Menú de opciones" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[22px]">more_vert</span></button><div class="absolute right-0 top-12 w-48 py-space-xs bg-surface-container-high rounded-xl shadow-[0_8px_24px_-4px_rgba(0,0,0,0.6)] hidden group-focus-within:flex flex-col z-50"><a class="px-space-md py-space-sm font-label-lg text-label-lg text-on-surface hover:bg-surface-bright flex items-center gap-space-sm" href="#"><span class="material-symbols-outlined text-[18px] text-secondary">record_voice_over</span>Voces</a><a class="px-space-md py-space-sm font-label-lg text-label-lg text-on-surface hover:bg-surface-bright flex items-center gap-space-sm" href="#"><span class="material-symbols-outlined text-[18px] text-secondary">equalizer</span>Estadísticas</a><a class="px-space-md py-space-sm font-label-lg text-label-lg text-on-surface hover:bg-surface-bright flex items-center gap-space-sm" href="#"><span class="material-symbols-outlined text-[18px] text-secondary">auto_stories</span>Colecciones</a><a class="px-space-md py-space-sm font-label-lg text-label-lg text-on-surface hover:bg-surface-bright flex items-center gap-space-sm" href="#"><span class="material-symbols-outlined text-[18px] text-secondary">settings</span>Ajustes</a></div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-28 bg-surface"><div class="flex flex-col w-full">
+<!-- Status & Greeting Banner -->
+<section class="px-gutter pt-space-sm pb-space-xs flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-secondary tracking-widest uppercase font-semibold">Sesión Nocturna</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-medium">Continuar escuchando</h2>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-high px-space-sm py-1 rounded-full text-secondary">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="font-label-sm text-label-sm text-on-surface">32m hoy</span>
+</div>
+</section>
+<!-- Section: Continuar escuchando (Horizontal Snapping Carousel) -->
+<section class="w-full overflow-x-auto no-scrollbar py-space-sm pl-gutter flex gap-space-md pr-gutter snap-x snap-mandatory">
+<!-- Card 1: Ficciones -->
+<article class="flex-shrink-0 w-[270px] bg-surface-container rounded-xl p-space-sm flex gap-space-md items-center snap-start shadow-[0_4px_16px_rgba(0,0,0,0.5)] relative overflow-hidden group">
+<div class="relative w-20 aspect-[2/3] rounded-lg overflow-hidden flex-shrink-0 bg-surface-container-highest shadow-md">
+<img class="w-full h-full object-cover" data-alt="Artistic vintage book cover of Ficciones by Jorge Luis Borges featuring metaphysical geometric labyrinth patterns and astronomical celestial spheres in deep espresso black, polished bronze and toasted amber gold." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAkILUXSIQ-oVPdTBF0_-pMy-S_611Cl19BIVw_9cKfyOPizK-KVpWdNp2AtSPK-IyTkeBVU2QveJPNQfpdUxh_Ry9iIqNmz3-thEi3hpTkbPLJtXwo52sKbFpv4LY4lzD5ONlbcL-prmLig1kiQgKzs3dPAE27-4VQSv_Vi45IvQSvzBjXH4GiRF4zMlMLPToYGhnvIVc6igq2BiIhDm01D8OCnTsz6CUvdrDVnI6a1umlLxREOdAn"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 via-transparent to-transparent"></div>
+<span class="absolute bottom-1 left-1 bg-surface-container-highest/90 text-primary-fixed font-label-sm text-[10px] px-1 rounded">Voz IA</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pr-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface font-medium truncate">Ficciones</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Jorge Luis Borges</span>
+<div class="mt-space-xs flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-secondary font-medium truncate">Cap. 4 · 42%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full mt-1.5 overflow-hidden">
+<div class="h-full bg-secondary rounded-full w-[42%]"></div>
+</div>
+</div>
+<button aria-label="Reproducir Ficciones" class="absolute right-3 bottom-3 w-12 h-12 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</article>
+<!-- Card 2: El Aleph -->
+<article class="flex-shrink-0 w-[270px] bg-surface-container rounded-xl p-space-sm flex gap-space-md items-center snap-start shadow-[0_4px_16px_rgba(0,0,0,0.5)] relative overflow-hidden group">
+<div class="relative w-20 aspect-[2/3] rounded-lg overflow-hidden flex-shrink-0 bg-surface-container-highest shadow-md">
+<img class="w-full h-full object-cover" data-alt="Cover illustration of El Aleph by Jorge Luis Borges with a luminous kaleidoscope eye and mystical cosmic infinite mirrors, warm sepia tones, deep charcoal and radiant amber glow." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDqyTD9Ui5AHzri_DcKqRINing3E_DsPUqkC58Qe_95CfITwnS9rpMrWPQnOmIQ4W7mw205N343BDDI17i1pr8EY-q7s_HEVtIIIr9qVRSlfHZs-ZfCd3BUKtj_5jumGHMdfFRZuN9iIRdzhwlrAFjw3w5IUJbbqSsCvw364cHUuOGgaWUn4rftCZh8YsnokwPrL_3QPpiI4AjNLB8odg-tdYD3GN4ou_kmi5LN2DckCISUPUgXMSkC"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 via-transparent to-transparent"></div>
+<span class="absolute bottom-1 left-1 bg-surface-container-highest/90 text-primary-fixed font-label-sm text-[10px] px-1 rounded">Audio HQ</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pr-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface font-medium truncate">El Aleph</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Jorge Luis Borges</span>
+<div class="mt-space-xs flex items-center gap-1">
+<span class="font-label-sm text-label-sm text-secondary font-medium truncate">Cap. 1 · 15%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full mt-1.5 overflow-hidden">
+<div class="h-full bg-secondary rounded-full w-[15%]"></div>
+</div>
+</div>
+<button aria-label="Reproducir El Aleph" class="absolute right-3 bottom-3 w-12 h-12 rounded-full bg-surface-container-high text-secondary hover:bg-secondary hover:text-on-secondary flex items-center justify-center shadow-lg active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+</article>
+</section>
+<!-- Interactive Controls: Filter Bar & Sort Menu -->
+<section class="px-gutter pt-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<h3 class="font-title-md text-title-md text-on-surface font-semibold">Tus Documentos</h3>
+<span class="font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant px-2 py-0.5 rounded-full font-medium">18</span>
+</div>
+<button aria-label="Cambiar orden" class="h-8 px-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface flex items-center gap-1 transition-colors" id="sort-trigger">
+<span class="material-symbols-outlined text-[16px] text-secondary">swap_vert</span>
+<span class="font-label-md text-label-md">Reciente</span>
+<span class="material-symbols-outlined text-[16px] text-outline">arrow_drop_down</span>
+</button>
+</div>
+<!-- M3 Chips Scrollable Row -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-gutter px-gutter">
+<!-- Todos (Selected) -->
+<button class="filter-chip h-8 px-3 rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md font-medium flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px]">library_books</span>
+        Todos
+      </button>
+<!-- Convirtiendo (Active Badge with Spinning icon) -->
+<button class="filter-chip h-8 px-3 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px] text-secondary animate-spin">progress_activity</span>
+        Convirtiendo
+        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+</button>
+<!-- Sin convertir -->
+<button class="filter-chip h-8 px-3 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px] text-outline">radio_button_unchecked</span>
+        Sin convertir
+      </button>
+<!-- Listo -->
+<button class="filter-chip h-8 px-3 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px] text-tertiary">check_circle</span>
+        Listo
+      </button>
+<!-- Escuchados -->
+<button class="filter-chip h-8 px-3 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px] text-outline">done_all</span>
+        Escuchados
+      </button>
+<!-- Favoritos -->
+<button class="filter-chip h-8 px-3 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium flex items-center gap-1.5 flex-shrink-0 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px] text-secondary">star</span>
+        Favoritos
+      </button>
+</div>
+</section>
+<!-- Main 3-Column Grid of Books -->
+<section class="px-gutter pt-space-md pb-space-xl">
+<div class="grid grid-cols-3 gap-2">
+<!-- Book 1: Cien años de soledad -->
+<article class="flex flex-col group cursor-pointer" tabindex="0">
+<div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface-container-high shadow-md">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Atmospheric classic cover for Cien anos de soledad by Gabriel Garcia Marquez showing dense tropical foliage in Macondo with golden yellow butterflies hovering amidst nocturnal emerald shadows and misty warm candlelight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC594jrrPLaRvw7NdL6G3WsCQ6Dmypcu1kl27TPtwUMKVIY373bj-IJVrrUUAf0ZYelSAtmTbQf9Rf59VZjz5has1hylY-BZyWPzK3I2IYZbUfX2Mw6T_Oqzdw1yG9RaKffZElNI2ITmzp3fyJOU-blQFaGbjSy45BdRkWdbYl1hnNOPQvbzCffHiiJVRw-JoDIsVZKfojMBAcLUQPrT-4YK2-Rj939rcGAATrhukFiki4hBS6sldf3"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-black/30"></div>
+<!-- Top Badges -->
+<div class="absolute top-1 right-1 flex flex-col gap-1 items-end">
+<span class="w-5 h-5 rounded-full bg-surface-container-highest/90 text-secondary flex items-center justify-center shadow">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</span>
+</div>
+<!-- Status Badge -->
+<div class="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap gap-1">
+<span class="px-1.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label-sm text-[10px] font-semibold flex items-center gap-0.5 tracking-tight shadow-sm">
+<span class="material-symbols-outlined text-[11px]">check</span> Listo
+            </span>
+</div>
+</div>
+<div class="mt-1 flex flex-col min-w-0">
+<h4 class="font-title-sm text-title-sm text-on-surface font-medium truncate group-hover:text-secondary transition-colors">Cien años de soledad</h4>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">G. García Márquez</span>
+</div>
+</article>
+<!-- Book 2: Rayuela -->
+<article class="flex flex-col group cursor-pointer" tabindex="0">
+<div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface-container-high shadow-md">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Cover of Rayuela by Julio Cortazar featuring avant-garde Parisian bohemian street chalk hopscotch diagrams over dark slate stones with illuminated amber streetlamps and rainy night reflections." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaMVmJ-xWERx-6A2gO3YXjR6_NuEee0hVc409AaIxkwQLctaC5POxKzowUkXeVrPBrYLuj0Gbe0a0NYk6BwCO6Hj51KqnlHjviY7RPBi8UBiP5WK1oMAtlMiLJhGECQgBSL7Y9YBa38rgIbECcLjKLaOq3IblObr8NLeuW_8h9bt_-T9rRR16I7QbvLHJ_Xx2yq3kdoeEjPvQ7rMiEV357ZnPhVM5BguJlkAQXQHU-M8D4sZsKFH5B"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-black/30"></div>
+<!-- Status Badge: Convirtiendo -->
+<div class="absolute bottom-1.5 left-1.5 right-1.5 flex flex-col gap-1">
+<span class="px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-[10px] font-semibold flex items-center justify-between shadow-sm">
+<span class="flex items-center gap-0.5 truncate">
+<span class="material-symbols-outlined text-[11px] animate-spin">progress_activity</span> 64%
+              </span>
+<span class="text-[9px] opacity-80">ETA 2m</span>
+</span>
+<div class="w-full h-1 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full w-[64%] animate-pulse"></div>
+</div>
+</div>
+</div>
+<div class="mt-1 flex flex-col min-w-0">
+<h4 class="font-title-sm text-title-sm text-on-surface font-medium truncate group-hover:text-secondary transition-colors">Rayuela</h4>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Julio Cortázar</span>
+</div>
+</article>
+<!-- Book 3: Pedro Páramo -->
+<article class="flex flex-col group cursor-pointer" tabindex="0">
+<div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface-container-high shadow-md">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Book cover of Pedro Paramo by Juan Rulfo displaying an ethereal deserted Mexican town of Comala with ghostly whispers and warm dust storms under moonlight with deep earth tones and toasted gold." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3bJgztQb6QQNhAcRgRnchL7SZtiF_smMu4Y2_Twl4nH6SOG3NOGJ_ow09ib9DLDCyK-2aVG5RBgijKFkNrPKpA3vC1QcJK44Y0iyQiHZBEFVxRIagnFuAVPOuKIFTxnqN2uNeI1DjgDDMkGnMTsR46debAYkBTxEnTdfk3xa3qVUTUonH4HsYgcaKKuFkLHy4ommIB6j2rxXdGul7gAtPkSpIxkVOgRDy2S5WrNiwzbqC-jc1fnYu"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-black/30"></div>
+<!-- Status Badge: Sin convertir -->
+<div class="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap gap-1">
+<span class="px-1.5 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-[10px] font-medium flex items-center gap-0.5 tracking-tight shadow-sm">
+<span class="material-symbols-outlined text-[11px]">radio_button_unchecked</span> Sin convertir
+            </span>
+</div>
+</div>
+<div class="mt-1 flex flex-col min-w-0">
+<h4 class="font-title-sm text-title-sm text-on-surface font-medium truncate group-hover:text-secondary transition-colors">Pedro Páramo</h4>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Juan Rulfo</span>
+</div>
+</article>
+<!-- Book 4: La metamorfosis -->
+<article class="flex flex-col group cursor-pointer" tabindex="0">
+<div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface-container-high shadow-md">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Dark surrealist book cover for La metamorfosis by Franz Kafka depicting an intricate vintage insect silhouette cast against amber backlit vintage wallpaper and deep shadow." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCftuTXqy-PyOMtBkQbd8BdBc2c7UdJaHV2M66ONbsEV997B9dOCwycUaddpaaSBta5xvvdZi-UHO1YKnlrOxHSZzY2CBsqbHLQ6K4T51Zj6J3-d2Xg-r25YroYbDBPm5-Sr-6DKcV8ul3Z3ulp8qcHngTbqS8pRs8-290Gu_UeCm2BBkCrMyzX2YSU0_aE-VdOLy-oFOSONRCXut2_6L3oN9Cokqp6AiYawoHEo7C_2K-eUV57Gg7z"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-black/30"></div>
+<!-- Status Badge: Escuchado -->
+<div class="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap gap-1">
+<span class="px-1.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-[10px] font-medium flex items-center gap-0.5 tracking-tight shadow-sm">
+<span class="material-symbols-outlined text-[11px] text-tertiary">done_all</span> Escuchado
+            </span>
+</div>
+</div>
+<div class="mt-1 flex flex-col min-w-0">
+<h4 class="font-title-sm text-title-sm text-on-surface font-medium truncate group-hover:text-secondary transition-colors">La metamorfosis</h4>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Franz Kafka</span>
+</div>
+</article>
+<!-- Book 5: Don Quijote -->
+<article class="flex flex-col group cursor-pointer" tabindex="0">
+<div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface-container-high shadow-md">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Expressive noble cover for Don Quijote de la Mancha by Miguel de Cervantes featuring towering archaic windmills under a dramatic sunset gradient with glowing golden horizons and dark brown plains." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAm-9_18aMzg8Xsqut28kFLgJCxfIChnyBwIT6yfrr9nHJMroPNpItoV7nZ-imWNZQRDN3EQjif0ijKxFgMZ_V_HFdbeIOgLI_FsLYgDyf2ZFzUb-_043UkldXvGQZk_nydUzA1XCma5ik7Dq1N7ghwQBbaW9XtPBGtKcOgbs2ZI7GN9kr7t-QSRTXAPEyRuIxMvFzcMOmAsFmGQTH5nr4v0M1W5lkJaavJIQ9cpz2E18csxAWqgIEx"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-black/30"></div>
+<!-- Status Badge: Listo -->
+<div class="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap gap-1">
+<span class="px-1.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label-sm text-[10px] font-semibold flex items-center gap-0.5 tracking-tight shadow-sm">
+<span class="material-symbols-outlined text-[11px]">check</span> Listo
+            </span>
+</div>
+</div>
+<div class="mt-1 flex flex-col min-w-0">
+<h4 class="font-title-sm text-title-sm text-on-surface font-medium truncate group-hover:text-secondary transition-colors">Don Quijote</h4>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Miguel de Cervantes</span>
+</div>
+</article>
+<!-- Book 6: Ensayo sobre la ceguera -->
+<article class="flex flex-col group cursor-pointer" tabindex="0">
+<div class="relative w-full aspect-[2/3] rounded-lg overflow-hidden bg-surface-container-high shadow-md">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Cover illustration for Ensayo sobre la ceguera by Jose Saramago with milky white translucent haze encroaching across high-contrast graphite typography and faint warm amber rim lights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBuRxF5zgB8Pb8atyWVPQAANVa20urUYbHw6atec6uhlHOG-RYJuzAF-v168Eq_u8EuNM52aF-QExqEyJTpCsTmFgJXm34IJmC3QbOmFZ2xDq41ZFq8KKlNXxYVxqzhDzkyJMxzK7IVNrFbkwgeFPXHbcxUOjr76njGOGKabaGwSnJhNfBiQMCvEkE0uzj7yTOgw55p2Tw3qz6uCjzcOUcdZco5YrAfVdeUg66MZOhzByqm45wUOUw1"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-black/30"></div>
+<!-- Status Badge: Aviso OCR -->
+<div class="absolute bottom-1.5 left-1.5 right-1.5 flex flex-wrap gap-1">
+<span class="px-1.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-[10px] font-medium flex items-center gap-0.5 tracking-tight shadow-sm">
+<span class="material-symbols-outlined text-[11px]">warning</span> Aviso OCR
+            </span>
+</div>
+</div>
+<div class="mt-1 flex flex-col min-w-0">
+<h4 class="font-title-sm text-title-sm text-on-surface font-medium truncate group-hover:text-secondary transition-colors">Ensayo sobre...</h4>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">José Saramago</span>
+</div>
+</article>
+</div>
+</section>
+<!-- Extended FAB: Importar (Docked bottom right above mini-player) -->
+<div class="sticky bottom-24 right-0 px-gutter w-full flex justify-end pointer-events-none z-30 pb-2">
+<button class="pointer-events-auto flex items-center gap-space-sm h-14 pl-4 pr-5 rounded-full bg-primary-container text-on-primary-container font-label-lg text-label-lg font-semibold shadow-[0_8px_20px_rgba(0,0,0,0.6)] active:scale-95 transition-all hover:brightness-110" id="fab-import">
+<span class="material-symbols-outlined text-[24px]">add</span>
+<span>Importar</span>
+</button>
+</div>
+<!-- Interactive Quick Sheet / Feedback Trigger Script -->
+<script>
+    document.querySelectorAll('.filter-chip').forEach(button => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach(b => {
+          b.classList.remove('bg-secondary-container', 'text-on-secondary-container');
+          b.classList.add('bg-surface-container', 'text-on-surface-variant');
+        });
+        button.classList.remove('bg-surface-container', 'text-on-surface-variant');
+        button.classList.add('bg-secondary-container', 'text-on-secondary-container');
+      });
+    });
+
+    const sortTrigger = document.getElementById('sort-trigger');
+    if (sortTrigger) {
+      const sortLabels = ['Reciente', 'Título (A-Z)', 'Duración', 'Progreso'];
+      let sortIdx = 0;
+      sortTrigger.addEventListener('click', () => {
+        sortIdx = (sortIdx + 1) % sortLabels.length;
+        const textSpan = sortTrigger.querySelector('.font-label-md');
+        if (textSpan) textSpan.textContent = sortLabels[sortIdx];
+      });
+    }
+  </script>
+</div></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-transparent pointer-events-none" data-active-classes="text-secondary bg-surface-container-high"><div class="pointer-events-auto mx-space-sm mb-2 rounded-xl bg-surface-container-high/95 backdrop-blur-xl shadow-[0_8px_24px_-4px_rgba(0,0,0,0.6)] overflow-hidden"><div class="w-full h-0.5 bg-surface-variant"><div class="h-full bg-secondary w-[41%]"></div></div><div class="h-16 px-space-md flex items-center justify-between gap-space-sm"><a class="flex items-center gap-space-md flex-1 min-w-0" data-path="reproductor-read-along" href="#"><div class="w-12 h-12 rounded-lg bg-surface-container-highest flex-shrink-0 overflow-hidden flex items-center justify-center shadow-inner"><span class="material-symbols-outlined text-secondary text-[24px]">book_2</span></div><div class="flex flex-col min-w-0 text-left"><span class="font-title-sm text-title-sm text-on-surface font-medium truncate">Ficciones</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">Capítulo 3 · 18:42 / 45:10</span></div></a><div class="flex items-center gap-space-xs"><button aria-label="Reproducir o Pausar" class="w-12 h-12 flex items-center justify-center rounded-full text-secondary hover:bg-surface-variant/40 transition-colors"><span class="material-symbols-outlined text-[28px]">pause_circle_filled</span></button><a aria-label="Abrir reproductor completo" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors" data-path="reproductor-read-along" href="#"><span class="material-symbols-outlined text-[24px]">keyboard_arrow_up</span></a></div></div></div><div class="h-6 flex items-center justify-center"><div class="w-32 h-1 rounded-full bg-on-surface/30"></div></div></nav></body></html>

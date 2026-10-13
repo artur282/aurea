@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#4f4536", "tertiary": "#a2f6a8", "on-surface-variant": "#d3c4b1", "surface-container-lowest": "#100e0b", "secondary-fixed-dim": "#f5bd58", "secondary-container": "#976a00", "inverse-on-surface": "#33302c", "on-primary-fixed": "#271900", "surface-container-highest": "#373431", "on-tertiary-container": "#026024", "tertiary-container": "#87d98e", "on-primary-container": "#6e4d00", "on-primary-fixed-variant": "#5e4100", "inverse-surface": "#e8e1dc", "surface-tint": "#f5be58", "on-secondary-container": "#fff7f0", "tertiary-fixed-dim": "#87d98e", "on-secondary-fixed": "#271900", "primary-fixed-dim": "#f5be58", "on-tertiary-fixed-variant": "#00531d", "secondary": "#f5bd58", "background": "#151310", "error": "#ffb4ab", "surface-container-low": "#1d1b18", "error-container": "#93000a", "on-secondary-fixed-variant": "#5f4100", "on-secondary": "#422c00", "surface-container-high": "#2c2a26", "primary-container": "#f5be58", "outline": "#9c8f7d", "on-error": "#690005", "tertiary-fixed": "#a2f6a8", "surface": "#151310", "on-tertiary": "#003912", "on-error-container": "#ffdad6", "on-primary": "#422c00", "surface-variant": "#373431", "surface-bright": "#3c3935", "inverse-primary": "#7d5800", "on-surface": "#e8e1dc", "primary-fixed": "#ffdea9", "on-tertiary-fixed": "#002107", "on-background": "#e8e1dc", "surface-dim": "#151310", "primary": "#ffdeaa", "secondary-fixed": "#ffdeaa", "surface-container": "#221f1c" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "1rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-lg": "1.5rem" }, "fontFamily": { "body-lg": ["Roboto Flex"], "label-sm": ["Roboto Flex"], "title-md": ["Roboto Flex"], "label-md": ["Roboto Flex"], "title-sm": ["Roboto Flex"], "label-lg": ["Roboto Flex"], "headline-sm": ["Roboto Flex"], "headline-md": ["Roboto Flex"], "display-lg": ["Roboto Flex"], "headline-lg-mobile": ["Roboto Flex"], "body-md": ["Roboto Flex"], "body-sm": ["Roboto Flex"], "headline-lg": ["Roboto Flex"], "title-lg": ["Roboto Flex"] }, "fontSize": { "body-lg": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.02em", "fontWeight": "400" }], "label-sm": ["0.6875rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-md": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-sm": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-lg": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-sm": ["1.25rem", { "lineHeight": "1.75rem", "fontWeight": "500" }], "headline-md": ["1.5rem", { "lineHeight": "2rem", "fontWeight": "500" }], "display-lg": ["3.5rem", { "lineHeight": "4rem", "letterSpacing": "-0.015em", "fontWeight": "400" }], "headline-lg-mobile": ["1.75rem", { "lineHeight": "2.25rem", "fontWeight": "500" }], "body-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.015em", "fontWeight": "400" }], "body-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "400" }], "headline-lg": ["2rem", { "lineHeight": "2.5rem", "fontWeight": "400" }], "title-lg": ["1.375rem", { "lineHeight": "1.75rem", "fontWeight": "400" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; } body { overscroll-behavior: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style></head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-secondary/30 selection:text-secondary"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)]"><div class="h-6 px-margin flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm"><span class="font-medium tracking-tight text-on-surface">09:41</span><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px]">network_wifi</span><span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span><span class="material-symbols-outlined text-[15px]">battery_full</span></div></div><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-xs"><button aria-label="Volver" class="w-12 h-12 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:text-secondary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Audilibros Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XbeFO6crrjt2Q_AIPyhF742NzLUss0kHPUJ5lVMX3JdYJbVlI5cfalBlH8POsX0MYLykP_xyhsEEif8Ubu0_3BEwhXiswNrB_eonUqviTwLb_T5wcNTlVrpDbTSow9wlqIQ5SB6BG4SzGTVAxM_EEJCemJvCH4egbMGdvksX8qNZPh2iNer4Ad90gNjVR98tbZQULZEI2Wo2BJdXCmQdcmX_yez91g9Ko-tE2deADlaftseOFI_vV-wrc"/><h1 class="font-title-md text-title-md text-on-surface font-semibold truncate">Reproductor Read Along</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Compartir o Marcar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[22px]">bookmark</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-8 bg-surface"><div class="flex flex-col w-full pb-24">
+<!-- Search Bar Header Context -->
+<div class="px-margin pt-space-xs pb-space-sm">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary font-medium tracking-wide">CONFIGURACIÓN DEL SISTEMA</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+          Audilibros v1.4.2 • Motor ONNX listo
+        </span>
+</div>
+<button aria-label="Opciones avanzadas" class="w-10 h-10 flex items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface-variant hover:text-secondary" id="btn-reset-menu">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- Quick Search Settings -->
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 bg-surface-container-high text-on-surface placeholder:text-outline font-body-md text-body-md rounded-xl focus:outline-none focus:bg-surface-container-highest transition-colors" placeholder="Buscar parámetros, modelos, rutas..." type="search"/>
+</div>
+</div>
+<!-- SECTION 1: Inference & Performance -->
+<section class="mt-space-sm px-margin">
+<div class="flex items-center gap-2 mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">memory</span>
+<h2 class="font-title-sm text-title-sm text-on-surface font-semibold">Motor de Inferencia y Rendimiento</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">ONNX Runtime 1.18 + Piper Neural Synthesizer local</p>
+<div class="bg-surface-container p-space-md rounded-xl shadow-sm space-y-space-md">
+<!-- Execution Provider Selector -->
+<div>
+<div class="flex items-center justify-between mb-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium">Proveedor de Ejecución (EP)</label>
+<span class="font-label-sm text-label-sm text-tertiary bg-tertiary/10 px-2 py-0.5 rounded-full font-semibold">Latencia 12ms</span>
+</div>
+<div class="grid grid-cols-1 gap-space-xs" id="ep-selector">
+<button class="ep-btn w-full text-left p-3 rounded-lg bg-surface-container-highest transition-all flex items-start justify-between" onclick="selectEp(this)" type="button">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<div>
+<span class="font-title-sm text-title-sm text-primary font-medium block">NPU / Hexagon DSP</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Aceleración neural por hardware (Recomendado)</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-secondary text-[20px]">check_circle</span>
+</button>
+<button class="ep-btn w-full text-left p-3 rounded-lg bg-surface-container-low transition-all flex items-start justify-between opacity-80 hover:opacity-100" onclick="selectEp(this)" type="button">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] mt-0.5">developer_board</span>
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">GPU OpenCL / Vulkan</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Renderizado de audio en pipeline de shaders</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] hidden">check_circle</span>
+</button>
+<button class="ep-btn w-full text-left p-3 rounded-lg bg-surface-container-low transition-all flex items-start justify-between opacity-80 hover:opacity-100" onclick="selectEp(this)" type="button">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] mt-0.5">format_h4</span>
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">CPU Multihilo</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cálculo clásico sin soporte de aceleradores</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] hidden">check_circle</span>
+</button>
+</div>
+</div>
+<!-- CPU Threads Slider -->
+<div>
+<div class="flex items-center justify-between mb-space-xs">
+<label class="font-label-md text-label-md text-on-surface font-medium" for="cpu-threads">Hilos concurrentes de CPU</label>
+<span class="font-label-md text-label-md text-secondary font-semibold" id="threads-val">4 núcleos</span>
+</div>
+<div class="relative flex items-center py-2">
+<input class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-secondary" id="cpu-threads" max="8" min="1" oninput="updateThreads(this.value)" type="range" value="4"/>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm text-outline px-0.5">
+<span>1 (Ahorro batería)</span>
+<span>4 (Óptimo)</span>
+<span>8 (Máximo estrés)</span>
+</div>
+</div>
+<!-- Numerical Precision FP16 vs FP32 -->
+<div>
+<label class="font-label-md text-label-md text-on-surface font-medium block mb-space-xs">Precisión numérica de cuantización</label>
+<div class="grid grid-cols-2 gap-space-xs p-1 bg-surface-container-highest rounded-lg">
+<button class="py-2 px-3 rounded-md bg-secondary-container text-on-secondary-container font-label-md text-label-md font-medium text-center transition-all flex items-center justify-center gap-1.5" id="btn-fp16" onclick="setPrecision('fp16')" type="button">
+<span class="material-symbols-outlined text-[16px]">speed</span>
+            FP16 (Ultra rápido)
+          </button>
+<button class="py-2 px-3 rounded-md text-on-surface-variant font-label-md text-label-md font-medium text-center hover:text-on-surface transition-all flex items-center justify-center gap-1.5" id="btn-fp32" onclick="setPrecision('fp32')" type="button">
+<span class="material-symbols-outlined text-[16px]">high_quality</span>
+            FP32 (Máxima fidelidad)
+          </button>
+</div>
+</div>
+<!-- Warm-up switch -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="pr-3">
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Pre-calentamiento del modelo (Warm-up)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Mantiene tensores asignados para latencia cero al pulsar Play</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-12 h-7 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-secondary-container peer-checked:after:bg-on-primary after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Storage & Paths -->
+<section class="mt-space-lg px-margin">
+<div class="flex items-center gap-2 mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">folder_special</span>
+<h2 class="font-title-sm text-title-sm text-on-surface font-semibold">Almacenamiento y Rutas</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Gestión de archivos sintetizados y volúmenes montados</p>
+<div class="bg-surface-container p-space-md rounded-xl shadow-sm space-y-space-md">
+<!-- Storage Breakdown Visualizer -->
+<div>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface font-medium">Uso de espacio</span>
+<span class="font-label-md text-label-md text-primary font-semibold">4.05 GB ocupados</span>
+</div>
+<!-- Multi-segment visual bar -->
+<div class="w-full h-3 rounded-full overflow-hidden flex bg-surface-container-highest mb-2">
+<div class="h-full bg-secondary" style="width: 59%;" title="Libros: 2.4 GB"></div>
+<div class="h-full bg-tertiary-container" style="width: 30%;" title="Voces ONNX: 1.2 GB"></div>
+<div class="h-full bg-error" style="width: 11%;" title="Caché: 450 MB"></div>
+</div>
+<!-- Legend -->
+<div class="grid grid-cols-3 gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span>Libros (2.4G)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container"></span>
+<span>Voces (1.2G)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<span>Caché (450M)</span>
+</div>
+</div>
+</div>
+<!-- Current Mount Path -->
+<div class="p-3 bg-surface-container-low rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0 pr-2">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">phone_android</span>
+<div class="min-w-0">
+<span class="font-label-sm text-label-sm text-secondary font-semibold uppercase">Destino Activo</span>
+<p class="font-body-sm text-body-sm text-on-surface truncate">/storage/emulated/0/Audilibros</p>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-highest text-primary font-label-md text-label-md font-medium hover:bg-secondary-container hover:text-on-secondary-container transition-colors flex-shrink-0" type="button">
+          Cambiar
+        </button>
+</div>
+<!-- Cache Cleanup & Auto Purge -->
+<div class="space-y-space-sm pt-space-xs">
+<div class="flex items-center justify-between">
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Caché de audio sintetizado</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Archivos PCM temporales de capítulos escuchados</span>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-error-container text-on-error-container font-label-md text-label-md font-semibold hover:opacity-90 transition-opacity flex items-center gap-1" id="btn-clear-cache" onclick="clearCache(this)" type="button">
+<span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+<span>Liberar 450 MB</span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-2">
+<div class="pr-3">
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Auto-eliminar audio temporal</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Descarta segmentos de voz tras 30 días de inactividad</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-12 h-7 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-secondary-container peer-checked:after:bg-on-primary after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Appearance & Material You -->
+<section class="mt-space-lg px-margin">
+<div class="flex items-center gap-2 mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">palette</span>
+<h2 class="font-title-sm text-title-sm text-on-surface font-semibold">Apariencia y Tema Material You</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Paleta nocturna, motor Monet y tipografía literaria</p>
+<div class="bg-surface-container p-space-md rounded-xl shadow-sm space-y-space-md">
+<!-- Theme Selector Preview Cards -->
+<div>
+<label class="font-label-md text-label-md text-on-surface font-medium block mb-space-xs">Modo de visualización</label>
+<div class="grid grid-cols-3 gap-2">
+<!-- Dark OLED -->
+<button class="flex flex-col items-center p-2.5 rounded-xl bg-surface-container-highest text-primary" type="button">
+<div class="w-full h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center mb-2 shadow-inner">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">dark_mode</span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-primary">Oscuro</span>
+<span class="font-label-sm text-label-sm text-secondary">OLED #151310</span>
+</button>
+<!-- Light Mode -->
+<button class="flex flex-col items-center p-2.5 rounded-xl bg-surface-container-low text-on-surface-variant opacity-75 hover:opacity-100 transition-opacity" type="button">
+<div class="w-full h-10 rounded-lg bg-[#f9f5f0] flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-[#7a5900] text-[20px]">light_mode</span>
+</div>
+<span class="font-label-md text-label-md font-medium text-on-surface">Claro</span>
+<span class="font-label-sm text-label-sm text-outline">Pergamino</span>
+</button>
+<!-- Auto / System -->
+<button class="flex flex-col items-center p-2.5 rounded-xl bg-surface-container-low text-on-surface-variant opacity-75 hover:opacity-100 transition-opacity" type="button">
+<div class="w-full h-10 rounded-lg bg-surface-container-high flex items-center justify-center mb-2">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">brightness_auto</span>
+</div>
+<span class="font-label-md text-label-md font-medium text-on-surface">Sistema</span>
+<span class="font-label-sm text-label-sm text-outline">Automático</span>
+</button>
+</div>
+</div>
+<!-- Material You Dynamic Switch -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="pr-3">
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Color dinámico Monet</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Extraer tonalidades del wallpaper o carátula activa</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-12 h-7 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-secondary-container peer-checked:after:bg-on-primary after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+<!-- Accent Swatches -->
+<div>
+<label class="font-label-md text-label-md text-on-surface font-medium block mb-space-xs">Paleta de acento manual</label>
+<div class="flex items-center justify-between px-1">
+<!-- Amber (Active) -->
+<button aria-label="Ámbar Dorado" class="w-9 h-9 rounded-full bg-[#f5be58] flex items-center justify-center shadow-md ring-2 ring-primary ring-offset-2 ring-offset-surface" type="button">
+<span class="material-symbols-outlined text-[#422c00] text-[18px] font-bold">check</span>
+</button>
+<!-- Terracotta -->
+<button aria-label="Terracota" class="w-9 h-9 rounded-full bg-[#e06d53] flex items-center justify-center hover:scale-105 transition-transform" type="button"></button>
+<!-- Olive -->
+<button aria-label="Oliva" class="w-9 h-9 rounded-full bg-[#8ea862] flex items-center justify-center hover:scale-105 transition-transform" type="button"></button>
+<!-- Indigo -->
+<button aria-label="Índigo" class="w-9 h-9 rounded-full bg-[#6a8ad9] flex items-center justify-center hover:scale-105 transition-transform" type="button"></button>
+<!-- Amethyst -->
+<button aria-label="Amatista" class="w-9 h-9 rounded-full bg-[#ad72bf] flex items-center justify-center hover:scale-105 transition-transform" type="button"></button>
+</div>
+</div>
+<!-- Typography Selector -->
+<div>
+<label class="font-label-md text-label-md text-on-surface font-medium block mb-space-xs">Tipografía del lector y notas</label>
+<div class="grid grid-cols-2 gap-space-xs">
+<button class="p-3 rounded-lg bg-surface-container-highest text-primary flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-secondary text-[20px]">font_download</span>
+<div class="text-left">
+<span class="font-title-sm text-title-sm block font-medium">Roboto Flex</span>
+<span class="font-label-sm text-label-sm text-secondary">Sans-serif M3</span>
+</div>
+</button>
+<button class="p-3 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-outline text-[20px]">menu_book</span>
+<div class="text-left">
+<span class="font-title-sm text-title-sm block font-medium">Literata</span>
+<span class="font-label-sm text-label-sm text-outline">Serif Editorial</span>
+</div>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: Backup & Data Sync -->
+<section class="mt-space-lg px-margin">
+<div class="flex items-center gap-2 mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">sync_saved_locally</span>
+<h2 class="font-title-sm text-title-sm text-on-surface font-semibold">Copia de Seguridad y Sincronización</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Privacidad absoluta sin ataduras a servidores propietarios</p>
+<div class="bg-surface-container rounded-xl shadow-sm divide-y divide-surface-container-highest">
+<!-- Export Package -->
+<button class="w-full p-space-md text-left flex items-center justify-between hover:bg-surface-container-high transition-colors rounded-t-xl" type="button">
+<div class="flex items-start gap-3 pr-2">
+<div class="w-10 h-10 rounded-full bg-secondary-container/40 flex items-center justify-center text-secondary flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">archive</span>
+</div>
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Exportar copia completa (.audipack)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Progreso, marcas temporales y reglas fonéticas personalizadas</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] flex-shrink-0">file_download</span>
+</button>
+<!-- Restore Package -->
+<button class="w-full p-space-md text-left flex items-center justify-between hover:bg-surface-container-high transition-colors" type="button">
+<div class="flex items-start gap-3 pr-2">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">unarchive</span>
+</div>
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Restaurar desde archivo</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Importar .audipack previo sin sobrescribir archivos intactos</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] flex-shrink-0">upload_file</span>
+</button>
+<!-- WebDAV / Personal Cloud Sync -->
+<div class="p-space-md">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-secondary text-[22px]">cloud_sync</span>
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Sincronización WebDAV / Nube Personal</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Nextcloud, Synology o almacenamiento compatible</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-outline uppercase font-semibold">Inactivo</span>
+</div>
+<button class="w-full mt-2 py-2 px-3 rounded-lg bg-surface-container-high text-secondary font-label-md text-label-md font-medium hover:bg-secondary-container hover:text-on-secondary-container transition-colors flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">add_link</span>
+          Configurar servidor WebDAV
+        </button>
+</div>
+<!-- Notes Export Obsidian/Notion -->
+<button class="w-full p-space-md text-left flex items-center justify-between hover:bg-surface-container-high transition-colors rounded-b-xl" type="button">
+<div class="flex items-start gap-3 pr-2">
+<div class="w-10 h-10 rounded-full bg-tertiary/10 flex items-center justify-center text-tertiary flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">markdown</span>
+</div>
+<div>
+<span class="font-title-sm text-title-sm text-on-surface font-medium block">Exportar notas a Markdown</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Compatible con Obsidian, Logseq y Notion (incluye timestamps)</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] flex-shrink-0">arrow_forward_ios</span>
+</button>
+</div>
+</section>
+<!-- Legal & Version Footer Note -->
+<div class="mt-space-lg px-margin text-center">
+<p class="font-label-sm text-label-sm text-outline">Audilibros Engine v1.4.2-rel • Piper-ONNX 2024.1</p>
+<p class="font-label-sm text-label-sm text-outline mt-0.5">Sintetizador neural sin telemetría • Modo Local 100%</p>
+</div>
+<!-- PERSISTENT MINI-PLAYER -->
+<div class="fixed bottom-6 left-0 right-0 z-40 px-margin pointer-events-none">
+<div class="max-w-md mx-auto w-full bg-surface-container-high/95 backdrop-blur-md rounded-2xl p-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.65)] pointer-events-auto flex flex-col gap-1.5">
+<!-- Scrub line indicator -->
+<div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 42%;"></div>
+</div>
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex-shrink-0 overflow-hidden relative shadow-inner">
+<img class="w-full h-full object-cover" data-alt="Cover of the book Ficciones by Jorge Luis Borges, featuring labyrinthine geometric golden spirals and warm amber textures on a deep black background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNF-zB5xoD8WlUsBhM-btXnkjXzp9smXCTYEp2fjh3-2yqG8xsPb3VVKg9ocdlR-AwDsPeZ8M8mwFKRUkRdzx66lguK_JqIN-Gh8G3y5k25RjmfioQc33eYzkyma6TWDcSA_QY6IcH7r7BWCOIP0eUHGQAASf9j9hBXKqh47n591Ov293wRS2YTiPuYAuz9MMwtlZoZnFSB4TEiT5fm-lyJLTM-6FvR6zm7SDtXdz1ofO7WIC5M3Yg"/>
+</div>
+<div class="min-w-0">
+<span class="font-title-sm text-title-sm text-on-surface font-semibold truncate block">Ficciones</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate block">J.L. Borges • Cap. 3 (El jardín)</span>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="Retroceder 15 segundos" class="w-9 h-9 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[20px]">replay_10</span>
+</button>
+<button aria-label="Pausar audio" class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-md active:scale-95 transition-transform" id="mini-play-btn" onclick="toggleMiniPlay(this)">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">pause</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function selectEp(button) {
+    const parent = document.getElementById('ep-selector');
+    const buttons = parent.querySelectorAll('.ep-btn');
+    buttons.forEach(btn => {
+      btn.classList.remove('bg-surface-container-highest');
+      btn.classList.add('bg-surface-container-low', 'opacity-80');
+      const icon = btn.querySelector('.material-symbols-outlined:last-child');
+      if (icon) icon.classList.add('hidden');
+      const title = btn.querySelector('.font-title-sm');
+      if (title) {
+        title.classList.remove('text-primary');
+        title.classList.add('text-on-surface');
+      }
+    });
+
+    button.classList.remove('bg-surface-container-low', 'opacity-80');
+    button.classList.add('bg-surface-container-highest');
+    const checkIcon = button.querySelector('.material-symbols-outlined:last-child');
+    if (checkIcon) checkIcon.classList.remove('hidden');
+    const activeTitle = button.querySelector('.font-title-sm');
+    if (activeTitle) {
+      activeTitle.classList.add('text-primary');
+      activeTitle.classList.remove('text-on-surface');
+    }
+  }
+
+  function updateThreads(val) {
+    const label = document.getElementById('threads-val');
+    if (label) {
+      label.textContent = val + (val === '1' ? ' núcleo' : ' núcleos');
+    }
+  }
+
+  function setPrecision(mode) {
+    const b16 = document.getElementById('btn-fp16');
+    const b32 = document.getElementById('btn-fp32');
+    if (mode === 'fp16') {
+      b16.className = 'py-2 px-3 rounded-md bg-secondary-container text-on-secondary-container font-label-md text-label-md font-medium text-center transition-all flex items-center justify-center gap-1.5';
+      b32.className = 'py-2 px-3 rounded-md text-on-surface-variant font-label-md text-label-md font-medium text-center hover:text-on-surface transition-all flex items-center justify-center gap-1.5';
+    } else {
+      b32.className = 'py-2 px-3 rounded-md bg-secondary-container text-on-secondary-container font-label-md text-label-md font-medium text-center transition-all flex items-center justify-center gap-1.5';
+      b16.className = 'py-2 px-3 rounded-md text-on-surface-variant font-label-md text-label-md font-medium text-center hover:text-on-surface transition-all flex items-center justify-center gap-1.5';
+    }
+  }
+
+  function clearCache(btn) {
+    btn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>Liberando...</span>';
+    setTimeout(() => {
+      btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span><span>0 B</span>';
+      btn.classList.remove('bg-error-container', 'text-on-error-container');
+      btn.classList.add('bg-surface-container-highest', 'text-outline');
+      btn.disabled = true;
+    }, 600);
+  }
+
+  function toggleMiniPlay(btn) {
+    const icon = btn.querySelector('.material-symbols-outlined');
+    if (icon.textContent.trim() === 'pause') {
+      icon.textContent = 'play_arrow';
+      btn.setAttribute('aria-label', 'Reproducir audio');
+    } else {
+      icon.textContent = 'pause';
+      btn.setAttribute('aria-label', 'Pausar audio');
+    }
+  }
+</script></main><footer class="fixed bottom-0 w-full z-50 pb-safe pointer-events-none flex items-center justify-center"><div class="h-6 flex items-center justify-center"><div class="w-32 h-1 rounded-full bg-on-surface/30"></div></div></footer></body></html>

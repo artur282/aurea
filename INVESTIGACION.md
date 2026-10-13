@@ -1,6 +1,6 @@
 # INVESTIGACIÓN — audilibros
 
-> Todo lo que en este documento está marcado con ✅ se verificó contra una fuente real (URL, ruta de fichero o medición) el 2026-09-10. Lo marcado con ⚠️ es inferencia. Lo que no se pudo verificar se dice explícitamente en la sección **Límites de este informe**.
+> Todo lo que en este documento está marcado con ✅ se verificó contra una fuente real (URL, ruta de fichero o medición) el 2026-09-10, salvo donde la sección indique otra fecha. Lo marcado con ⚠️ es inferencia. Lo que no se pudo verificar se dice explícitamente en la sección **Límites de este informe**.
 
 ---
 
@@ -207,7 +207,122 @@ Queda sin leer (no hace falta todavía): el cuerpo completo de `EnginePlayer.kt`
 
 ---
 
-## 7. Lo aprendido del prototipo eliminado (Q13)
+## 7. Fase 1 — corpus EPUB: extracción y segmentación
+
+✅ Medido el **2026-09-11** contra el corpus real de **42 EPUB** de `C:/Users/Luis/Documents/ebooks`. El test de aceptación (`EpubCorpusTest`) está *gated* por `AUDILIBROS_EPUB_CORPUS`: sin la variable se salta y la suite sigue verde. Informe completo en `core/build/reports/corpus/epub-report.txt`.
+
+| Dato | Valor medido ✅ |
+|---|---|
+| Libros | **42** (0 con fallo) |
+| Cobertura por libro | **≥ 0.99** en todos; global **0.999940**; mínima **0.999742** (`19 - La Batalla de Calth.epub`, 181 capítulos) |
+| Utterances (frases) | **416130** |
+| Caracteres extraídos / fuente | **32343966 / 32345912** |
+| BreakIterator (`Locale("es")`) | **398581** frases · **0** terminadas en abreviatura sospechosa |
+| Segmentador propio | **404772** frases (+1,55 %) · **0** terminadas en abreviatura sospechosa |
+
+**El hueco de cobertura no es texto perdido.** Por libro, `fuente − extraído` es exactamente `capítulos − 1`: los separadores entre documentos que el denominador añade al concatenar los `body().text()` del spine (`\n\n`, que la normalización reduce a un espacio) y que el numerador no cuenta al normalizar cada capítulo por separado. Es un artefacto de la métrica.
+
+**Fallo real que destapó el corpus:** `XhtmlTextExtractor` ignoraba todo `<title>`, incluido el de un `<svg>` inline en el cuerpo (portadas con logo). Quitarlo de `SKIPPED_TAGS` recuperó 4 capítulos y 12 utterances y subió la cobertura de los libros 55–58 (p. ej. el 55: 0.999861 → 0.999942). El `<title>` del `<head>` no se recorre porque el walk empieza en `body()`.
+
+La comparativa BI vs segmentador es informativa, sin aserción: el segmentador propio corta ~1,55 % más (diálogo con raya y comillas). Muestras para revisión humana en `epub-sample-1000.txt` y `epub-sample-per-book.txt` (~24 frases por libro).
+
+### Spike EPUB — Readium vs jsoup (decidido el 2026-09-11)
+
+| Candidato | Calidad / encaje | Líneas de código | Veredicto |
+|---|---|---|---|
+| `readium-shared` / `readium-streamer` 3.3.0 | Motor de lectura completo (BSD-3), pero su POM publica `packaging=aar` y depende de `kotlinx-coroutines-android`, `androidx.annotation` y `timber`: es una librería **Android** y no puede ser dependencia de `:core` (Kotlin/JVM puro). candela tampoco lo usa: parsea EPUB con `android.util.Xml` / `XmlPullParser` (`docs/estudio-candela.md` §6.1/§6.2) | — (descartado) | ❌ fuera de `:core` |
+| **jsoup 1.23.2 + `java.util.zip`** (Maven Central, JAR puro) | Extracción propia: `EpubArchive` → `ContainerParser` → `OpfParser` → `TocParser`/`XhtmlTextExtractor` → `EpubReader`, con `DocumentBuilderFactory` endurecido (entidades externas y DTD desactivadas) para container, OPF y NCX | **536 LOC** de producción + **1387 LOC** de tests | ✅ **elegido** |
+
+**Decisión:** pipeline propio. Calidad medida sobre el corpus: **42/42** libros, cobertura global **0.999940**, 0 frases vacías. Readium queda como opción **futura para la UI de lectura** (su Decoration API para el resaltado, fase 5), nunca para la extracción.
+
+**Seam PDF (misma fecha).** `com.tom-roush:pdfbox-android:2.0.27.0` también es **AAR**, y Apache PDFBox usa `java.awt` en su ruta de extracción (**135 ficheros fuente** lo referencian): ninguno de los dos puede vivir en `:core`. Decisión: *seam* — contrato `PdfTextProvider` + armado `PdfBookBuilder` en `:core`; adaptador `PdfBoxTextProvider` con `pdfbox-android` en `:app`. Mismo patrón que candela (`docs/estudio-candela.md` §6.2). Verificado en emulador (`medium_phone`, API 36): **9/9 PDF**, 2006 páginas, 334 capítulos, 4510292 caracteres.
+
+---
+
+## 8. Fase 2 — voz en el dispositivo
+
+✅ Integrada y medida el **2026-09-11/12**; **cerrada en el S23 el 2026-09-12/13** (§8.4). Las cifras de §8.2 son del emulador `medium_phone` (API 36, x86_64); las del dispositivo real están en §8.4.
+
+### 8.1 Método
+
+- **Motor:** AAR oficial de **sherpa-onnx v1.13.8** consumido por **JitPack** (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.8`): **50.129.134 bytes**, idéntico byte a byte al asset `sherpa-onnx-1.13.8.aar` del release oficial (sha256 `633c2432…bd96`); contiene `classes.jar` con la API Kotlin (`com.k2fsa.sherpa.onnx.OfflineTts*`) y `jniLibs` de 4 ABIs (debug: arm64-v8a + x86_64; release: arm64-v8a). **No se vendoriza ningún binario en el repo**: se descartó la ruta «tarball → `jniLibs`» del plan original.
+- **Voz:** la oficial `vits-piper-es_ES-davefx-medium.tar.bz2` (**67.184.952 B**): `es_ES-davefx-medium.onnx` (63.149.192 B) + `tokens.txt` + `espeak-ng-data/`. Provisión sin permisos: en el emulador, `adb push` al media dir propio (`/sdcard/Android/media/com.artur282.audilibros/voices/`, se lee sin `EACCES`); en el S23, importación SAF desde la pantalla (offline; la app no añade `INTERNET`).
+- **Reproducción:** `AudioTrack` propio (streaming, buffer de 4×`getMinBufferSize`) alimentado por un pipeline productor/consumidor con prefetch de la frase N+1; síntesis `OfflineTts` in-process, sin el `TextToSpeech` del sistema.
+
+### 8.2 Medidas (emulador; S23 en §8.4)
+
+| Medición | Valor | Matiz |
+|---|---|---|
+| RTF de síntesis, primer arranque | **1,026** | incluye el calentamiento (~21 s de construcción del motor) |
+| RTF de síntesis en régimen | **0,179 / 0,145** (media sin calentamiento **0,162**) | 22050 Hz |
+| Pipeline con 20 frases reales | `max_gap_ms = 0`, `underruns = 0` | pared 77.424 ms vs audio 74.887 ms (RTF extremo a extremo 1,034 por el arranque; **0,240 de síntesis** con calentamiento); prefetch **19/19**, la síntesis va 5,6–12,1 s por delante |
+| Test de estrés (retraso artificial de síntesis) | `gap_ms = 1027–1136` con `underruns = 1` | con la fórmula antigua se habría reportado ≤ 50 ms (§8.3) |
+| `stop()` con el escritor bloqueado en `AudioTrack.write` | responde en **5 ms** | no deja hilos vivos |
+| Pantalla real (`PantallaVoz`, párrafo del Quijote con `:core`) | `frases=6 max_gap_ms=0 underruns=0` | construcción del motor ~21 s en emulador |
+| APK debug | 149.011.402 B → **89.391.410 B** | solo arm64-v8a + x86_64; release arm64-v8a únicamente (no medido aún) |
+| Tests | `:tts:test` **21** · `:app:testDebugUnitTest` **7** · `:tts:connectedDebugAndroidTest` **8** (0 skipped) · `:app:connectedDebugAndroidTest` **2** (0 skipped) | |
+
+### 8.3 La lección de la métrica de huecos
+
+La primera fórmula medía la espera de la **última** ventana de `poll` (≤ 50 ms) y descartaba las expiradas: una síntesis de 800 ms con el buffer ya seco se reportaba como ≤ 50 ms. El medidor nuevo (`GapMeter`, JVM puro) suma **todas** las ventanas de espera —ninguna se descarta— y les resta el audio que ya cubría el buffer al empezar a esperar; el exceso es silencio audible. La mutación que lo demuestra está en `GapMeterTest` (unit test): con la fórmula antigua el caso de 800 ms falla (`expected:<800> but was:<50>`) y con la nueva pasa. En el test de estrés instrumentado, la métrica corregida mide `gap_ms = 1027–1136` con `underruns = 1` (coincide con la señal autoritativa del `AudioTrack`), donde la antigua habría dicho ≤ 50 ms.
+
+### 8.4 Medición en el S23 ✅ (cierra la fase 2)
+
+SM-S911U (Samsung Galaxy S23), Android 16 (API 36), `arm64-v8a`; suite `:tts` **17/17**, 0 *skipped* (2026-09-12). Cifras de `logcat` y de los XML de la ola final:
+
+| Medición (S23) | Valor |
+|---|---|
+| Pipeline de 20 frases reales | `max_gap_ms = 0`, `underruns = 0`, prefetch **19/19** (pared 75.232 ms vs audio 73.781 ms) |
+| Arranque corto en frío (informativo) | RTF 1,144; hueco inicial 839 ms con **1** *underrun* |
+| RTF de síntesis (3 frases) | **0,118** en frío (frase 1) · **0,111 / 0,117** (frases 2 y 3) |
+| `VoiceReport` de la suite `:app` (final) | `TOTAL frases=10 audio_ms=87190 max_gap_ms=0 underruns=0` |
+
+La escucha de Luis confirmó que la voz suena bien en el S23 (2026-09-12). El criterio de fase —**sin huecos > 250 ms**— queda cumplido con `max_gap_ms = 0` medido por log, no a oído.
+
+---
+
+## 9. Fases 3–6 — construcción y medidas (2026-09-12/13)
+
+> Salvo donde se diga S23, las medidas son del emulador `medium_phone` (API 36). Los conteos JVM salen de `build/test-results` (2026-09-12) y los instrumentados, de los XML de `build/outputs/androidTest-results/connected/debug` en el S23.
+
+### 9.1 Fase 3 — encoder, sidecar y conversión
+
+| Medición | Valor ✅ |
+|---|---|
+| Opus 24 kbps, 3 min de voz real | **798.993 B en 180.149 ms = 15,97 MB/h** (~35,5 kbps efectivos; ~20 % de margen sobre 20 MB/h) |
+| AAC-LC 40 kbps (fallback forzado) | **920.864 B en 180.149 ms = 18,40 MB/h** (~8 % de margen) |
+| Validez del contenedor | `MediaExtractor`+`MediaCodec` decodifican, `MediaPlayer` reproduce; tono 440 Hz de ida y vuelta ±0,68 % (AAC ±2,33 %) |
+| Remuestreo | 22050→48000 lineal en Kotlin puro (Opus no declara 22050); sin antialias, suficiente para voz |
+| Sidecar vs audio real | 10 frases: `endMs` 89.276 ms vs duración decodificada 89.273 ms → **Δ = 3 ms** |
+| Cancelación | sin audio, sin sidecar y sin `.part`; reconvertir sobre una pareja existente no la destruye |
+| Suite `:tts` en el S23 | **17/17**, 0 *skipped* (incluye `AudioEncoderTest` y `ChapterConverterTest`) |
+
+### 9.2 Fases 4–6 — suites y cobertura en el S23
+
+| Suite (S23, 2026-09-12/13) | Tests | Fallos | Skipped |
+|---|---|---|---|
+| `:tts` | 17 | 0 | 0 |
+| `:data` | 59 | 0 | 0 |
+| `:app` | 69 | 0 | 0 |
+
+`:data` cubre Room v2 y la migración v1→v2, DAOs (biblioteca, marcadores, voces, audios, desalojo LRU, sesiones) y DataStore. `:app` cubre importación y biblioteca, detalle/voces, conversión (worker + cola + cableado), reproductor y read-along, marcadores, PDF (`PdfBoxTextProvider`), efectos de audio, diccionario y cola global. JVM el mismo día: **479 tests** (`:core` 189 con 1 *skipped* de corpus, `:tts` 32, `:data` 48, `:app` 210), 0 fallos. La primera pasada de `:data` en el S23 registró 7 fallos (SQL `near "index"`, agrupación por fecha local y migración); la corrida final del mismo día quedó **59/59** — el informe de la primera pasada no se actualizó, el XML final es la evidencia.
+
+### 9.3 Fase 6 — decisiones cerradas
+
+- **M4B con capítulos: v2** (no implementado). `MediaMuxer` no tiene API de capítulos; la vía futura es mp4parser 1.9.56 o escribir los átomos `chpl` a mano (como candela). Media3 1.11.0 ya sabe leerlos.
+- **Saltar silencios:** `ExoPlayer.setSkipSilenceEnabled` sobre el `SilenceSkippingAudioProcessor` que ya trae la cadena por defecto de Media3 1.11.0.
+- **EQ/BassBoost:** `android.media.audiofx` sobre la sesión propia, todo bajo `runCatching`; dispositivo sin soporte → controles deshabilitados con aviso, reproducción intacta.
+- **Caché:** LRU con límite por defecto **4 GB**, anclado/marcadores/en reproducción protegidos; `JobState.EVICTED` es aditivo (persistido por nombre, sin migración v2→v3).
+- **Diccionario global:** se aplica en la **próxima conversión**, no retroactivamente.
+
+### 9.4 Pendiente de medición ⚠️
+
+- **`07 - Legion.epub` completo (36 capítulos)** desde la app en el S23: tiempo total, audio continuo, interrupción a mitad y reanudación.
+- **30 minutos de escucha con la pantalla apagada** y verificación de que la frase resaltada coincide (±300 ms).
+
+---
+
+## 10. Lo aprendido del prototipo eliminado (Q13)
 
 Luis **ya construyó esto una vez, en Flutter** (8-sep-2026, log de 654 mensajes, título "Flutter Audiobook Plan") y lo **eliminó**. No se reconstruye el código; sí se conservan las conclusiones, porque costaron tiempo real.
 
@@ -234,17 +349,70 @@ Luis **ya construyó esto una vez, en Flutter** (8-sep-2026, log de 654 mensajes
 
 ---
 
-## 8. Límites de este informe (honestidad)
+## 11. Límites de este informe (honestidad)
 
 Lo que **no** está verificado y por tanto no se usa como hecho:
 
 - **Licencias de KittenTTS, Supertonic 3, readest y `piper1-gpl`**: sin confirmar.
 - **Reseñas textuales de Play Store**: el extractor da 403 y el navegador headless no arrancó en la sesión del subagente. Las valoraciones que aparezcan en el informe de TTS vienen de *snippets*, no auditadas.
-- **RTF en el S23**: no medido. La referencia de 0,357 es una Raspberry Pi 4. Se medirá en la fase 2 y se anotará aquí.
+- **RTF en el S23**: ✅ medido (0,111–0,118 de síntesis; pipeline de 20 frases `max_gap_ms=0`, §8.4). Lo que sigue sin medir es el **tiempo total de conversión de un libro completo** (Legion, 36 capítulos): la aceptación está pendiente (§9.4).
 - **Género de las voces**: no documentado en las fuentes. Se decide por catálogo y por red de seguridad del TTS del sistema (Q18 = elige tú).
 - **`ncnn-android-piper`** (~1 GB de RAM medido en otro proyecto) no se ha evaluado: es una ruta distinta (ncnn) y no es la elegida.
 - **El RTF citado de candela (0,285× realtime)**: el propio informe se contradice («14 h de cómputo para 4 h de audio» no cuadra con ese factor). **No se usa como hecho.**
-- **Cifras de CPU, batería, throttling térmico y comportamiento en Doze del S23**: no medidas. Se miden en la fase 2.
-- **El límite de URIs con permiso persistente de SAF y las cuotas de *expedited jobs***: no verificados.
-- **El muxer Ogg de Android**: existe, pero **no se ha probado que produzca un fichero válido**. Es el riesgo nº 2 de la fase 3.
+- **Cifras de CPU, batería, throttling térmico y comportamiento en Doze del S23**: no medidas; las suites corrieron en el dispositivo, pero **la escucha de 30 min con la pantalla apagada sigue pendiente** (§9.4).
+- **El límite de URIs con permiso persistente de SAF y las cuotas de *expedited jobs***: no verificados; en la práctica no se usa permiso persistible porque la copia es inmediata (§11 de `ARQUITECTURA.md`).
+- **El muxer Ogg de Android**: ✅ resuelto: produce fichero válido y decodificable (emulador y S23, §9.1).
+- **Priming/padding de AAC (API 26–28)**: documentado (±250 ms) pero no compensado; la ruta primaria Opus no lo sufre.
 - **La app de referencia (candela)**: leídos sus ficheros de configuración y build; su **código interno** está en estudio (sección 6.1).
+
+---
+
+## 12. Fase 7 — fuentes online y almacenamiento público (2026-09-12/14)
+
+✅ Verificado con peticiones reales (curl/HEAD) y con el código AOSP antes de implementar nada. Lo no verificado va marcado ⚠️.
+
+### 12.1 Gutenberg (Gutendex)
+
+> Sustituye a Open Library/Internet Archive, retirados el 2026-09-13/14 al migrar la
+> búsqueda online. La evidencia de Open Library/IA se conserva como histórico al final
+> de esta sección; el hallazgo de MediaStore de §12.2 sigue vigente.
+
+| # | Hecho verificado | Evidencia |
+|---|---|---|
+| 1 | Catálogo `https://gutendex.com/books/`: JSON **sin API key** | `?languages=es` → 200, `count: 920` (re-verificado el 2026-09-14) |
+| 2 | Filtros y orden | `search=`, `languages=` (ISO 639-1; chips es/en/fr/todos con **es por defecto**), `topic=`, `sort=popular\|ascending\|descending\|random`; `page=N` y `next` con la URL de la página siguiente (paginación «Cargar más») |
+| 3 | URLs directas de formato en cada resultado | `formats`: `application/epub+zip` (lo único que se descarga e importa), `text/html`, `text/plain; charset=utf-8` |
+| 4 | Fixture real del parser | Recorte de `?languages=es&search=quijote` (2026-09-13): «Don Quijote de la Mancha» id 2000 (3 temas, 45 678 descargas, EPUB/HTML/TXT), un Hamlet sin EPUB y el `next` de la página 2 (`GutendexJsonTest`) |
+| 5 | Reanudación por `Range` (206) | GitHub release y HuggingFace CDN (voces): `Range: bytes=0-99` → 206/100 B; Archive.org también lo soportaba (histórico) |
+| 6 | Migración | Cliente y parsers de Open Library **eliminados** (`OpenLibraryJson`, `ArchiveMetadataJson`, `OpenLibraryClient`, `PortadasOpenLibrary`) con sus tests; se conservan `DescargadorHttp`/`DescargadorHttpUrlConnection` (Range, `User-Agent`), `BookImporter`, `BibliotecaPublica`, `EspacioEnDisco`, `MensajeDeRed` y el ritmo de peticiones |
+
+**Histórico (Open Library / Internet Archive, hasta el 2026-09-13).** Verificado entonces: `search.json` con `numFound 277`, ítems públicos descargables (EPUB/PDF/OCR) y de préstamo con 403; portadas en `covers.openlibrary.org`; límites de 1–3 req/s. Se dejó de usar porque Gutendex da la URL directa del EPUB sin resolver ediciones ni metadatos de terceros.
+
+### 12.2 El hallazgo de MediaStore: `Audiobooks/` no admite EPUB/PDF
+
+✅ **Código AOSP** (`MediaProvider.ensureFileColumns`, `android-10.0.0_r47` y master): para la colección `FILES`, los directorios primarios admitidos son **`[Download, Documents]`**; `Audiobooks` solo se permite en `AUDIO_MEDIA`. `RELATIVE_PATH` documenta que el contenido debe ir bajo un directorio primario relevante al tipo. `Environment.DIRECTORY_AUDIOBOOKS = "Audiobooks"` existe (SDK 37), pero **no** como carpeta de ficheros.
+
+Consecuencia implementada: los EPUB/PDF descargados van a **`Download/Audilibros/`** (`MediaStore.Downloads` + `IS_PENDING`), y «Guardar en…» (SAF `ACTION_CREATE_DOCUMENT`) permite elegir `Audiobooks/` a mano. El **audio** convertido sí se exporta a `Audiobooks/` con `MediaStore.Audio` + `IS_PENDING` (válido para audio).
+
+### 12.3 Voces en línea (sherpa-onnx / Piper)
+
+| # | Hecho verificado | Evidencia |
+|---|---|---|
+| 1 | Release `tts-models` de k2-fsa: 643 assets; **25 son `vits-piper-es*`** con tamaño exacto; el catálogo suma **27 voces ES** con los 2 `mls_*` que solo publica el mirror | API de GitHub; p. ej. `es_ES-davefx-medium` 67.184.952 B, `es_MX-claude-high` 67.207.890 B, `es_ES-mls_9972-low` 81.105.546 B (mirror) |
+| 2 | Checksum publicado: asset trae `"digest": "sha256:…"`; descarga 302→200 con `Content-Length` | `carlfm-x_low` verificado byte a byte; `es-glados-medium` no publica digest → su sha256 se calculó del tarball |
+| 3 | Estructura del `.tar.bz2`: raíz `vits-piper-<id>/` con `.onnx`, `tokens.txt`, `espeak-ng-data/` y `MODEL_CARD`; **sin `test_wavs/`** | `carlfm-x_low` (397 entradas, 26,5 MB) |
+| 4 | Alternativa HuggingFace: `…/api/models/csukuangfj/vits-piper-<id>/tree/main?recursive=true` (399 entradas en una petición) y `resolve/main/<ruta>`; checksum `lfs.oid` | 200 |
+| 5 | Muestras de audio en `rhasspy/piper-voices` (HuggingFace): `…/resolve/main/es/…/samples/speaker_<id>.mp3` | 200 `audio/mpeg` para davefx 191.084 B, sharvard 164.960 + 160.796 B, carlfm 126.081 B, mls_9972 140.085 B, mls_10246 120.357 B, daniela 139.548 B, ald 176.745 B, claude 189.537 B. **20 voces con muestra** (las variantes `fp16`/`int8` reutilizan la de su modelo base) y **7 sin** (`glados` ×4, `miro` ×3 → «sin vista previa»; ⚠️ `es_ES-miro-high` da 404 en el mirror) |
+| 6 | commons-compress **1.28.0** en Maven Central (Apache-2.0) | `repo1.maven.org/maven2/org/apache/commons/commons-compress/1.28.0/` → 200; JAR 1.117.221 B. Suficiente para tar.bz2 (`xz` no se usa) |
+| 7 | Metadatos curados | País/acento derivado del id (`es-AR`, `es-ES`, `es-MX`; `es-glados-medium` queda sin país) y género solo donde es evidente (daniela mujer; davefx/carlfm hombre; resto «sin dato»), probado en `VocesRemotasTest`/`MetadatosDeVozTest` |
+| 8 | Filtro de la UI | Texto libre (nombre/idioma/id, sin acentos ni mayúsculas) + país + género, combinados con Y (`FiltroDeVocesTest`) |
+
+### 12.4 Política de red y verificación
+
+✅ **Auditoría de red (2026-09-13; migración a Gutendex incluida):** 0 llamadas en `:tts`, `:core`, `app/playback` y `app/conversion`; los únicos puntos con red en `:app` son `red/DescargadorHttpUrlConnection` (búsqueda/descarga de Gutenberg y voces) y el ExoPlayer de la muestra. Manifiesto: solo `INTERNET`, sin `ACCESS_NETWORK_STATE` ni telemetría. **La red solo existe en las descargas manuales; conversión y reproducción siguen 100 % offline.**
+
+✅ **Últimas corridas documentadas (2026-09-13):** dispositivo S23 `:tts` **17/17** · `:data` **60/60** y, en la ola de captura de cierres, `:app` **104/104**, 0 *skipped*. JVM: `:data` **72** + `:app` **374** = **446** en la verificación del fix FGS, con `:core` **217** (1 *skipped* de corpus) y `:tts` **35** del mismo día (698 acumulados). El fix FGS se reprodujo y validó además con la clase aislada (RED→GREEN) y manual en el S23.
+
+⚠️ **Posterior a ese cierre (Gutendex, 27 voces, captura externa de crashes):** sin re-ejecución en dispositivo (el dueño no tiene teléfono) y APK release sin reconstruir; los XML de JVM son anteriores a las fuentes de Gutendex, así que sus tests nuevos aún no tienen corrida registrada. Además, la corrida JVM diaria del rediseño UI (fase 8, 2026-09-14) arrastra **2 fallos preexistentes de `descargas/`/`gutendex/`** ⚠️ (documentados en `PLAN.md`, fase 8; ajenos al rediseño).
+
+⚠️ **Pendiente de la fase 7:** aceptación manual de los cuatro flujos con el dueño (carpeta, Gutenberg, voces, lector), `07 - Legion.epub` completo y 30 min con la pantalla apagada. El `User-Agent` real del código es `Audilibros/0.1 (Android; https://github.com/artur282)`.

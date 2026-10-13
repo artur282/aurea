@@ -1,0 +1,577 @@
+package com.artur282.audilibros.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.artur282.audilibros.AudilibrosApp
+import com.artur282.audilibros.R
+import com.artur282.audilibros.almacenamiento.AlmacenamientoViewModel
+import com.artur282.audilibros.almacenamiento.PantallaAlmacenamiento
+import com.artur282.audilibros.biblioteca.BibliotecaViewModel
+import com.artur282.audilibros.biblioteca.DetalleLibroViewModel
+import com.artur282.audilibros.biblioteca.EditarMetadatosViewModel
+import com.artur282.audilibros.biblioteca.PantallaBiblioteca
+import com.artur282.audilibros.biblioteca.PantallaDetalleLibro
+import com.artur282.audilibros.colecciones.ColeccionesViewModel
+import com.artur282.audilibros.colecciones.PantallaColecciones
+import com.artur282.audilibros.conversion.ColaGlobalViewModel
+import com.artur282.audilibros.conversion.PantallaColaGlobal
+import com.artur282.audilibros.conversion.PantallaConversion
+import com.artur282.audilibros.data.settings.AjustesDeAudio
+import com.artur282.audilibros.data.settings.AjustesDeLectura
+import com.artur282.audilibros.data.settings.AjustesDeReproduccion
+import com.artur282.audilibros.data.settings.ThemeMode
+import com.artur282.audilibros.estadisticas.EstadisticasViewModel
+import com.artur282.audilibros.estadisticas.PantallaEstadisticas
+import com.artur282.audilibros.gutendex.GutenbergViewModel
+import com.artur282.audilibros.gutendex.PantallaGutenberg
+import com.artur282.audilibros.lector.LectorViewModel
+import com.artur282.audilibros.lector.PantallaLector
+import com.artur282.audilibros.playback.PlayerUiState
+import com.artur282.audilibros.player.MarcadoresViewModel
+import com.artur282.audilibros.player.PantallaReproductor
+import com.artur282.audilibros.player.ReadAlongViewModel
+import com.artur282.audilibros.player.ReproductorViewModel
+import com.artur282.audilibros.ui.ajustes.DiccionarioViewModel
+import com.artur282.audilibros.ui.ajustes.PantallaAjustes
+import com.artur282.audilibros.ui.ajustes.PantallaDiccionario
+import com.artur282.audilibros.voz.PantallaVoces
+import com.artur282.audilibros.voz.PantallaVoz
+import com.artur282.audilibros.voz.VocesViewModel
+import kotlinx.coroutines.launch
+
+/** Destino del shell. `bookId` viaja como argumento de ruta. */
+sealed interface Ruta {
+    data object Biblioteca : Ruta
+    data class Detalle(val bookId: String) : Ruta
+
+    /**
+     * Reproductor de [bookId]; [chapterIndex]/[positionMs] son un inicio
+     * explícito (p. ej. un marcador del detalle) y `null` deja reanudar desde
+     * `progress`.
+     */
+    data class Reproductor(
+        val bookId: String,
+        val chapterIndex: Int? = null,
+        val positionMs: Long? = null,
+    ) : Ruta
+
+    data object Voces : Ruta
+    data object Cola : Ruta
+    data object Estadisticas : Ruta
+    data object Ajustes : Ruta
+    data object Diccionario : Ruta
+    data object Almacenamiento : Ruta
+    data object VozAvanzado : Ruta
+    data object ConversionAvanzado : Ruta
+
+    /** Colecciones, etiquetas y series (fase 8, pantalla nueva). */
+    data object Colecciones : Ruta
+
+    /** Búsqueda y descarga de dominio público de Project Gutenberg (fase 7). */
+    data object Gutenberg : Ruta
+
+    /**
+     * Modo lectura de [bookId]; [chapterIndex] es un inicio explícito y `null`
+     * deja que el ViewModel use `progress` o el capítulo 0.
+     */
+    data class Lector(val bookId: String, val chapterIndex: Int? = null) : Ruta
+}
+
+/**
+ * Shell de la app: barra superior con menú ⋮ (**sin pestañas**), cambio de
+ * contenido y mini-player persistente salvo en el propio reproductor. Biblioteca
+ * es la pantalla de inicio; el catálogo de Voces vive en el menú y las pantallas
+ * de depuración de fases 2–3 en Ajustes → Avanzado (Voz se enlaza también desde
+ * «Probar voz» del catálogo).
+ */
+@Composable
+fun AudilibrosAppShell(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val navController = rememberNavController()
+    val entradaActual by navController.currentBackStackEntryAsState()
+    val app = LocalContext.current.applicationContext as AudilibrosApp
+    var buscandoBiblioteca by rememberSaveable { mutableStateOf(false) }
+
+    // La conexión sólo existe si el reproductor se abrió alguna vez; el shell
+    // no la crea por pintar el mini-player (la reproducción sigue en el
+    // servicio aunque la pantalla se haya cerrado).
+    val conexion = app.playbackConnectionIfStarted
+    val estadoReproductor: PlayerUiState = if (conexion != null) {
+        conexion.state.collectAsState().value
+    } else {
+        PlayerUiState()
+    }
+    val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
+        value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
+    }
+    val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
+        value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            val esBiblioteca = entradaActual?.destination?.route == Rutas.BIBLIOTECA
+            BarraSuperior(
+                titulo = tituloDe(entradaActual?.destination?.route),
+                esBiblioteca = esBiblioteca,
+                buscando = buscandoBiblioteca,
+                hayAtras = navController.previousBackStackEntry != null,
+                onAlternarBusqueda = { buscandoBiblioteca = !buscandoBiblioteca },
+                onAtras = { navController.navigateUp() },
+                onGutenberg = { navController.ir(Ruta.Gutenberg) },
+                onVoces = { navController.ir(Ruta.Voces) },
+                onCola = { navController.ir(Ruta.Cola) },
+                onEstadisticas = { navController.ir(Ruta.Estadisticas) },
+                onColecciones = { navController.ir(Ruta.Colecciones) },
+                onAjustes = { navController.ir(Ruta.Ajustes) },
+            )
+        },
+        bottomBar = {
+            if (entradaActual?.destination?.route != Rutas.REPRODUCTOR) {
+                MiniPlayer(
+                    state = estadoReproductor,
+                    bookTitle = tituloLibro,
+                    coverPath = portadaLibro,
+                    onClick = {
+                        estadoReproductor.bookId?.let { navController.ir(Ruta.Reproductor(it)) }
+                    },
+                    onToggle = { conexion?.toggle() },
+                )
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = Rutas.BIBLIOTECA,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(Rutas.BIBLIOTECA) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val biblioteca: BibliotecaViewModel =
+                    viewModel(factory = BibliotecaViewModel.factory(app))
+                PantallaBiblioteca(
+                    viewModel = biblioteca,
+                    onAbrirDetalle = { id -> navController.ir(Ruta.Detalle(id)) },
+                    onReproducir = { id -> navController.ir(Ruta.Reproductor(id)) },
+                    onBuscarGutenberg = { navController.ir(Ruta.Gutenberg) },
+                    buscadorVisible = buscandoBiblioteca,
+                    onCerrarBuscador = { buscandoBiblioteca = false },
+                )
+            }
+            composable(Rutas.DETALLE) { entrada ->
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val bookId = entrada.bookId()
+                val detalle: DetalleLibroViewModel =
+                    viewModel(factory = DetalleLibroViewModel.factory(app, bookId))
+                val editar: EditarMetadatosViewModel =
+                    viewModel(factory = EditarMetadatosViewModel.factory(app, bookId))
+                val marcadores by app.bookmarks.observeForBook(bookId)
+                    .collectAsState(initial = emptyList())
+                val alcance = rememberCoroutineScope()
+                PantallaDetalleLibro(
+                    viewModel = detalle,
+                    editar = editar,
+                    marcadores = marcadores,
+                    onBorrarMarcador = { id -> alcance.launch { app.bookmarks.delete(id) } },
+                    onActualizarNota = { id, nota ->
+                        alcance.launch { app.bookmarks.updateNote(id, nota) }
+                    },
+                    onVolver = { navController.navigateUp() },
+                    onReproducir = { navController.ir(Ruta.Reproductor(bookId)) },
+                    onLeer = { navController.ir(Ruta.Lector(bookId)) },
+                    onAbrirMarcador = { marcador ->
+                        navController.ir(
+                            Ruta.Reproductor(
+                                bookId = bookId,
+                                chapterIndex = marcador.chapterIndex,
+                                positionMs = marcador.positionMs,
+                            ),
+                        )
+                    },
+                )
+            }
+            composable(
+                route = Rutas.REPRODUCTOR,
+                arguments = listOf(
+                    navArgument(Rutas.ARG_CAPITULO) {
+                        type = NavType.IntType
+                        defaultValue = SIN_CAPITULO
+                    },
+                    navArgument(Rutas.ARG_POSICION) {
+                        type = NavType.LongType
+                        defaultValue = SIN_POSICION
+                    },
+                ),
+            ) { entrada ->
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val bookId = entrada.bookId()
+                val reproductor: ReproductorViewModel = viewModel(
+                    factory = ReproductorViewModel.factory(
+                        app = app,
+                        bookId = bookId,
+                        capituloInicial = entrada.capituloInicial(),
+                        posicionInicial = entrada.posicionInicial(),
+                    ),
+                )
+                val readAlong: ReadAlongViewModel =
+                    viewModel(factory = ReadAlongViewModel.factory(app, bookId))
+                val marcadores: MarcadoresViewModel =
+                    viewModel(factory = MarcadoresViewModel.factory(app, bookId))
+                PantallaReproductor(
+                    viewModel = reproductor,
+                    readAlong = readAlong,
+                    marcadores = marcadores,
+                )
+            }
+            composable(
+                route = Rutas.LECTOR,
+                arguments = listOf(
+                    navArgument(Rutas.ARG_CAPITULO) {
+                        type = NavType.IntType
+                        defaultValue = SIN_CAPITULO
+                    },
+                ),
+            ) { entrada ->
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val bookId = entrada.bookId()
+                val lector: LectorViewModel = viewModel(
+                    factory = LectorViewModel.factory(
+                        app = app,
+                        bookId = bookId,
+                        capituloInicial = entrada.capituloInicial(),
+                    ),
+                )
+                PantallaLector(viewModel = lector)
+            }
+            composable(Rutas.GUTENBERG) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val gutenberg: GutenbergViewModel =
+                    viewModel(factory = GutenbergViewModel.factory(app))
+                PantallaGutenberg(viewModel = gutenberg)
+            }
+            composable(Rutas.VOCES) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val voces: VocesViewModel = viewModel(factory = VocesViewModel.factory(app))
+                PantallaVoces(
+                    viewModel = voces,
+                    onProbarVoz = { navController.ir(Ruta.VozAvanzado) },
+                )
+            }
+            composable(Rutas.COLA) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val cola: ColaGlobalViewModel = viewModel(factory = ColaGlobalViewModel.factory(app))
+                PantallaColaGlobal(viewModel = cola)
+            }
+            composable(Rutas.AJUSTES) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val alcance = rememberCoroutineScope()
+                val efectos by app.effectsState.collectAsState()
+                val saltarSilencios by app.settings.saltarSilencios
+                    .collectAsState(initial = AjustesDeAudio.SALTAR_SILENCIOS_POR_DEFECTO)
+                val ecualizadorActivo by app.settings.ecualizadorActivo
+                    .collectAsState(initial = AjustesDeAudio.ECUALIZADOR_ACTIVO_POR_DEFECTO)
+                val bassBoost by app.settings.bassBoost
+                    .collectAsState(initial = AjustesDeAudio.BASS_POR_DEFECTO)
+                val tamanoTextoSp by app.settings.tamanoTextoSp
+                    .collectAsState(initial = AjustesDeLectura.TAMANO_POR_DEFECTO)
+                val interlineado by app.settings.interlineado
+                    .collectAsState(initial = AjustesDeLectura.INTERLINEADO_POR_DEFECTO)
+                val velocidadPorDefecto by app.settings.velocidadPorDefecto
+                    .collectAsState(initial = AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO)
+                val rebobinadoSegundos by app.settings.rebobinadoSegundos
+                    .collectAsState(initial = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO)
+                PantallaAjustes(
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    saltarSilencios = saltarSilencios,
+                    onSaltarSilenciosChange = { activo ->
+                        alcance.launch { app.settings.setSaltarSilencios(activo) }
+                    },
+                    efectos = efectos,
+                    ecualizadorActivo = ecualizadorActivo,
+                    onEcualizadorActivoChange = { activo ->
+                        alcance.launch { app.settings.setEcualizadorActivo(activo) }
+                    },
+                    onEcualizadorPresetChange = { indice ->
+                        alcance.launch { app.settings.setEcualizadorPreset(indice) }
+                    },
+                    bassPercent = bassBoost,
+                    onBassPercentChange = { valor ->
+                        alcance.launch { app.settings.setBassBoost(valor) }
+                    },
+                    tamanoTextoSp = tamanoTextoSp,
+                    onTamanoTextoChange = { sp ->
+                        alcance.launch { app.settings.setTamanoTextoSp(sp) }
+                    },
+                    interlineado = interlineado,
+                    onInterlineadoChange = { valor ->
+                        alcance.launch { app.settings.setInterlineado(valor) }
+                    },
+                    velocidadPorDefecto = velocidadPorDefecto,
+                    onVelocidadPorDefectoChange = { velocidad ->
+                        alcance.launch { app.settings.setVelocidadPorDefecto(velocidad) }
+                    },
+                    rebobinadoSegundos = rebobinadoSegundos,
+                    onRebobinadoSegundosChange = { segundos ->
+                        alcance.launch { app.settings.setRebobinadoSegundos(segundos) }
+                    },
+                    onAbrirDiccionario = { navController.ir(Ruta.Diccionario) },
+                    onAbrirVoz = { navController.ir(Ruta.VozAvanzado) },
+                    onAbrirConversion = { navController.ir(Ruta.ConversionAvanzado) },
+                    onAbrirAlmacenamiento = { navController.ir(Ruta.Almacenamiento) },
+                )
+            }
+            composable(Rutas.ALMACENAMIENTO) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val almacenamiento: AlmacenamientoViewModel =
+                    viewModel(factory = AlmacenamientoViewModel.factory(app))
+                PantallaAlmacenamiento(viewModel = almacenamiento)
+            }
+            composable(Rutas.DICCIONARIO) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val diccionario: DiccionarioViewModel =
+                    viewModel(factory = DiccionarioViewModel.factory(app))
+                PantallaDiccionario(viewModel = diccionario)
+            }
+            composable(Rutas.ESTADISTICAS) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val estadisticas: EstadisticasViewModel =
+                    viewModel(factory = EstadisticasViewModel.factory(app))
+                PantallaEstadisticas(viewModel = estadisticas)
+            }
+            composable(Rutas.COLECCIONES) {
+                val app = LocalContext.current.applicationContext as AudilibrosApp
+                val colecciones: ColeccionesViewModel =
+                    viewModel(factory = ColeccionesViewModel.factory(app))
+                PantallaColecciones(viewModel = colecciones)
+            }
+            composable(Rutas.VOZ) {
+                PantallaVoz()
+            }
+            composable(Rutas.CONVERSION) {
+                PantallaConversion()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BarraSuperior(
+    titulo: String,
+    esBiblioteca: Boolean,
+    buscando: Boolean,
+    hayAtras: Boolean,
+    onAlternarBusqueda: () -> Unit,
+    onAtras: () -> Unit,
+    onGutenberg: () -> Unit,
+    onVoces: () -> Unit,
+    onCola: () -> Unit,
+    onEstadisticas: () -> Unit,
+    onColecciones: () -> Unit,
+    onAjustes: () -> Unit,
+) {
+    var menuAbierto by remember { mutableStateOf(false) }
+
+    TopAppBar(
+        title = {
+            if (esBiblioteca) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_audilibros),
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                    )
+                    Text(
+                        text = "Audilibros",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            } else {
+                Text(titulo)
+            }
+        },
+        navigationIcon = {
+            if (hayAtras) {
+                IconButton(onClick = onAtras) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = "Volver",
+                    )
+                }
+            }
+        },
+        actions = {
+            if (esBiblioteca) {
+                IconButton(onClick = onAlternarBusqueda) {
+                    Icon(
+                        painter = painterResource(
+                            if (buscando) R.drawable.ic_close else R.drawable.ic_search,
+                        ),
+                        contentDescription = if (buscando) "Cerrar búsqueda" else "Buscar",
+                    )
+                }
+            }
+            IconButton(onClick = { menuAbierto = true }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert),
+                    contentDescription = "Más opciones",
+                )
+            }
+            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                OpcionDeMenu("Gutenberg", onGutenberg) { menuAbierto = false }
+                OpcionDeMenu("Voces", onVoces) { menuAbierto = false }
+                OpcionDeMenu("Cola de conversión", onCola) { menuAbierto = false }
+                OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
+                OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
+                OpcionDeMenu("Ajustes", onAjustes) { menuAbierto = false }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        ),
+    )
+}
+
+@Composable
+private fun OpcionDeMenu(
+    texto: String,
+    accion: () -> Unit,
+    cerrar: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(texto) },
+        onClick = {
+            cerrar()
+            accion()
+        },
+    )
+}
+
+private fun NavHostController.ir(ruta: Ruta) {
+    navigate(Rutas.cadenaDe(ruta)) { launchSingleTop = true }
+}
+
+private fun NavBackStackEntry.bookId(): String =
+    arguments?.getString(Rutas.ARG_BOOK_ID).orEmpty()
+
+private fun NavBackStackEntry.capituloInicial(): Int? =
+    arguments?.getInt(Rutas.ARG_CAPITULO)?.takeIf { it >= 0 }
+
+private fun NavBackStackEntry.posicionInicial(): Long? =
+    arguments?.getLong(Rutas.ARG_POSICION)?.takeIf { it >= 0 }
+
+private fun tituloDe(ruta: String?): String = when (ruta) {
+    Rutas.DETALLE -> "Detalle"
+    Rutas.REPRODUCTOR -> "Reproductor"
+    Rutas.LECTOR -> "Lectura"
+    Rutas.VOCES -> "Voces"
+    Rutas.COLA -> "Cola de conversión"
+    Rutas.ESTADISTICAS -> "Estadísticas"
+    Rutas.AJUSTES -> "Ajustes"
+    Rutas.DICCIONARIO -> "Diccionario"
+    Rutas.ALMACENAMIENTO -> "Almacenamiento"
+    Rutas.VOZ -> "Voz"
+    Rutas.CONVERSION -> "Conversión"
+    Rutas.GUTENBERG -> "Gutenberg"
+    Rutas.COLECCIONES -> "Colecciones"
+    else -> "Biblioteca"
+}
+
+private object Rutas {
+    const val BIBLIOTECA = "biblioteca"
+    const val DETALLE = "libro/{bookId}"
+    const val REPRODUCTOR = "reproducir/{bookId}?capitulo={capitulo}&posicion={posicion}"
+    const val LECTOR = "leer/{bookId}?capitulo={capitulo}"
+    const val VOCES = "voces"
+    const val COLA = "cola"
+    const val ESTADISTICAS = "estadisticas"
+    const val AJUSTES = "ajustes"
+    const val DICCIONARIO = "ajustes/diccionario"
+    const val ALMACENAMIENTO = "ajustes/almacenamiento"
+    const val VOZ = "avanzado/voz"
+    const val CONVERSION = "avanzado/conversion"
+    const val GUTENBERG = "gutenberg"
+    const val COLECCIONES = "colecciones"
+    const val ARG_BOOK_ID = "bookId"
+    const val ARG_CAPITULO = "capitulo"
+    const val ARG_POSICION = "posicion"
+
+    fun cadenaDe(ruta: Ruta): String = when (ruta) {
+        Ruta.Biblioteca -> BIBLIOTECA
+        is Ruta.Detalle -> "libro/${ruta.bookId}"
+        is Ruta.Reproductor -> cadenaReproductor(ruta)
+        is Ruta.Lector -> cadenaLector(ruta)
+        Ruta.Voces -> VOCES
+        Ruta.Cola -> COLA
+        Ruta.Estadisticas -> ESTADISTICAS
+        Ruta.Ajustes -> AJUSTES
+        Ruta.Diccionario -> DICCIONARIO
+        Ruta.Almacenamiento -> ALMACENAMIENTO
+        Ruta.VozAvanzado -> VOZ
+        Ruta.ConversionAvanzado -> CONVERSION
+        Ruta.Gutenberg -> GUTENBERG
+        Ruta.Colecciones -> COLECCIONES
+    }
+
+    private fun cadenaReproductor(ruta: Ruta.Reproductor): String {
+        val parametros = listOfNotNull(
+            ruta.chapterIndex?.let { "$ARG_CAPITULO=$it" },
+            ruta.positionMs?.let { "$ARG_POSICION=$it" },
+        )
+        val base = "reproducir/${ruta.bookId}"
+        return if (parametros.isEmpty()) base else "$base?${parametros.joinToString("&")}"
+    }
+
+    private fun cadenaLector(ruta: Ruta.Lector): String {
+        val base = "leer/${ruta.bookId}"
+        return ruta.chapterIndex?.let { "$base?$ARG_CAPITULO=$it" } ?: base
+    }
+}
+
+/** Valores por defecto de los argumentos opcionales de la ruta del reproductor. */
+private const val SIN_CAPITULO = -1
+private const val SIN_POSICION = -1L

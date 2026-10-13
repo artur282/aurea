@@ -1,6 +1,13 @@
 package com.artur282.audilibros.core.text
 
 /**
+ * Una frase con su posición en el texto original: [text] es exactamente
+ * `origen.substring(start, end)`, con [end] exclusivo y sin espacios en los
+ * extremos.
+ */
+data class SentenceRange(val text: String, val start: Int, val end: Int)
+
+/**
  * Corta un texto en frases.
  *
  * PROVISIONAL (fase 0): implementa las reglas que ya se conocen del corpus real
@@ -22,7 +29,7 @@ package com.artur282.audilibros.core.text
 object SentenceSegmenter {
 
     private const val TERMINATORS = ".!?…"
-    private const val CLOSERS = "»\"')]"
+    private const val CLOSERS = "»”’\"')]"
 
     /** Palabras que, seguidas de punto, no cierran frase. En minúsculas y sin tilde final. */
     private val ABBREVIATIONS = setOf(
@@ -46,13 +53,22 @@ object SentenceSegmenter {
      * Si el texto no tiene puntuación de cierre, devuelve el texto entero como
      * una sola frase.
      */
-    fun split(text: String): List<String> {
-        val sentences = mutableListOf<String>()
+    fun split(text: String): List<String> = splitWithRanges(text).map { it.text }
+
+    /**
+     * Devuelve las frases del texto con su posición en el original, ya recortadas
+     * y sin cadenas vacías. Si el texto no tiene puntuación de cierre, devuelve el
+     * texto entero como un solo rango.
+     */
+    fun splitWithRanges(text: String): List<SentenceRange> {
+        val sentences = mutableListOf<SentenceRange>()
         val current = StringBuilder()
+        var currentStart = 0
         var i = 0
 
         while (i < text.length) {
             val c = text[i]
+            if (current.isEmpty()) currentStart = i
             current.append(c)
 
             if (c !in TERMINATORS) {
@@ -68,14 +84,28 @@ object SentenceSegmenter {
             }
 
             if (isSentenceEnd(text, i, j)) {
-                current.toString().trim().takeIf { it.isNotEmpty() }?.let(sentences::add)
+                addSentence(sentences, current, currentStart)
                 current.setLength(0)
             }
             i = j
         }
 
-        current.toString().trim().takeIf { it.isNotEmpty() }?.let(sentences::add)
+        addSentence(sentences, current, currentStart)
         return sentences
+    }
+
+    /** Añade el contenido de [buffer] recortado a [sentences], si no está en blanco. */
+    private fun addSentence(
+        sentences: MutableList<SentenceRange>,
+        buffer: StringBuilder,
+        bufferStart: Int,
+    ) {
+        if (buffer.isBlank()) return
+        val raw = buffer.toString()
+        val leading = raw.length - raw.trimStart().length
+        val trimmed = raw.trim()
+        val start = bufferStart + leading
+        sentences += SentenceRange(trimmed, start, start + trimmed.length)
     }
 
     /** ¿El terminador en [dotIndex] cierra de verdad una frase? */

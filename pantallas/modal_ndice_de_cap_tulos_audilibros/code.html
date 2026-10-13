@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#4f4536", "tertiary": "#a2f6a8", "on-surface-variant": "#d3c4b1", "surface-container-lowest": "#100e0b", "secondary-fixed-dim": "#f5bd58", "secondary-container": "#976a00", "inverse-on-surface": "#33302c", "on-primary-fixed": "#271900", "surface-container-highest": "#373431", "on-tertiary-container": "#026024", "tertiary-container": "#87d98e", "on-primary-container": "#6e4d00", "on-primary-fixed-variant": "#5e4100", "inverse-surface": "#e8e1dc", "surface-tint": "#f5be58", "on-secondary-container": "#fff7f0", "tertiary-fixed-dim": "#87d98e", "on-secondary-fixed": "#271900", "primary-fixed-dim": "#f5be58", "on-tertiary-fixed-variant": "#00531d", "secondary": "#f5bd58", "background": "#151310", "error": "#ffb4ab", "surface-container-low": "#1d1b18", "error-container": "#93000a", "on-secondary-fixed-variant": "#5f4100", "on-secondary": "#422c00", "surface-container-high": "#2c2a26", "primary-container": "#f5be58", "outline": "#9c8f7d", "on-error": "#690005", "tertiary-fixed": "#a2f6a8", "surface": "#151310", "on-tertiary": "#003912", "on-error-container": "#ffdad6", "on-primary": "#422c00", "surface-variant": "#373431", "surface-bright": "#3c3935", "inverse-primary": "#7d5800", "on-surface": "#e8e1dc", "primary-fixed": "#ffdea9", "on-tertiary-fixed": "#002107", "on-background": "#e8e1dc", "surface-dim": "#151310", "primary": "#ffdeaa", "secondary-fixed": "#ffdeaa", "surface-container": "#221f1c" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "1rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-lg": "1.5rem" }, "fontFamily": { "body-lg": ["Roboto Flex"], "label-sm": ["Roboto Flex"], "title-md": ["Roboto Flex"], "label-md": ["Roboto Flex"], "title-sm": ["Roboto Flex"], "label-lg": ["Roboto Flex"], "headline-sm": ["Roboto Flex"], "headline-md": ["Roboto Flex"], "display-lg": ["Roboto Flex"], "headline-lg-mobile": ["Roboto Flex"], "body-md": ["Roboto Flex"], "body-sm": ["Roboto Flex"], "headline-lg": ["Roboto Flex"], "title-lg": ["Roboto Flex"] }, "fontSize": { "body-lg": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.02em", "fontWeight": "400" }], "label-sm": ["0.6875rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-md": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-sm": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-lg": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-sm": ["1.25rem", { "lineHeight": "1.75rem", "fontWeight": "500" }], "headline-md": ["1.5rem", { "lineHeight": "2rem", "fontWeight": "500" }], "display-lg": ["3.5rem", { "lineHeight": "4rem", "letterSpacing": "-0.015em", "fontWeight": "400" }], "headline-lg-mobile": ["1.75rem", { "lineHeight": "2.25rem", "fontWeight": "500" }], "body-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.015em", "fontWeight": "400" }], "body-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "400" }], "headline-lg": ["2rem", { "lineHeight": "2.5rem", "fontWeight": "400" }], "title-lg": ["1.375rem", { "lineHeight": "1.75rem", "fontWeight": "400" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; } body { overscroll-behavior: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style></head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-secondary/30 selection:text-secondary"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)]"><div class="h-6 px-margin flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm"><span class="font-medium tracking-tight text-on-surface">09:41</span><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px]">network_wifi</span><span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span><span class="material-symbols-outlined text-[15px]">battery_full</span></div></div><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-xs"><button aria-label="Volver" class="w-12 h-12 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:text-secondary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Audilibros Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XbeFO6crrjt2Q_AIPyhF742NzLUss0kHPUJ5lVMX3JdYJbVlI5cfalBlH8POsX0MYLykP_xyhsEEif8Ubu0_3BEwhXiswNrB_eonUqviTwLb_T5wcNTlVrpDbTSow9wlqIQ5SB6BG4SzGTVAxM_EEJCemJvCH4egbMGdvksX8qNZPh2iNer4Ad90gNjVR98tbZQULZEI2Wo2BJdXCmQdcmX_yez91g9Ko-tE2deADlaftseOFI_vV-wrc"/><h1 class="font-title-md text-title-md text-on-surface font-semibold truncate">Reproductor Read Along</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Compartir o Marcar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[22px]">bookmark</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-8 bg-surface"><div class="flex flex-col w-full relative -mt-2 pb-6">
+<!-- CAPA DE FONDO: REPRODUCTOR ATENUADO (UNDERLAY CON SCRIM & BLUR) -->
+<div class="w-full px-margin flex flex-col items-center select-none pointer-events-none opacity-40 blur-[1px] transition-all duration-300">
+<!-- Portada cuadrada del audiolibro -->
+<div class="relative w-60 h-60 rounded-xl overflow-hidden shadow-2xl mt-2 mb-6 bg-surface-container-high">
+<img class="w-full h-full object-cover" data-alt="Cover of the book Ficciones by Jorge Luis Borges, moody mystical labyrinth illustration, deep obsidian, antique parchment and glowing warm amber highlights, high contrast typography, vintage library aesthetic" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyJJX5-aGsGrVAiCmD4AJC55XTiSVc3YB4aJScQYGP5QaMl8xGbSSdxEMZGI9wzuZ8GIJkXYr6EkuH_Xd-5r7nUk0gml5kO0DSMWN1ZcL_Ab2BoVx71OT8D3EFKBUNvsM-P9RB__Ir_-Ukv_ursDsyeiG5Qksfz4AU9jhBQqbiMsBlfE3psAobfGxnWBBjjCRQZaxLDyGSX7fTHryBDpHbooggyhgnV7wbLva9p7ZRzrYolQzTEmeJ"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/80 via-transparent to-transparent"></div>
+</div>
+<!-- Título y autor -->
+<div class="text-center w-full max-w-xs space-y-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">Ficciones</h2>
+<p class="font-body-md text-body-md text-secondary tracking-wide">Jorge Luis Borges</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Narrado por Alberto Laiseca</p>
+</div>
+<!-- Mini scrubber simulado atenuado -->
+<div class="w-full max-w-sm mt-5 space-y-1.5">
+<div class="h-1 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-primary-container w-[41%] rounded-full"></div>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>18:42</span>
+<span>-26:28</span>
+</div>
+</div>
+</div>
+<!-- SCRIM DE OSCURECIMIENTO AMBIENTAL PROFUNDO -->
+<div class="fixed inset-0 bg-surface-container-lowest/70 backdrop-blur-md z-20 pointer-events-none transition-opacity"></div>
+<!-- BOTTOM SHEET MODAL M3: ÍNDICE DE CAPÍTULOS -->
+<section class="relative z-30 w-full mt-[-150px] bg-surface-container rounded-t-[28px] shadow-[0_-8px_32px_rgba(0,0,0,0.65)] flex flex-col pt-3 overflow-hidden">
+<!-- 1. HEADER DEL BOTTOM SHEET -->
+<div class="w-full px-margin flex flex-col items-center">
+<!-- Drag Handle auténtico M3 -->
+<div class="w-10 h-1 rounded-full bg-outline/50 mb-3 cursor-grab active:cursor-grabbing hover:bg-outline transition-colors"></div>
+<!-- Fila superior: Título, badges y acciones rápidas -->
+<div class="w-full flex items-center justify-between pb-2">
+<div class="flex items-center gap-space-sm min-w-0">
+<h2 class="font-title-lg text-title-lg text-on-surface font-medium truncate">Capítulos</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-label-sm font-semibold whitespace-nowrap">
+            34 caps
+          </span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm hidden sm:inline-block">
+            12h 40m total
+          </span>
+</div>
+<!-- Botones de cabecera -->
+<div class="flex items-center gap-space-xs">
+<button aria-label="Buscar capítulo" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container-high transition-colors" id="search-toggle-btn">
+<span class="material-symbols-outlined text-[22px]">search</span>
+</button>
+<button aria-label="Cerrar índice de capítulos" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+</div>
+<!-- Barra de búsqueda M3 integrada (colapsable/interactiva) -->
+<div class="w-full mt-1 mb-2" id="search-bar-container">
+<div class="w-full h-11 px-3 rounded-xl bg-surface-container-highest flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-outline text-[20px]">search</span>
+<input class="w-full bg-transparent border-none outline-none font-body-sm text-body-sm text-on-surface placeholder:text-outline/70 focus:placeholder-transparent" placeholder="Buscar por título, autor o notas..." type="text"/>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-outline text-[11px] font-mono font-medium">Borges</span>
+</div>
+</div>
+<!-- Banner de estado actual de escucha -->
+<div class="w-full mt-1 mb-3 py-2 px-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse shrink-0"></span>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">
+            Capítulo 12 en reproducción <span class="text-on-surface-variant/50">•</span> 26:28 restantes
+          </p>
+</div>
+<button class="text-secondary font-label-sm text-label-sm font-medium hover:underline shrink-0 flex items-center gap-0.5 ml-2" id="btn-sync-jump">
+<span>Localizar</span>
+<span class="material-symbols-outlined text-[14px]">my_location</span>
+</button>
+</div>
+</div>
+<!-- 2. LISTA DE CAPÍTULOS (ESTADO SCROLLEABLE) -->
+<div class="w-full flex flex-col divide-y-0 px-margin space-y-1.5 max-h-[440px] overflow-y-auto overscroll-contain pr-1">
+<!-- CAPÍTULO 10: COMPLETADO -->
+<div class="group w-full p-3 rounded-xl bg-surface-container-low/70 hover:bg-surface-container-high transition-all flex items-center justify-between gap-space-sm cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Cap. 10</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">22:15 min</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-on-surface/90 font-medium truncate">Las ruinas circulares</h3>
+<div class="flex items-center gap-space-xs text-on-surface-variant/70 font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[13px]">sticky_note_2</span>
+<span>4 notas guardadas</span>
+</div>
+</div>
+</div>
+<button aria-label="Acciones de capítulo" class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-highest/60 transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- CAPÍTULO 11: COMPLETADO -->
+<div class="group w-full p-3 rounded-xl bg-surface-container-low/70 hover:bg-surface-container-high transition-all flex items-center justify-between gap-space-sm cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Cap. 11</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">18:40 min</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-on-surface/90 font-medium truncate">La lotería en Babilonia</h3>
+<div class="flex items-center gap-space-xs text-on-surface-variant/70 font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[13px]">bookmark_border</span>
+<span>1 marcador</span>
+</div>
+</div>
+</div>
+<button aria-label="Acciones de capítulo" class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-highest/60 transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- CAPÍTULO 12: CAPÍTULO ACTUAL ACTIVO (DESTACADO AMBAR) -->
+<div class="w-full p-3.5 rounded-2xl bg-surface-container-high shadow-lg transition-all flex flex-col gap-space-sm relative overflow-hidden ring-0" id="current-playing-chapter">
+<!-- Indicador tonal visual lateral -->
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-secondary rounded-r-full"></div>
+<div class="flex items-center justify-between gap-space-sm pl-1.5">
+<!-- Datos principales -->
+<div class="flex items-start gap-space-sm min-w-0">
+<!-- Icono animado de onda sonora ecualizadora -->
+<div class="w-9 h-9 rounded-full bg-secondary-container/60 flex items-center justify-center shrink-0 mt-0.5">
+<div class="flex items-end gap-[3px] h-4">
+<span class="w-1 bg-secondary rounded-full animate-bounce h-3"></span>
+<span class="w-1 bg-secondary rounded-full animate-bounce h-4" style="animation-delay: 150ms;"></span>
+<span class="w-1 bg-secondary rounded-full animate-bounce h-2" style="animation-delay: 300ms;"></span>
+<span class="w-1 bg-secondary rounded-full animate-bounce h-3.5" style="animation-delay: 75ms;"></span>
+</div>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-secondary font-bold">Cap. 12</span>
+<span class="px-2 py-0.2 rounded-full bg-secondary/20 text-secondary font-label-sm text-label-sm font-semibold tracking-tight">
+                  Reproduciendo
+                </span>
+</div>
+<h3 class="font-title-md text-title-md text-secondary font-semibold truncate mt-0.5">
+                La biblioteca de Babel
+              </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">18:42 de 45:10 (-26:28)</p>
+</div>
+</div>
+<!-- Botón de Reproducir/Pausar rápido integrado -->
+<button aria-label="Pausar capítulo" class="w-11 h-11 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-md active:scale-95 transition-transform shrink-0" id="toggle-play-btn">
+<span class="material-symbols-outlined text-[24px]" id="play-icon-glyph" style="font-variation-settings: 'FILL' 1;">pause</span>
+</button>
+</div>
+<!-- Scrubber activo de progreso del capítulo actual -->
+<div class="w-full flex flex-col gap-1 pt-1 pl-1.5">
+<div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden relative cursor-pointer group/bar">
+<!-- Barra con buffer/sintetizado -->
+<div class="absolute inset-y-0 left-0 bg-outline-variant/60 w-[78%] rounded-full"></div>
+<!-- Barra con reproducción activa -->
+<div class="absolute inset-y-0 left-0 bg-secondary w-[41%] rounded-full transition-all"></div>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<div class="flex items-center gap-space-xs text-secondary font-medium">
+<span class="material-symbols-outlined text-[14px]">edit_note</span>
+<span>8 anotaciones en este capítulo</span>
+</div>
+<span class="font-medium text-secondary">41%</span>
+</div>
+</div>
+</div>
+<!-- CAPÍTULO 13: SINTETIZADO LOCALMENTE -->
+<div class="group w-full p-3 rounded-xl bg-surface-container-low/70 hover:bg-surface-container-high transition-all flex items-center justify-between gap-space-sm cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-outline text-[18px]">graphic_eq</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Cap. 13</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">15:30 min</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim">Sintetizado HD</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-on-surface font-medium truncate">El examen de la obra de Herbert Quain</h3>
+<div class="flex items-center gap-space-xs text-on-surface-variant/70 font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[13px]">download_done</span>
+<span>Disponible sin conexión</span>
+</div>
+</div>
+</div>
+<button aria-label="Acciones de capítulo" class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-highest/60 transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- CAPÍTULO 14: SINTETIZADO LOCALMENTE -->
+<div class="group w-full p-3 rounded-xl bg-surface-container-low/70 hover:bg-surface-container-high transition-all flex items-center justify-between gap-space-sm cursor-pointer">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-outline text-[18px]">graphic_eq</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Cap. 14</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">28:10 min</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-on-surface font-medium truncate">Funes el memorioso</h3>
+<div class="flex items-center gap-space-xs text-on-surface-variant/70 font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[13px]">sticky_note_2</span>
+<span>1 nota</span>
+</div>
+</div>
+</div>
+<button aria-label="Acciones de capítulo" class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-highest/60 transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- CAPÍTULO 15: EN COLA DE SÍNTESIS / DESCARGA -->
+<div class="group w-full p-3 rounded-xl bg-surface-container-low/50 hover:bg-surface-container-high transition-all flex items-center justify-between gap-space-sm cursor-pointer opacity-85">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary-container text-[18px] animate-spin" style="animation-duration: 4s;">sync</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">Cap. 15</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">19:45 min</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-on-surface font-medium truncate">La forma de la espada</h3>
+<div class="flex items-center gap-space-xs text-secondary font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[13px]">neurology</span>
+<span>Generando voz neuronal (48%)</span>
+</div>
+</div>
+</div>
+<button aria-label="Pausar síntesis" class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-highest/60 transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">pause_circle</span>
+</button>
+</div>
+<!-- CAPÍTULO 16: PENDIENTE -->
+<div class="group w-full p-3 rounded-xl bg-surface-container-low/40 hover:bg-surface-container-high transition-all flex items-center justify-between gap-space-sm cursor-pointer opacity-70">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest/40 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-outline/60 text-[18px]">cloud_queue</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline/80">Cap. 16</span>
+<span class="w-1 h-1 rounded-full bg-outline/40"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant/70">21:00 min</span>
+</div>
+<h3 class="font-title-sm text-title-sm text-on-surface/80 font-normal truncate">Tema del traidor y del héroe</h3>
+<div class="flex items-center gap-space-xs text-on-surface-variant/50 font-body-sm text-body-sm mt-0.5">
+<span>Streaming online disponible</span>
+</div>
+</div>
+</div>
+<button aria-label="Descargar este capítulo" class="w-10 h-10 rounded-full flex items-center justify-center text-outline/70 hover:text-secondary hover:bg-surface-container-highest/60 transition-colors shrink-0">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</button>
+</div>
+</div>
+<!-- 3. BARRA DE ACCIÓN INFERIOR FIJADA DENTRO DEL SHEET -->
+<div class="w-full mt-3 pt-3 pb-2 px-margin bg-surface-container-high/90 backdrop-blur-lg flex flex-col gap-space-sm shadow-[0_-4px_16px_rgba(0,0,0,0.3)]">
+<div class="flex items-center justify-between">
+<!-- Switch de descarga completa -->
+<div class="flex items-center gap-space-sm cursor-pointer" id="download-toggle-row">
+<div class="w-10 h-6 bg-secondary rounded-full relative p-0.5 transition-colors flex items-center" id="switch-pill">
+<div class="w-5 h-5 bg-on-secondary rounded-full shadow-sm transform translate-x-4 transition-transform flex items-center justify-center" id="switch-knob">
+<span class="material-symbols-outlined text-[12px] text-secondary font-bold">check</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-medium">Sintetizar libro completo</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">320 MB libres necesarios</span>
+</div>
+</div>
+<!-- Botón para enfocar capítulo actual -->
+<button class="h-10 px-4 rounded-full bg-surface-container-highest text-secondary hover:bg-secondary hover:text-on-secondary active:scale-95 font-label-lg text-label-lg font-medium transition-all flex items-center gap-space-xs shadow-sm" id="btn-focus-chapter">
+<span class="material-symbols-outlined text-[18px]">gps_fixed</span>
+<span>Ir al actual</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<script>
+  // Micro-interacción: Toggle Play/Pause en el ítem de capítulo activo
+  const playBtn = document.getElementById('toggle-play-btn');
+  const playGlyph = document.getElementById('play-icon-glyph');
+  let isPlaying = true;
+
+  if (playBtn && playGlyph) {
+    playBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isPlaying = !isPlaying;
+      playGlyph.textContent = isPlaying ? 'pause' : 'play_arrow';
+    });
+  }
+
+  // Micro-interacción: Botón "Ir al actual" y "Localizar" con scroll suave
+  const focusBtn = document.getElementById('btn-focus-chapter');
+  const jumpBtn = document.getElementById('btn-sync-jump');
+  const activeChapter = document.getElementById('current-playing-chapter');
+
+  function scrollToActive() {
+    if (activeChapter) {
+      activeChapter.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      activeChapter.classList.add('bg-surface-container-highest');
+      setTimeout(() => {
+        activeChapter.classList.remove('bg-surface-container-highest');
+      }, 1200);
+    }
+  }
+
+  if (focusBtn) focusBtn.addEventListener('click', scrollToActive);
+  if (jumpBtn) jumpBtn.addEventListener('click', scrollToActive);
+
+  // Micro-interacción: Switch Descargar/Sintetizar Todo
+  const switchRow = document.getElementById('download-toggle-row');
+  const switchPill = document.getElementById('switch-pill');
+  const switchKnob = document.getElementById('switch-knob');
+  let isDownloaded = true;
+
+  if (switchRow && switchPill && switchKnob) {
+    switchRow.addEventListener('click', () => {
+      isDownloaded = !isDownloaded;
+      if (isDownloaded) {
+        switchPill.classList.remove('bg-surface-container-highest');
+        switchPill.classList.add('bg-secondary');
+        switchKnob.classList.remove('translate-x-0', 'bg-outline');
+        switchKnob.classList.add('translate-x-4', 'bg-on-secondary');
+      } else {
+        switchPill.classList.remove('bg-secondary');
+        switchPill.classList.add('bg-surface-container-highest');
+        switchKnob.classList.remove('translate-x-4', 'bg-on-secondary');
+        switchKnob.classList.add('translate-x-0', 'bg-outline');
+      }
+    });
+  }
+
+  // Toggle rápido de foco en campo de búsqueda
+  const searchToggleBtn = document.getElementById('search-toggle-btn');
+  const searchContainer = document.getElementById('search-bar-container');
+  if (searchToggleBtn && searchContainer) {
+    searchToggleBtn.addEventListener('click', () => {
+      const input = searchContainer.querySelector('input');
+      if (input) input.focus();
+    });
+  }
+</script></main><footer class="fixed bottom-0 w-full z-50 pb-safe pointer-events-none flex items-center justify-center"><div class="h-6 flex items-center justify-center"><div class="w-32 h-1 rounded-full bg-on-surface/30"></div></div></footer></body></html>

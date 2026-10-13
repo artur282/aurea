@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#4f4536", "tertiary": "#a2f6a8", "on-surface-variant": "#d3c4b1", "surface-container-lowest": "#100e0b", "secondary-fixed-dim": "#f5bd58", "secondary-container": "#976a00", "inverse-on-surface": "#33302c", "on-primary-fixed": "#271900", "surface-container-highest": "#373431", "on-tertiary-container": "#026024", "tertiary-container": "#87d98e", "on-primary-container": "#6e4d00", "on-primary-fixed-variant": "#5e4100", "inverse-surface": "#e8e1dc", "surface-tint": "#f5be58", "on-secondary-container": "#fff7f0", "tertiary-fixed-dim": "#87d98e", "on-secondary-fixed": "#271900", "primary-fixed-dim": "#f5be58", "on-tertiary-fixed-variant": "#00531d", "secondary": "#f5bd58", "background": "#151310", "error": "#ffb4ab", "surface-container-low": "#1d1b18", "error-container": "#93000a", "on-secondary-fixed-variant": "#5f4100", "on-secondary": "#422c00", "surface-container-high": "#2c2a26", "primary-container": "#f5be58", "outline": "#9c8f7d", "on-error": "#690005", "tertiary-fixed": "#a2f6a8", "surface": "#151310", "on-tertiary": "#003912", "on-error-container": "#ffdad6", "on-primary": "#422c00", "surface-variant": "#373431", "surface-bright": "#3c3935", "inverse-primary": "#7d5800", "on-surface": "#e8e1dc", "primary-fixed": "#ffdea9", "on-tertiary-fixed": "#002107", "on-background": "#e8e1dc", "surface-dim": "#151310", "primary": "#ffdeaa", "secondary-fixed": "#ffdeaa", "surface-container": "#221f1c" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "1rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-lg": "1.5rem" }, "fontFamily": { "body-lg": ["Roboto Flex"], "label-sm": ["Roboto Flex"], "title-md": ["Roboto Flex"], "label-md": ["Roboto Flex"], "title-sm": ["Roboto Flex"], "label-lg": ["Roboto Flex"], "headline-sm": ["Roboto Flex"], "headline-md": ["Roboto Flex"], "display-lg": ["Roboto Flex"], "headline-lg-mobile": ["Roboto Flex"], "body-md": ["Roboto Flex"], "body-sm": ["Roboto Flex"], "headline-lg": ["Roboto Flex"], "title-lg": ["Roboto Flex"] }, "fontSize": { "body-lg": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.02em", "fontWeight": "400" }], "label-sm": ["0.6875rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-md": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-sm": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-lg": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-sm": ["1.25rem", { "lineHeight": "1.75rem", "fontWeight": "500" }], "headline-md": ["1.5rem", { "lineHeight": "2rem", "fontWeight": "500" }], "display-lg": ["3.5rem", { "lineHeight": "4rem", "letterSpacing": "-0.015em", "fontWeight": "400" }], "headline-lg-mobile": ["1.75rem", { "lineHeight": "2.25rem", "fontWeight": "500" }], "body-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.015em", "fontWeight": "400" }], "body-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "400" }], "headline-lg": ["2rem", { "lineHeight": "2.5rem", "fontWeight": "400" }], "title-lg": ["1.375rem", { "lineHeight": "1.75rem", "fontWeight": "400" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; } body { overscroll-behavior: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-secondary/30 selection:text-secondary"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)]"><div class="h-6 px-margin flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm"><span class="font-medium tracking-tight text-on-surface">09:41</span><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px]">network_wifi</span><span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span><span class="material-symbols-outlined text-[15px]">battery_full</span></div></div><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-xs"><button aria-label="Volver" class="w-12 h-12 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:text-secondary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Audilibros Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XbeFO6crrjt2Q_AIPyhF742NzLUss0kHPUJ5lVMX3JdYJbVlI5cfalBlH8POsX0MYLykP_xyhsEEif8Ubu0_3BEwhXiswNrB_eonUqviTwLb_T5wcNTlVrpDbTSow9wlqIQ5SB6BG4SzGTVAxM_EEJCemJvCH4egbMGdvksX8qNZPh2iNer4Ad90gNjVR98tbZQULZEI2Wo2BJdXCmQdcmX_yez91g9Ko-tE2deADlaftseOFI_vV-wrc"/><h1 class="font-title-md text-title-md text-on-surface font-semibold truncate">Detalle Del Libro</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Compartir o Marcar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[22px]">bookmark</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-8 bg-surface"><div class="flex flex-col w-full pb-28">
+<!-- Cabecera de Ajustes y Acceso Rápido -->
+<div class="px-margin pt-space-md pb-space-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">Configuración</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Preferencias y Motor</h2>
+</div>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Restablecer valores" class="h-10 px-space-sm rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[18px]">restart_alt</span>
+<span class="font-label-md text-label-md">Restablecer</span>
+</button>
+</div>
+</div>
+<!-- Contenedor Principal en Bloques Estructurados -->
+<div class="px-margin flex flex-col gap-space-lg">
+<!-- 1. SECCIÓN: REPRODUCCIÓN -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[20px]">play_circle</span>
+<h3 class="font-title-sm text-title-sm font-semibold tracking-wide uppercase">Reproducción y Síntesis</h3>
+</div>
+<div class="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm">
+<!-- Velocidad por defecto -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<span class="font-title-sm text-title-sm text-on-surface">Velocidad por defecto</span>
+<span class="font-label-md text-label-md text-secondary font-bold">1.25x</span>
+</div>
+<div class="grid grid-cols-5 gap-1.5 p-1 bg-surface-container-low rounded-xl">
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">1.0x</button>
+<button class="h-9 rounded-lg font-label-md text-label-md bg-secondary text-on-secondary font-bold shadow-sm flex items-center justify-center">1.25x</button>
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">1.5x</button>
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">1.75x</button>
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">2.0x</button>
+</div>
+</div>
+<!-- Rebobinado al reanudar -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="font-title-sm text-title-sm text-on-surface">Rebobinado al reanudar</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">10 segundos</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Vuelve atrás unos segundos tras pausar para recuperar el hilo narrativo con fluidez.</p>
+<div class="grid grid-cols-5 gap-1.5 p-1 bg-surface-container-low rounded-xl mt-1">
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">Off</button>
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">5s</button>
+<button class="h-9 rounded-lg font-label-md text-label-md bg-secondary text-on-secondary font-bold shadow-sm flex items-center justify-center">10s</button>
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">15s</button>
+<button class="h-9 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors flex items-center justify-center">30s</button>
+</div>
+</div>
+<!-- Conmutador: Saltar silencios -->
+<div class="flex items-center justify-between gap-space-md pt-2 border-t-0">
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-on-surface">Saltar silencios automáticamente</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Recorta pausas excesivas en capítulos con texto plano.</span>
+</div>
+<button aria-checked="true" class="w-12 h-7 rounded-full bg-secondary p-0.5 flex items-center justify-end transition-colors flex-shrink-0" role="switch">
+<span class="w-6 h-6 rounded-full bg-on-secondary shadow-md flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px] text-secondary">check</span>
+</span>
+</button>
+</div>
+<!-- Ecualizador de voz -->
+<button class="flex items-center justify-between p-space-sm -mx-space-sm bg-surface-container-high rounded-xl hover:bg-surface-bright transition-colors text-left">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-secondary/15 flex items-center justify-center text-secondary flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">graphic_eq</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-on-surface">Ecualizador de voz sintética</span>
+<span class="font-body-sm text-body-sm text-secondary truncate">Perfil optimizado para diálogo (Cálido)</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- 2. SECCIÓN: APARIENCIA Y LECTURA ACOMPAÑADA -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[20px]">auto_stories</span>
+<h3 class="font-title-sm text-title-sm font-semibold tracking-wide uppercase">Lectura Acompañada</h3>
+</div>
+<div class="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm">
+<!-- Selector de Tema -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface">Tema de lectura</span>
+<div class="flex gap-space-xs">
+<button class="flex-1 py-2 px-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[16px]">dark_mode</span>
+<span>Oscuro</span>
+</button>
+<button class="flex-1 py-2 px-space-xs rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-1 hover:text-on-surface">
+<span class="material-symbols-outlined text-[16px]">light_mode</span>
+<span>Claro</span>
+</button>
+<button class="flex-1 py-2 px-space-xs rounded-full bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-1 hover:text-on-surface">
+<span class="material-symbols-outlined text-[16px]">devices</span>
+<span>Sistema</span>
+</button>
+</div>
+</div>
+<!-- Tamaño del texto con preview interactiva -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-center">
+<span class="font-title-sm text-title-sm text-on-surface">Tamaño de tipografía</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">18 sp</span>
+</div>
+<!-- Vista previa -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant/70">Muestra de texto sincronizado:</span>
+<p class="font-body-lg text-body-lg text-on-surface leading-relaxed">
+<span class="bg-secondary-container text-on-secondary-container px-1 py-0.5 rounded">El universo (que otros llaman la Biblioteca)</span> se compone de un número indefinido de galerías hexagonales.
+            </p>
+</div>
+<!-- Control A- / Barra / A+ -->
+<div class="flex items-center gap-space-sm pt-2">
+<span class="font-label-md text-label-md font-bold text-on-surface-variant">A-</span>
+<div class="relative flex-1 h-2 bg-surface-container-highest rounded-full flex items-center">
+<div class="h-2 bg-secondary rounded-full w-2/3"></div>
+<div class="absolute left-2/3 -translate-x-1/2 w-5 h-5 rounded-full bg-secondary shadow-md flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-on-secondary"></div>
+</div>
+</div>
+<span class="font-title-md text-title-md font-bold text-on-surface-variant">A+</span>
+</div>
+</div>
+<!-- Modo de resaltado -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface">Modo de seguimiento dinámico</span>
+<div class="flex flex-col gap-2">
+<label class="flex items-center justify-between p-space-sm bg-surface-container-high rounded-xl cursor-pointer">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface font-medium">Frase activa completa</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Fluidez natural para lectura nocturna</span>
+</div>
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">radio_button_checked</span>
+</label>
+<label class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl cursor-pointer opacity-80 hover:opacity-100">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface font-medium">Palabra por palabra</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Seguimiento fonético exacto (Karaoke)</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[22px]">radio_button_unchecked</span>
+</label>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. SECCIÓN: DICCIONARIO DE PRONUNCIACIÓN (DESTACADA) -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[20px]">spellcheck</span>
+<h3 class="font-title-sm text-title-sm font-semibold tracking-wide uppercase">Diccionario de Pronunciación</h3>
+</div>
+<button class="h-8 px-space-sm rounded-full bg-secondary text-on-secondary font-label-md text-label-md font-semibold flex items-center gap-1 shadow-sm hover:brightness-105 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Añadir regla</span>
+</button>
+</div>
+<div class="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Personaliza la entonación y fonética de acrónimos, nombres mitológicos o neologismos. Se sincroniza con el motor neuronal en local.
+        </p>
+<!-- Lista de Reglas Activas -->
+<div class="flex flex-col gap-2.5">
+<!-- Regla 1 -->
+<div class="p-space-sm bg-surface-container-high rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<button aria-label="Escuchar pronunciación" class="w-10 h-10 rounded-full bg-secondary/20 hover:bg-secondary text-secondary hover:text-on-secondary flex items-center justify-center transition-colors flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-sm text-title-sm font-bold text-on-surface">Cthulhu</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">trending_flat</span>
+<span class="font-label-md text-label-md px-1.5 py-0.5 rounded bg-surface-container-lowest text-secondary font-mono">/kəˈθuːluː/</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Sustitución fonética: "Kutúlu"</span>
+</div>
+</div>
+<div class="flex items-center">
+<button aria-label="Editar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button aria-label="Eliminar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-error">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Regla 2 -->
+<div class="p-space-sm bg-surface-container-high rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<button aria-label="Escuchar pronunciación" class="w-10 h-10 rounded-full bg-secondary/20 hover:bg-secondary text-secondary hover:text-on-secondary flex items-center justify-center transition-colors flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-sm text-title-sm font-bold text-on-surface">EPUB</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">trending_flat</span>
+<span class="font-label-md text-label-md px-1.5 py-0.5 rounded bg-surface-container-lowest text-secondary font-mono">e-pub</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Pronunciar como término corto</span>
+</div>
+</div>
+<div class="flex items-center">
+<button aria-label="Editar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button aria-label="Eliminar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-error">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Regla 3 -->
+<div class="p-space-sm bg-surface-container-high rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<button aria-label="Escuchar pronunciación" class="w-10 h-10 rounded-full bg-secondary/20 hover:bg-secondary text-secondary hover:text-on-secondary flex items-center justify-center transition-colors flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-sm text-title-sm font-bold text-on-surface">Borges</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">trending_flat</span>
+<span class="font-label-md text-label-md px-1.5 py-0.5 rounded bg-surface-container-lowest text-secondary font-mono">Bór-jes</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Acento rioplatense suave</span>
+</div>
+</div>
+<div class="flex items-center">
+<button aria-label="Editar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button aria-label="Eliminar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-error">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Regla 4 -->
+<div class="p-space-sm bg-surface-container-high rounded-xl flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<button aria-label="Escuchar pronunciación" class="w-10 h-10 rounded-full bg-secondary/20 hover:bg-secondary text-secondary hover:text-on-secondary flex items-center justify-center transition-colors flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-title-sm text-title-sm font-bold text-on-surface">OCR</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">trending_flat</span>
+<span class="font-label-md text-label-md px-1.5 py-0.5 rounded bg-surface-container-lowest text-secondary font-mono">O-ce-rre</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Deletreo fonético español</span>
+</div>
+</div>
+<div class="flex items-center">
+<button aria-label="Editar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button aria-label="Eliminar" class="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:text-error">
+<span class="material-symbols-outlined text-[18px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Acciones secundarias del diccionario -->
+<div class="flex gap-space-xs pt-1">
+<button class="flex-1 py-2.5 px-space-sm rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px]">record_voice_over</span>
+<span>Probar frase</span>
+</button>
+<button class="flex-1 py-2.5 px-space-sm rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px]">sync_alt</span>
+<span>Importar/Exportar</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 4. SECCIÓN: ALMACENAMIENTO Y CACHÉ -->
+<section class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[20px]">storage</span>
+<h3 class="font-title-sm text-title-sm font-semibold tracking-wide uppercase">Almacenamiento y Descargas</h3>
+</div>
+<div class="bg-surface-container rounded-2xl p-space-md flex flex-col gap-space-md shadow-sm">
+<div class="flex justify-between items-baseline">
+<span class="font-title-sm text-title-sm text-on-surface">Uso de memoria local</span>
+<span class="font-label-md text-label-md text-secondary font-bold">2.1 GB / 4.0 GB límite</span>
+</div>
+<!-- Barra segmentada de almacenamiento -->
+<div class="w-full h-3 bg-surface-container-lowest rounded-full overflow-hidden flex gap-0.5 p-0.5">
+<div class="h-full bg-secondary rounded-l-full" style="width: 35%;"></div>
+<div class="h-full bg-tertiary" style="width: 12%;"></div>
+<div class="h-full bg-on-surface-variant" style="width: 5%;"></div>
+<div class="h-full bg-surface-container-highest rounded-r-full flex-1"></div>
+</div>
+<!-- Desglose por etiquetas -->
+<div class="grid grid-cols-2 gap-2 pt-1 font-body-sm text-body-sm">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary flex-shrink-0"></span>
+<span class="text-on-surface-variant truncate">Sintetizado: <strong class="text-on-surface">1.4 GB</strong></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary flex-shrink-0"></span>
+<span class="text-on-surface-variant truncate">Modelos voz: <strong class="text-on-surface">480 MB</strong></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-on-surface-variant flex-shrink-0"></span>
+<span class="text-on-surface-variant truncate">Libros/Metadatos: <strong class="text-on-surface">220 MB</strong></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-surface-container-highest flex-shrink-0"></span>
+<span class="text-on-surface-variant truncate">Libre en cuota: <strong class="text-on-surface">1.9 GB</strong></span>
+</div>
+</div>
+<!-- Botón de limpieza -->
+<button class="w-full py-2.5 px-space-md rounded-xl bg-secondary-container text-on-secondary-container font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 hover:brightness-110 active:scale-[0.99] transition-all">
+<span class="material-symbols-outlined text-[18px]">delete_sweep</span>
+<span>Liberar audio temporal (1.4 GB)</span>
+</button>
+<!-- Switch: Auto-borrado de leídos -->
+<div class="flex items-center justify-between gap-space-md pt-2">
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-on-surface">Borrar capítulos escuchados</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Descarta archivos de audio tras 7 días de reproducción completa.</span>
+</div>
+<button aria-checked="true" class="w-12 h-7 rounded-full bg-secondary p-0.5 flex items-center justify-end transition-colors flex-shrink-0" role="switch">
+<span class="w-6 h-6 rounded-full bg-on-secondary shadow-md flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px] text-secondary">check</span>
+</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 5. SECCIÓN: ACERCA DE Y SISTEMA -->
+<section class="flex flex-col gap-space-sm mb-4">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[20px]">info</span>
+<h3 class="font-title-sm text-title-sm font-semibold tracking-wide uppercase">Acerca del Sistema</h3>
+</div>
+<div class="bg-surface-container rounded-2xl p-space-sm flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between p-space-sm">
+<span class="font-body-md text-body-md text-on-surface">Versión de Audilibros</span>
+<span class="font-label-md text-label-md text-secondary font-mono">v1.4.2-native (ONNX v2.4)</span>
+</div>
+<button class="flex items-center justify-between p-space-sm rounded-xl hover:bg-surface-container-high transition-colors text-left">
+<span class="font-body-md text-body-md text-on-surface">Licencias de código abierto (GPL-3.0)</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">open_in_new</span>
+</button>
+<button class="flex items-center justify-between p-space-sm rounded-xl hover:bg-surface-container-high transition-colors text-left">
+<span class="font-body-md text-body-md text-on-surface">Modelos neuronales y atribución fonética</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</button>
+</div>
+</section>
+</div>
+<!-- 6. MINI-PLAYER PERSISTENTE (DOCK INFERIOR) -->
+<aside class="fixed bottom-6 left-0 right-0 z-40 px-margin pointer-events-auto">
+<div class="w-full bg-surface-container-high rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col">
+<!-- Barra de progreso miniatura superior -->
+<div class="w-full h-1 bg-surface-container-highest">
+<div class="h-full bg-secondary w-[42%]"></div>
+</div>
+<!-- Fila principal de controles -->
+<div class="h-16 px-space-md flex items-center justify-between gap-space-sm">
+<!-- Portada + Info Libro -->
+<div class="flex items-center gap-space-sm min-w-0 flex-1">
+<img class="w-11 h-11 rounded-lg object-cover flex-shrink-0 shadow-sm" data-alt="Cubierta de libro Ficciones de Jorge Luis Borges con laberinto geométrico sobre textura de encuadernación de cuero y letras doradas cálidas" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC3iyCoXJFh7h8vROgsHhvN0iJ7ykee8dUoVRg6zFtut6fRV86fthr25aogCKQ727PniG3J9jnF2AO41_SH2oxjB-zpM-dvC2msfb-fNhbEbsPHJnY3y7L7gMNbaa6Blr6XtLdV0T2MDErTv_Ko1F8Zk5rk1V2Q5bOjnPrHkmdXYSX89nC-Pq6K1FKtnLVB135IakruJX5b2j9HoYhCISSgjyrXaLEdfAuTkQY_8TkEO6-q8KvNaXLh"/>
+<div class="flex flex-col min-w-0">
+<span class="font-title-sm text-title-sm text-on-surface font-semibold truncate">Ficciones</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Capítulo 3 · 18:42 / 45:10</span>
+</div>
+</div>
+<!-- Botones de Control -->
+<div class="flex items-center gap-1">
+<button aria-label="Reanudar reproducción" class="w-11 h-11 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-md active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[26px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<button aria-label="Abrir reproductor completo" class="w-10 h-10 rounded-full text-on-surface-variant hover:text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">keyboard_arrow_up</span>
+</button>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<script>
+  // Pequeñas microinteracciones para chips de selección
+  document.querySelectorAll('section button').forEach(button => {
+    button.addEventListener('click', function(e) {
+      if (this.getAttribute('role') === 'switch') {
+        const isChecked = this.getAttribute('aria-checked') === 'true';
+        this.setAttribute('aria-checked', (!isChecked).toString());
+        if (!isChecked) {
+          this.classList.remove('bg-surface-container-highest', 'justify-start');
+          this.classList.add('bg-secondary', 'justify-end');
+          this.querySelector('span span').classList.remove('hidden');
+        } else {
+          this.classList.remove('bg-secondary', 'justify-end');
+          this.classList.add('bg-surface-container-highest', 'justify-start');
+          this.querySelector('span span').classList.add('hidden');
+        }
+      }
+    });
+  });
+</script></main><footer class="fixed bottom-0 w-full z-50 pb-safe pointer-events-none flex items-center justify-center"><div class="h-6 flex items-center justify-center"><div class="w-32 h-1 rounded-full bg-on-surface/30"></div></div></footer></body></html>

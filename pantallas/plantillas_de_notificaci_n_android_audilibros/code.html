@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plantillas de Notificaciones Android - Audilibros</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#151310',
+            'surface-dim': '#151310',
+            'surface-bright': '#3c3935',
+            'surface-container-lowest': '#100e0b',
+            'surface-container-low': '#1d1b18',
+            'surface-container': '#221f1c',
+            'surface-container-high': '#2c2926',
+            'surface-container-highest': '#373430',
+            'primary-gold': '#f5be58',
+            'primary-container': '#5e4300',
+            'on-primary': '#412d00',
+            'on-surface': '#e7e1da',
+            'on-surface-variant': '#cac5be',
+            outline: '#949088',
+            'outline-variant': '#494640'
+          },
+          fontFamily: {
+            sans: ['Roboto Flex', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-outlined.fill-1 {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-[#0b0a09] text-on-surface font-sans antialiased h-full flex flex-col justify-between overflow-x-hidden selection:bg-primary-gold selection:text-on-primary">
+
+  <!-- Status Bar Android 14 Preview -->
+  <header class="w-full max-w-md mx-auto px-6 pt-3 pb-2 flex justify-between items-center text-xs text-neutral-400 select-none z-10">
+    <div class="flex items-center gap-2">
+      <span class="font-semibold text-white tracking-wide text-[13px]">09:41</span>
+      <div class="flex items-center gap-1.5 ml-2">
+        <span class="material-symbols-outlined text-[15px] text-primary-gold fill-1">audio_file</span>
+        <span class="material-symbols-outlined text-[15px] text-neutral-300">sync</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-[15px]">wifi</span>
+      <span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span>
+      <span class="material-symbols-outlined text-[15px] fill-1 text-white">battery_full</span>
+    </div>
+  </header>
+
+  <!-- Sheet Main Canvas Container -->
+  <main class="w-full max-w-md mx-auto flex-1 px-4 py-2 flex flex-col gap-4 overflow-y-auto">
+    
+    <!-- Top System Drawer Handle / Title info -->
+    <div class="flex items-center justify-between px-2 pt-1 pb-1">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary-gold text-lg">notifications_active</span>
+        <h1 class="text-sm font-semibold tracking-wide uppercase text-neutral-300">Sombra de Notificaciones • Android 14</h1>
+      </div>
+      <button class="text-xs text-primary-gold hover:underline font-medium">Borrar todo</button>
+    </div>
+
+    <!-- Quick Settings Tiles Preview (Material You Tinted) -->
+    <div class="grid grid-cols-4 gap-2 px-1">
+      <div class="bg-surface-container-high rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 border border-outline-variant/30">
+        <span class="material-symbols-outlined text-primary-gold fill-1 text-xl">wifi</span>
+        <span class="text-[11px] text-neutral-200 font-medium">Wi-Fi</span>
+      </div>
+      <div class="bg-primary-gold text-on-primary rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 font-semibold shadow-sm">
+        <span class="material-symbols-outlined fill-1 text-xl">bluetooth</span>
+        <span class="text-[11px]">WH-1000XM5</span>
+      </div>
+      <div class="bg-surface-container-high rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 border border-outline-variant/30">
+        <span class="material-symbols-outlined text-neutral-300 text-xl">do_not_disturb_on</span>
+        <span class="text-[11px] text-neutral-300 font-medium">Silencio</span>
+      </div>
+      <div class="bg-surface-container-high rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1 border border-outline-variant/30">
+        <span class="material-symbols-outlined text-neutral-300 text-xl">dark_mode</span>
+        <span class="text-[11px] text-neutral-300 font-medium">Oscuro</span>
+      </div>
+    </div>
+
+    <!-- NOTIFICATION 1: Android Media Notification (System Media Player M3) -->
+    <section class="mt-2 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between px-2 text-[11px] text-neutral-400 font-medium uppercase tracking-wider">
+        <span>Plantilla 1 • Reproductor Multimedia Activo</span>
+        <span class="text-primary-gold font-semibold">En Reproducción</span>
+      </div>
+
+      <!-- Android 13/14 Media Style Card with Cover Art as Dynamic Background -->
+      <article class="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#262118] to-[#171512] border border-outline-variant/50 p-4 shadow-xl">
+        <!-- Subtle glow backdrop from book palette -->
+        <div class="absolute -right-12 -top-12 w-48 h-48 bg-primary-gold/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- Top Row: App identity & Device target -->
+        <div class="flex items-center justify-between mb-3 relative z-10">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 rounded-full bg-primary-gold flex items-center justify-center text-on-primary shadow-sm">
+              <span class="material-symbols-outlined text-[15px] fill-1">menu_book</span>
+            </div>
+            <span class="text-xs font-semibold text-neutral-200 tracking-tight">Audilibros</span>
+            <span class="text-neutral-500">•</span>
+            <span class="text-[11px] text-primary-gold bg-primary-gold/15 px-2 py-0.5 rounded-full font-medium">Motor ONNX Local</span>
+          </div>
+
+          <!-- Output Switcher Pill (Android System Media Output) -->
+          <button class="flex items-center gap-1.5 bg-surface-container-highest/90 hover:bg-surface-container-highest px-3 py-1 rounded-full text-neutral-200 border border-outline-variant/40 transition">
+            <span class="material-symbols-outlined text-[14px] text-primary-gold fill-1">headphones</span>
+            <span class="text-[11px] font-medium tracking-tight">Sony XM5</span>
+          </button>
+        </div>
+
+        <!-- Mid Row: Cover Art + Metadata -->
+        <div class="flex gap-3.5 items-center relative z-10">
+          <!-- Album/Book Cover Art Thumbnail -->
+          <div class="relative w-18 h-24 w-[74px] h-[100px] flex-shrink-0 rounded-xl overflow-hidden shadow-md border border-neutral-700/60 bg-[#1c1916]">
+            <!-- Stylized book cover representation -->
+            <div class="w-full h-full bg-gradient-to-b from-[#3a2d1d] to-[#1a140d] flex flex-col justify-between p-1.5 text-center">
+              <span class="text-[8px] tracking-widest uppercase text-amber-300/80 font-serif">Biblioteca</span>
+              <div class="my-auto">
+                <p class="text-[10px] font-bold text-amber-100 leading-tight font-serif">FICCIONES</p>
+                <div class="w-6 h-0.5 bg-primary-gold mx-auto my-1"></div>
+                <p class="text-[7.5px] text-neutral-400 font-sans">J. L. Borges</p>
+              </div>
+              <span class="text-[7px] text-neutral-500">Ed. Sur</span>
+            </div>
+            <!-- Small Read-Along Badge on cover -->
+            <div class="absolute bottom-1 right-1 bg-black/70 backdrop-blur-sm px-1 py-0.5 rounded text-[8px] text-primary-gold font-bold flex items-center">
+              1.25x
+            </div>
+          </div>
+
+          <!-- Metadata info -->
+          <div class="flex-1 min-w-0 flex flex-col justify-center">
+            <span class="text-[11px] text-amber-400 font-medium tracking-wide">Capítulo 12 de 34</span>
+            <h2 class="text-base font-bold text-white truncate leading-snug">La biblioteca de Babel</h2>
+            <p class="text-xs text-neutral-300 truncate mt-0.5">Ficciones — Jorge Luis Borges</p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="inline-flex items-center gap-1 text-[10px] bg-surface-container-high/80 text-neutral-300 px-2 py-0.5 rounded-md border border-neutral-700/40">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Voz: Helena Neural
+              </span>
+              <span class="text-[10px] text-neutral-400 font-mono">Sin conexión</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Scrubber (Squiggle/Dynamic Android Seekbar) -->
+        <div class="mt-3 relative z-10">
+          <div class="flex justify-between items-center text-[11px] text-neutral-400 font-mono mb-1">
+            <span class="text-neutral-200 font-semibold">18:42</span>
+            <span class="text-neutral-400">-26:28</span>
+          </div>
+
+          <!-- Custom M3 Seek Track -->
+          <div class="relative w-full h-3 flex items-center group cursor-pointer">
+            <div class="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden">
+              <div class="h-full bg-primary-gold rounded-full" style="width: 42%;"></div>
+            </div>
+            <!-- Interactive Scrubber Thumb -->
+            <div class="absolute w-3.5 h-3.5 bg-primary-gold rounded-full shadow-md border-2 border-[#171512] left-[42%] -translate-x-1/2 flex items-center justify-center">
+            </div>
+            <!-- Bookmark markers along the track -->
+            <div class="absolute left-[15%] w-1 h-2 bg-amber-200/90 rounded-sm -translate-x-1/2"></div>
+            <div class="absolute left-[65%] w-1 h-2 bg-amber-200/90 rounded-sm -translate-x-1/2"></div>
+          </div>
+        </div>
+
+        <!-- Transport Controls (Android M3 Layout) -->
+        <div class="flex items-center justify-between mt-2 px-1 relative z-10">
+          <!-- Favorite / Bookmark Button -->
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 transition" title="Añadir marcador rápido">
+            <span class="material-symbols-outlined text-xl">bookmark_add</span>
+          </button>
+
+          <!-- Jump Back 10s -->
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-neutral-200 hover:text-white hover:bg-white/10 transition relative" title="Retroceder 10s">
+            <span class="material-symbols-outlined text-2xl">replay_10</span>
+          </button>
+
+          <!-- Play / Pause Center Main Button -->
+          <button class="w-13 h-13 w-12 h-12 rounded-2xl bg-primary-gold text-on-primary flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform" title="Pausar">
+            <span class="material-symbols-outlined fill-1 text-2xl">pause</span>
+          </button>
+
+          <!-- Jump Forward 30s -->
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-neutral-200 hover:text-white hover:bg-white/10 transition" title="Adelantar 30s">
+            <span class="material-symbols-outlined text-2xl">forward_30</span>
+          </button>
+
+          <!-- Next Chapter -->
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 transition" title="Siguiente capítulo">
+            <span class="material-symbols-outlined text-xl">skip_next</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- NOTIFICATION 2: Foreground Service Synthesis Notification (ONNX Batch Processing) -->
+    <section class="mt-3 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between px-2 text-[11px] text-neutral-400 font-medium uppercase tracking-wider">
+        <span>Plantilla 2 • Notificación de Síntesis en Segundo Plano</span>
+        <span class="text-amber-300 font-semibold font-mono">Job #04 • 85%</span>
+      </div>
+
+      <!-- Android Service / Worker Notification Card -->
+      <article class="rounded-[24px] bg-surface-container border border-outline-variant/40 p-4 shadow-lg flex flex-col gap-3">
+        <!-- Header: App Name, Status icon and Timestamp -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center text-primary-gold">
+              <span class="material-symbols-outlined text-[13px] fill-1">neurology</span>
+            </div>
+            <span class="text-xs font-semibold text-neutral-300">Audilibros • Motor Neuronal</span>
+            <span class="text-neutral-600">•</span>
+            <span class="text-[11px] text-neutral-400">Ahora</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-neutral-400">
+            <span class="text-[11px] font-mono text-primary-gold font-medium">85%</span>
+            <span class="material-symbols-outlined text-sm">expand_more</span>
+          </div>
+        </div>
+
+        <!-- Notification Body -->
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant/40 flex items-center justify-center flex-shrink-0 text-primary-gold">
+            <span class="material-symbols-outlined text-xl animate-spin">progress_activity</span>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between items-baseline">
+              <h3 class="text-sm font-semibold text-white truncate">Sintetizando: Ficciones</h3>
+            </div>
+            <p class="text-xs text-neutral-300 mt-0.5">
+              Capítulo 12: <span class="text-neutral-100">La biblioteca de Babel</span>
+            </p>
+            <p class="text-[11px] text-neutral-400 mt-0.5 flex items-center gap-1">
+              <span class="material-symbols-outlined text-[13px] text-emerald-400">memory</span>
+              NPU Local: 142 tokens/seg • Restan ~45s
+            </p>
+          </div>
+        </div>
+
+        <!-- Linear Progress Indicator M3 -->
+        <div class="w-full">
+          <div class="flex justify-between text-[10px] text-neutral-400 mb-1 font-mono">
+            <span>Bloque 42 / 48 párrafos procesados</span>
+            <span class="text-primary-gold font-bold">85%</span>
+          </div>
+          <div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden p-0.5">
+            <div class="h-full bg-gradient-to-r from-amber-500 to-primary-gold rounded-full transition-all duration-300" style="width: 85%;"></div>
+          </div>
+        </div>
+
+        <!-- Notification Inline Quick Actions -->
+        <div class="flex items-center gap-2 pt-1 border-t border-outline-variant/30 text-xs">
+          <button class="flex-1 py-1.5 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-neutral-200 font-medium flex items-center justify-center gap-1.5 border border-outline-variant/30 transition">
+            <span class="material-symbols-outlined text-base text-amber-400">pause_circle</span>
+            Pausar síntesis
+          </button>
+          <button class="flex-1 py-1.5 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-neutral-200 font-medium flex items-center justify-center gap-1.5 border border-outline-variant/30 transition">
+            <span class="material-symbols-outlined text-base text-primary-gold">queue_music</span>
+            Ver cola (3)
+          </button>
+          <button class="py-1.5 px-2.5 rounded-xl text-neutral-400 hover:text-red-400 hover:bg-red-500/10 transition" title="Cancelar trabajo">
+            <span class="material-symbols-outlined text-base">close</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Design System Specs & Technical Notes Pill -->
+    <div class="mt-2 mb-4 p-3 bg-surface-container-low rounded-2xl border border-outline-variant/30 text-[11px] text-neutral-400 flex flex-col gap-1.5">
+      <div class="flex items-center gap-1.5 text-primary-gold font-medium">
+        <span class="material-symbols-outlined text-sm">info</span>
+        <span>Cumplimiento Android MediaStyle & Foreground Service</span>
+      </div>
+      <p class="text-neutral-300 leading-relaxed">
+        El reproductor implementa <code class="text-amber-300 bg-surface-container-highest px-1 rounded">MediaStyle</code> con 5 acciones compactas, selector de salida de audio del sistema (<code class="text-amber-300">MediaRouter</code>) y scrubber táctil de precisión con marcas de bookmark.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Android System Gesture Navigation Bar -->
+  <footer class="w-full max-w-md mx-auto py-2 flex justify-center items-center select-none">
+    <div class="w-32 h-1 bg-neutral-600 rounded-full"></div>
+  </footer>
+
+</body>
+</html>

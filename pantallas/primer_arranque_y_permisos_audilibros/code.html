@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#4f4536", "tertiary": "#a2f6a8", "on-surface-variant": "#d3c4b1", "surface-container-lowest": "#100e0b", "secondary-fixed-dim": "#f5bd58", "secondary-container": "#976a00", "inverse-on-surface": "#33302c", "on-primary-fixed": "#271900", "surface-container-highest": "#373431", "on-tertiary-container": "#026024", "tertiary-container": "#87d98e", "on-primary-container": "#6e4d00", "on-primary-fixed-variant": "#5e4100", "inverse-surface": "#e8e1dc", "surface-tint": "#f5be58", "on-secondary-container": "#fff7f0", "tertiary-fixed-dim": "#87d98e", "on-secondary-fixed": "#271900", "primary-fixed-dim": "#f5be58", "on-tertiary-fixed-variant": "#00531d", "secondary": "#f5bd58", "background": "#151310", "error": "#ffb4ab", "surface-container-low": "#1d1b18", "error-container": "#93000a", "on-secondary-fixed-variant": "#5f4100", "on-secondary": "#422c00", "surface-container-high": "#2c2a26", "primary-container": "#f5be58", "outline": "#9c8f7d", "on-error": "#690005", "tertiary-fixed": "#a2f6a8", "surface": "#151310", "on-tertiary": "#003912", "on-error-container": "#ffdad6", "on-primary": "#422c00", "surface-variant": "#373431", "surface-bright": "#3c3935", "inverse-primary": "#7d5800", "on-surface": "#e8e1dc", "primary-fixed": "#ffdea9", "on-tertiary-fixed": "#002107", "on-background": "#e8e1dc", "surface-dim": "#151310", "primary": "#ffdeaa", "secondary-fixed": "#ffdeaa", "surface-container": "#221f1c" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "margin": "1rem", "space-sm": "0.5rem", "space-md": "1rem", "space-xl": "2rem", "space-xs": "0.25rem", "space-lg": "1.5rem" }, "fontFamily": { "body-lg": ["Roboto Flex"], "label-sm": ["Roboto Flex"], "title-md": ["Roboto Flex"], "label-md": ["Roboto Flex"], "title-sm": ["Roboto Flex"], "label-lg": ["Roboto Flex"], "headline-sm": ["Roboto Flex"], "headline-md": ["Roboto Flex"], "display-lg": ["Roboto Flex"], "headline-lg-mobile": ["Roboto Flex"], "body-md": ["Roboto Flex"], "body-sm": ["Roboto Flex"], "headline-lg": ["Roboto Flex"], "title-lg": ["Roboto Flex"] }, "fontSize": { "body-lg": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.02em", "fontWeight": "400" }], "label-sm": ["0.6875rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-md": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.03em", "fontWeight": "500" }], "title-sm": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "label-lg": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.01em", "fontWeight": "500" }], "headline-sm": ["1.25rem", { "lineHeight": "1.75rem", "fontWeight": "500" }], "headline-md": ["1.5rem", { "lineHeight": "2rem", "fontWeight": "500" }], "display-lg": ["3.5rem", { "lineHeight": "4rem", "letterSpacing": "-0.015em", "fontWeight": "400" }], "headline-lg-mobile": ["1.75rem", { "lineHeight": "2.25rem", "fontWeight": "500" }], "body-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0.015em", "fontWeight": "400" }], "body-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.025em", "fontWeight": "400" }], "headline-lg": ["2rem", { "lineHeight": "2.5rem", "fontWeight": "400" }], "title-lg": ["1.375rem", { "lineHeight": "1.75rem", "fontWeight": "400" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; } body { overscroll-behavior: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-secondary/30 selection:text-secondary"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_12px_rgba(0,0,0,0.45)]"><div class="h-6 px-margin flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm"><span class="font-medium tracking-tight text-on-surface">09:41</span><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px]">network_wifi</span><span class="material-symbols-outlined text-[15px]">signal_cellular_4_bar</span><span class="material-symbols-outlined text-[15px]">battery_full</span></div></div><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-xs"><button aria-label="Volver" class="w-12 h-12 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:text-secondary transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Audilibros Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XbeFO6crrjt2Q_AIPyhF742NzLUss0kHPUJ5lVMX3JdYJbVlI5cfalBlH8POsX0MYLykP_xyhsEEif8Ubu0_3BEwhXiswNrB_eonUqviTwLb_T5wcNTlVrpDbTSow9wlqIQ5SB6BG4SzGTVAxM_EEJCemJvCH4egbMGdvksX8qNZPh2iNer4Ad90gNjVR98tbZQULZEI2Wo2BJdXCmQdcmX_yez91g9Ko-tE2deADlaftseOFI_vV-wrc"/><h1 class="font-title-md text-title-md text-on-surface font-semibold truncate">Reproductor Read Along</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Compartir o Marcar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[22px]">bookmark</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-8 bg-surface"><div class="flex flex-col w-full relative overflow-hidden">
+<!-- Onboarding Content Layer (Backdrop Scene) -->
+<div class="flex flex-col w-full px-margin pb-24 transition-all duration-300 filter blur-[2px] opacity-40 select-none pointer-events-none" id="onboarding-canvas">
+<!-- Hero Art: Luminous Audio Waves x Open Book Pages -->
+<div class="relative w-full flex items-center justify-center pt-space-md pb-space-lg">
+<div class="relative w-40 h-40 flex items-center justify-center">
+<!-- Warm Amber Ambient Glow -->
+<div class="absolute inset-0 rounded-full bg-secondary/15 blur-2xl scale-110"></div>
+<div class="absolute inset-2 rounded-full bg-surface-container-high/70 backdrop-blur-md shadow-xl"></div>
+<!-- Vectorial Emblem: Sound Waves & Book Metaphor -->
+<svg class="relative z-10 w-24 h-24 text-secondary" fill="none" viewbox="0 0 96 96" xmlns="http://www.w3.org/2000/svg">
+<!-- Spine / Central Axis -->
+<line stroke="currentColor" stroke-linecap="round" stroke-opacity="0.3" stroke-width="2.5" x1="48" x2="48" y1="18" y2="78"></line>
+<!-- Left Book Page Arcs (Soundwave modulation) -->
+<path d="M48 68C38 65 24 67 16 71V26C24 22 38 21 48 25" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"></path>
+<path d="M48 54C39 52 28 54 22 57" stroke="currentColor" stroke-linecap="round" stroke-opacity="0.6" stroke-width="2"></path>
+<path d="M48 40C40 38 30 40 26 42" stroke="currentColor" stroke-linecap="round" stroke-opacity="0.4" stroke-width="1.8"></path>
+<!-- Right Book Page Arcs -->
+<path d="M48 68C58 65 72 67 80 71V26C72 22 58 21 48 25" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"></path>
+<path d="M48 54C57 52 68 54 74 57" stroke="currentColor" stroke-linecap="round" stroke-opacity="0.6" stroke-width="2"></path>
+<path d="M48 40C56 38 66 40 70 42" stroke="currentColor" stroke-linecap="round" stroke-opacity="0.4" stroke-width="1.8"></path>
+<!-- Audio Equalizer Bars floating from the center -->
+<line stroke="currentColor" stroke-linecap="round" stroke-width="3" x1="36" x2="36" y1="36" y2="48"></line>
+<line stroke="currentColor" stroke-linecap="round" stroke-width="3" x1="42" x2="42" y1="30" y2="54"></line>
+<line stroke="currentColor" stroke-linecap="round" stroke-width="3.5" x1="48" x2="48" y1="24" y2="60"></line>
+<line stroke="currentColor" stroke-linecap="round" stroke-width="3" x1="54" x2="54" y1="30" y2="54"></line>
+<line stroke="currentColor" stroke-linecap="round" stroke-width="3" x1="60" x2="60" y1="36" y2="48"></line>
+</svg>
+<div class="absolute bottom-1 right-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm shadow-sm">
+          ONNX v1.0
+        </div>
+</div>
+</div>
+<!-- Header Copy -->
+<div class="text-center space-y-space-xs mb-space-lg">
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-secondary font-label-md text-label-md tracking-wider uppercase mb-1">
+<span class="material-symbols-outlined text-[14px]">auto_read_pause</span>
+<span>Motor Neuronal Autónomo</span>
+</div>
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface font-semibold tracking-tight">
+        Tus libros, ahora con voz propia
+      </h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-sm mx-auto leading-relaxed">
+        Convierte tus archivos EPUB y PDF en audiolibros fluidos utilizando síntesis neuronal 100% en tu dispositivo, sin servidores ni suscripciones.
+      </p>
+</div>
+<!-- 3 Value Proposition Cards (Subtle M3 Surfacing) -->
+<div class="flex flex-col gap-space-sm w-full">
+<!-- Feature 1 -->
+<div class="flex items-start gap-space-md p-space-md rounded-xl bg-surface-container-low shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[22px]">bolt</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-title-sm text-title-sm text-on-surface font-semibold">Síntesis Local ONNX</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Tu privacidad intacta: el texto nunca sale de tu móvil ni gasta tu plan de datos móviles.</p>
+</div>
+</div>
+<!-- Feature 2 -->
+<div class="flex items-start gap-space-md p-space-md rounded-xl bg-surface-container-low shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[22px]">headphones</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-title-sm text-title-sm text-on-surface font-semibold">Lectura Sincronizada</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Sigue la narración frase por frase con resaltado armónico tipo karaoke literario.</p>
+</div>
+</div>
+<!-- Feature 3 -->
+<div class="flex items-start gap-space-md p-space-md rounded-xl bg-surface-container-low shadow-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[22px]">battery_charging_full</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-title-sm text-title-sm text-on-surface font-semibold">Procesamiento en Segundo Plano</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Continúa escuchando o sintetizando capítulos enteros aun con la pantalla apagada.</p>
+</div>
+</div>
+</div>
+<!-- Onboarding Step Indicator (Paso 1 de 2) -->
+<div class="flex items-center justify-center gap-2 mt-space-lg mb-space-md">
+<div class="w-7 h-2 rounded-full bg-secondary transition-all duration-300"></div>
+<div class="w-2 h-2 rounded-full bg-surface-container-highest"></div>
+</div>
+<!-- Main CTA Screen Behind Modal -->
+<div class="w-full mt-space-xs">
+<button class="w-full h-12 rounded-full bg-surface-container-highest text-outline font-title-sm text-title-sm flex items-center justify-center gap-2 cursor-not-allowed" disabled="">
+<span>Comenzar experiencia</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Android 13+ / Material Design 3 Runtime Notification Permission Scrim & Dialog -->
+<div class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/65 backdrop-blur-[6px] animate-fadeIn transition-opacity" id="permission-dialog-layer">
+<div class="w-full max-w-[340px] bg-surface-container-high rounded-[28px] p-6 shadow-2xl flex flex-col items-center text-center relative overflow-hidden transform transition-transform">
+<!-- Subtle Ambient Glow inside dialog -->
+<div class="absolute -top-12 -left-12 w-32 h-32 rounded-full bg-secondary/10 blur-xl pointer-events-none"></div>
+<!-- Dialog Header Icon -->
+<div class="w-14 h-14 rounded-full bg-secondary/15 flex items-center justify-center mb-4 text-secondary">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
+</div>
+<!-- Dialog Title -->
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-snug">
+        ¿Permitir que Audilibros te envíe notificaciones?
+      </h3>
+<!-- Dialog Explanation -->
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2.5 text-left leading-relaxed">
+        Audilibros necesita este permiso para mostrarte los <strong class="text-on-surface font-medium">controles multimedia</strong> en la pantalla de bloqueo y barra de estado, además de avisarte cuando termine la síntesis de tus capítulos en segundo plano.
+      </p>
+<!-- Compact Native Notification Preview Card -->
+<div class="w-full mt-4 p-3 rounded-2xl bg-surface-container-lowest text-left shadow-md flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 min-w-0">
+<span class="material-symbols-outlined text-secondary text-[16px]">graphic_eq</span>
+<span class="font-label-sm text-label-sm text-on-surface font-medium truncate">Audilibros • Segundo plano</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">ahora</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<div class="min-w-0">
+<p class="font-title-sm text-title-sm text-on-surface font-medium truncate">Ficciones — Cap. 12</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">Sintetizando voz neuronal (85%)</p>
+</div>
+<div class="flex items-center gap-1 shrink-0 text-on-surface">
+<div class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">replay_10</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-secondary text-on-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+</div>
+</div>
+<!-- Micro Progress Bar -->
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden mt-0.5">
+<div class="h-full bg-secondary rounded-full w-[85%]"></div>
+</div>
+</div>
+<!-- Action Buttons (Standard M3 layout: Dismiss left/secondary, Confirm right/primary) -->
+<div class="flex items-center justify-end gap-2 w-full mt-6 pt-1">
+<button class="h-11 px-4 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest/50 font-label-lg text-label-lg transition-colors" id="btn-deny" onclick="handlePermission(false)">
+          Ahora no
+        </button>
+<button class="h-11 px-6 rounded-full bg-secondary text-on-secondary hover:bg-secondary-fixed-dim font-label-lg text-label-lg font-semibold shadow-sm transition-transform active:scale-95 flex items-center gap-1.5" id="btn-allow" onclick="handlePermission(true)">
+<span class="material-symbols-outlined text-[18px]">check</span>
+<span>Permitir</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Micro Toast Confirmation (Initially hidden) -->
+<div class="fixed bottom-10 inset-x-4 max-w-sm mx-auto z-40 translate-y-16 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 p-3.5 rounded-xl bg-surface-container-highest text-on-surface shadow-lg" id="status-toast">
+<div class="w-8 h-8 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<div class="flex flex-col min-w-0">
+<p class="font-title-sm text-title-sm font-semibold" id="toast-title">Permiso concedido</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="toast-desc">La reproducción en segundo plano está lista.</p>
+</div>
+</div>
+</div>
+<script>
+  function handlePermission(granted) {
+    const modal = document.getElementById('permission-dialog-layer');
+    const canvas = document.getElementById('onboarding-canvas');
+    const toast = document.getElementById('status-toast');
+    const toastTitle = document.getElementById('toast-title');
+    const toastDesc = document.getElementById('toast-desc');
+
+    // Fade out modal smoothly
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    
+    setTimeout(() => {
+      modal.style.display = 'none';
+      
+      // Unblur onboarding canvas and enable main cta
+      canvas.classList.remove('filter', 'blur-[2px]', 'opacity-40', 'pointer-events-none');
+      
+      const ctaBtn = canvas.querySelector('button');
+      ctaBtn.removeAttribute('disabled');
+      ctaBtn.className = "w-full h-12 rounded-full bg-secondary text-on-secondary font-title-sm text-title-sm font-semibold flex items-center justify-center gap-2 shadow-md hover:bg-secondary-fixed-dim active:scale-[0.98] transition-all cursor-pointer";
+
+      // Configure toast response
+      if (granted) {
+        toastTitle.textContent = "Notificaciones activadas";
+        toastDesc.textContent = "Podrás controlar tus audiolibros desde la pantalla de bloqueo.";
+      } else {
+        toastTitle.textContent = "Permiso pospuesto";
+        toastDesc.textContent = "Puedes activarlo cuando quieras desde Ajustes.";
+      }
+
+      // Show toast
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      // Hide toast after 3.5s
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 3500);
+
+    }, 200);
+  }
+</script></main><footer class="fixed bottom-0 w-full z-50 pb-safe pointer-events-none flex items-center justify-center"><div class="h-6 flex items-center justify-center"><div class="w-32 h-1 rounded-full bg-on-surface/30"></div></div></footer></body></html>

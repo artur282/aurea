@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Audilibros</string>
+
+    <!-- Notificación del servicio de conversión (mediaProcessing). -->
+    <string name="conversion_channel">Conversión de audio</string>
+    <string name="reproduccion_channel">Reproducción</string>
+    <string name="conversion_title">Convirtiendo el capítulo</string>
+    <string name="conversion_progress">%1$d de %2$d frases</string>
+    <string name="conversion_preparing">Preparando la conversión…</string>
+    <string name="conversion_cancel">Cancelar</string>
 </resources>

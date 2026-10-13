@@ -1,85 +1,94 @@
 package com.artur282.audilibros
 
-import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.artur282.audilibros.core.text.SentenceSegmenter
+import androidx.lifecycle.lifecycleScope
+import com.artur282.audilibros.data.settings.ThemeMode
+import com.artur282.audilibros.ui.AudilibrosAppShell
+import com.artur282.audilibros.ui.onboarding.PantallaPrimerArranque
+import com.artur282.audilibros.ui.theme.AudilibrosTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Pantalla de la fase 0.
+ * Punto de entrada. El primer arranque pasa por [PantallaPrimerArranque]
+ * (bienvenida y permiso de notificaciones); después, la biblioteca es la
+ * pantalla de inicio del [AudilibrosAppShell]. El tema se lee de
+ * [AudilibrosApp.settings] (DataStore) y se aplica a toda la composición.
  *
- * No es una app: es una prueba de continuidad. Demuestra tres cosas de un
- * vistazo en el teléfono: que el esqueleto de 4 módulos compila, que `:app` ve
- * el código de `:core` (Kotlin/JVM puro, sin Android) y que el teléfono es el
- * que esperábamos.
+ * En [onCreate] arranca la cola de conversión: recupera los capítulos que
+ * quedaron `RUNNING` al morir el proceso y reanuda la cola pendiente. Se hace
+ * aquí (y no en el proceso en segundo plano) para que abrir la app sea la señal
+ * de reanudación.
  */
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val app = application as AudilibrosApp
+        app.conversionQueue.start()
+        reconciliarLibrosLegacy(app)
         setContent {
-            MaterialTheme {
+            val themeMode by app.settings.themeMode.collectAsState(initial = ThemeMode.OSCURO)
+            val primerArranque by app.settings.primerArranqueCompletado
+                .collectAsState(initial = null)
+            AudilibrosTheme(themeMode = themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    PantallaFase0(appId = packageName)
+                    when (primerArranque) {
+                        null -> Unit
+                        false -> PantallaPrimerArranque(
+                            onCompletar = {
+                                lifecycleScope.launch {
+                                    app.settings.setPrimerArranqueCompletado(true)
+                                }
+                            },
+                        )
+                        true -> AudilibrosAppShell(
+                            themeMode = themeMode,
+                            onThemeModeChange = { modo ->
+                                lifecycleScope.launch { app.settings.setThemeMode(modo) }
+                            },
+                        )
+                    }
                 }
             }
         }
     }
-}
 
-private const val TEXTO_DE_PRUEBA =
-    "El Sr. García salió a las 3.5 de la tarde, p. ej. así. ¿Volverá? ¡Quién sabe!"
+    /**
+     * La cola no encola capítulos con la app en segundo plano (Android 12+ no
+     * deja arrancar ahí el FGS); al volver a primer plano este callback la
+     * reanuda. `super.onStart()` primero para que el contador de actividades
+     * del contenedor ya cuente esta actividad.
+     */
+    override fun onStart() {
+        super.onStart()
+        (application as AudilibrosApp).conversionQueue.onAppForegrounded()
+    }
 
-@Composable
-private fun PantallaFase0(appId: String) {
-    val frases = SentenceSegmenter.split(TEXTO_DE_PRUEBA)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-    ) {
-        Text(text = "Audilibros", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            text = "Fase 0 — el esqueleto compila y corre en el teléfono.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        Text(text = "Dispositivo", style = MaterialTheme.typography.titleMedium)
-        Text(text = "${Build.MANUFACTURER} ${Build.MODEL}")
-        Text(text = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-
-        Spacer(Modifier.height(20.dp))
-
-        Text(
-            text = ":core responde — ${frases.size} frases del texto de prueba",
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Spacer(Modifier.height(8.dp))
-        frases.forEachIndexed { i, frase ->
-            Text(text = "${i + 1}. $frase")
+    /**
+     * Un solo pase de reconciliación al arrancar: las filas con id legacy (fase
+     * 3, ids por nombre) se reescriben con el SHA-256 de su origen y, si ya
+     * existía la canónica, se fusionan. Idempotente y en segundo plano.
+     */
+    private fun reconciliarLibrosLegacy(app: AudilibrosApp) {
+        lifecycleScope.launch {
+            val absorbed = withContext(Dispatchers.IO) { app.books.reconcileLegacyBooks() }
+            if (absorbed > 0) {
+                Log.i(TAG, "Reconciliados $absorbed libros con id legacy contra su SHA-256")
+            }
         }
+    }
 
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = "app id: $appId",
-            style = MaterialTheme.typography.bodySmall,
-        )
+    private companion object {
+        const val TAG = "MainActivity"
     }
 }

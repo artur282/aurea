@@ -19,12 +19,14 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.jsoup)
     testImplementation(kotlin("test"))
     testImplementation(libs.junit)
 }
 
 tasks.withType<Test>().configureEach {
     useJUnit()
+    inputs.property("epubCorpus", System.getenv("AUDILIBROS_EPUB_CORPUS").orEmpty())
     testLogging {
         events("passed", "failed", "skipped")
     }

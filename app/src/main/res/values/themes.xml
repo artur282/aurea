@@ -2,9 +2,12 @@
 <resources>
     <!--
       Tema XML mínimo: sólo se usa para el arranque de la ventana.
-      Todo el aspecto real lo pone Compose (MaterialTheme) en MainActivity.
-      Se apoya en un tema del sistema para no arrastrar la librería de Material
-      XML sólo por una línea.
+      Todo el aspecto real lo pone Compose (AudilibrosTheme) en MainActivity.
+      Se apoya en un tema oscuro del sistema para no arrastrar la librería de
+      Material XML sólo por una línea, y para que el fondo de ventana (tema
+      oscuro por defecto) no destelle en claro.
     -->
-    <style name="Theme.Audilibros" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Audilibros" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo_audilibros</item>
+    </style>
 </resources>

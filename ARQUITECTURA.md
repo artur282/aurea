@@ -27,15 +27,21 @@
 | Kotlin: cómo se declara su versión | **en el `buildscript` de la raíz** | ⚠️ **AGP 9 trae Kotlin incorporado** (`android.builtInKotlin=true` por defecto): aplicar `org.jetbrains.kotlin.android` es ahora un **error de build**, no un requisito, y su KGP embebido es 2.2.10. Para el **2.4.20** verificado hay que añadir `classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20")` en el `build.gradle.kts` raíz. Comprobado compilando (2026-09-10) |
 | `jvmTarget` en módulos Android | **17, sin declararlo** | Kotlin incorporado lo alinea con `compileOptions`; verificado en el bytecode (`major 61` = Java 17) |
 | minSdk / targetSdk / compileSdk | **26 / 36 / 37** | ✅ candela usa `minSdk = 26` y `targetSdk = 36`; `compileSdk = 37` porque es la plataforma que quedó instalada (tabla de estado del `PLAN.md`) |
-| Media3 (ExoPlayer + Session) | **1.11.0** | ✅ **Google Maven** (⚠️ androidx **no está en Maven Central**: verificado que el directorio `androidx/media3/` no existe en Central). minSdk 23. **Es la versión mínima útil**: la primera que navega capítulos de MP4/M4A/M4B nativamente |
-| Room | **2.8.5** | ✅ **Google Maven** (no Central) |
-| DataStore | 1.2.1 | ✅ Google Maven (1.3.x es alpha; no la queremos) |
-| Paging · Navigation · Hilt | 3.5.1 · 2.10.1 · 2.60.1 (o Koin 4.2.2) | ✅ verificado |
-| mp4parser (capítulos del M4B) | **org.mp4parser:muxer:1.9.56** | ✅ Apache-2.0. Hace falta porque `MediaMuxer` **no tiene API de capítulos**. Alternativa verificada en la app de referencia: escribir los átomos a mano en JVM puro, sin dependencia (`docs/estudio-candela.md` §5) |
-| WorkManager | 2.11.2 | ✅ Google Maven |
-| pdfbox-android (`com.tom-roush:pdfbox-android`) | 2.0.27.0 | ✅ **Maven Central**, 29 versiones. El infierno de jcenter que mató el intento Flutter ya no existe |
-| Readium kotlin-toolkit (`readium-shared`, `readium-streamer`) | 3.3.0 | ✅ Maven Central, BSD-3 |
-| sherpa-onnx | **v1.13.8** | ✅ asset `sherpa-onnx-v1.13.8-android.tar.bz2` (y `-android-static-link-onnxruntime.tar.bz2`) existe en el release |
+| Media3 (ExoPlayer + Session) | **1.11.0** | ✅ **Google Maven** (⚠️ androidx **no está en Maven Central**: verificado que el directorio `androidx/media3/` no existe en Central). minSdk 23. **Es la versión mínima útil**: la primera que navega capítulos de MP4/M4A/M4B nativamente. **En uso** (fase 5): `PlaybackService` (ExoPlayer + `MediaSessionService`) |
+| Room | **2.8.5** | ✅ **Google Maven** (no Central). **En uso** (fases 3–4): `:data` v2, migración v1→v2 y `room-testing` en los instrumentados |
+| DataStore | 1.2.1 | ✅ Google Maven (1.3.x es alpha; no la queremos). **En uso** (fases 4–6): tema, reproducción, diccionario, caché, audio y voz por defecto (claves reales en §10) |
+| Paging · Navigation · Hilt | 3.5.1 · 2.10.1 · 2.60.1 (o Koin 4.2.2) | ✅ verificado. **Navigation Compose 2.10.1 en uso** (shell de fase 4); Paging y Hilt no se usan |
+| mp4parser (capítulos del M4B) | **org.mp4parser:muxer:1.9.56** | ✅ Apache-2.0, aún **sin usar**: el M4B es v2 (§5/§12). Hace falta porque `MediaMuxer` **no tiene API de capítulos**. Alternativa verificada en la app de referencia: escribir los átomos a mano en JVM puro, sin dependencia (`docs/estudio-candela.md` §5) |
+| kotlinx-coroutines-core | **1.10.2** | ✅ Maven Central. `:tts` (`ChapterConverter` suspendible/cancelable) y `:app` (cola, repos, playback); `coroutines-test` 1.10.2 solo en tests |
+| jsoup | **1.23.2** | ✅ Maven Central, JAR puro (sin `android.*`). Es el motor real de la extracción EPUB en `:core` (spike EPUB, 2026-09-11) |
+| commons-compress | **1.28.0** | ✅ **Maven Central**, Apache-2.0. **En uso** (fase 7): `BZip2CompressorInputStream` + `TarArchiveInputStream` para extraer el `.tar.bz2` de las voces en línea; `xz` no se usa (transitiva opcional). Va en `:app` |
+| WorkManager | 2.11.2 | ✅ Google Maven. **En uso** (fase 3): `CoroutineWorker` por capítulo + FGS `mediaProcessing`, con `work-testing` en los instrumentados |
+| androidx.test:runner / androidx.test.ext:junit | **1.7.0 / 1.3.0** | ✅ Google Maven. En los `androidTest` de `:app`, `:data` y `:tts` |
+| androidx.documentfile:documentfile | **1.1.0** | ✅ Google Maven. Importación SAF de la voz en la fase 2 |
+| androidx.lifecycle:lifecycle-viewmodel-compose | **2.11.0** | ✅ Google Maven. `ViewModel` + `viewModelScope` de todas las pantallas (fases 2–6) |
+| pdfbox-android (`com.tom-roush:pdfbox-android`) | 2.0.27.0 | ✅ **Maven Central**, 29 versiones, pero publica **AAR** (solo Android) → va **solo en `:app`** tras el *seam* `PdfTextProvider` (§3). **En uso** (fases 1/4): `PdfBoxTextProvider` y `PdfBoxInspector`. El infierno de jcenter que mató el intento Flutter ya no existe |
+| Readium kotlin-toolkit (`readium-shared`, `readium-streamer`) | 3.3.0 | ✅ Maven Central, BSD-3, pero `readium-shared` publica **AAR** y depende de `kotlinx-coroutines-android`, `androidx.annotation` y `timber` (verificado en su POM) → **no puede ser dependencia de `:core`**. Se reserva para la UI de lectura (Decoration API, fase 5), no para la extracción |
+| sherpa-onnx | **v1.13.8** | ✅ **AAR oficial por JitPack** (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.8`): **50.129.134 B**, idéntico byte a byte al asset del release (sha256 `633c2432…bd96`); trae `classes.jar` (API Kotlin `com.k2fsa.sherpa.onnx.OfflineTts*`) y `jniLibs` de 4 ABIs. No se copia ningún binario al repo (§6.1) |
 | ML Kit text-recognition | 16.0.1 | ✅ existe — **v2, no v1** (Q8: sin OCR en v1) |
 
 ---
@@ -44,12 +50,28 @@
 
 ```
 :app        UI Compose, navegación, DI, wiring de todo. Delgado a propósito.
+            Incluye conversión (WorkManager+FGS), biblioteca, reproductor
+            Media3, read-along, marcadores, ajustes y estadísticas.
 :core       Kotlin/JVM puro. Extracción EPUB/PDF, segmentación en frases,
-            normalización para TTS, modelos de dominio. TESTEABLE EN PC.
-:tts        Motor sherpa-onnx (AAR nativo), caché de voces, encoder
-            Opus/AAC, pipeline de audio sin huecos.
-:data       Room + DataStore. Esquema, DAOs, migraciones, repositorios.
+            normalización para TTS, modelos de dominio, sidecar (escritura
+            y parseo) e índice de read-along. TESTEABLE EN PC.
+:tts        Motor sherpa-onnx (AAR nativo vía JitPack). API de la voz
+            (TtsConfig/TtsEngine/VoiceFiles), salida AudioTrack propio
+            (AudioPlayer), pipeline sin huecos (SpeechPipeline), encoder
+            Ogg/Opus-AAC/M4A y ChapterConverter (fase 3). Depende de :core
+            (`implementation`) por Utterance/ChapterSidecar.
+:data       Room v2 + DataStore. Esquema, DAOs, migración v1→v2 y
+            repositorios (biblioteca, progreso, marcadores, voces, sesiones).
 ```
+
+**Dependencia interna (fase 2).** `:tts` → `:core` con `implementation`: el pipeline consume `List<Utterance>` ya segmentadas y no conoce el libro.
+
+**Seam PDF (fase 1).** El contrato `PdfTextProvider` y el armado del libro
+(`PdfBookBuilder`: cabeceras y pies repetidos, guiones de línea, párrafos y
+capítulos desde el *outline*) viven en `:core` y se testean en el PC con
+*fixtures*. La implementación real, `PdfBoxTextProvider` con `pdfbox-android`
+(AAR), vive en `:app`. Mismo patrón que el `PdfTextProvider` de candela
+(`docs/estudio-candela.md` §6.2).
 
 **Por qué cuatro y no uno:** `:core` aísla lo que se testea sin Android (el 60% de la lógica y el 100% de los tests rápidos); `:tts` aísla el AAR nativo (así `abiFilters` y R8 solo se complican ahí); `:data` aísla el esquema; `:app` no sabe de JNI ni de SQL. Cuando algo se rompa, sabes en qué módulo mirar.
 
@@ -60,12 +82,14 @@
 ## 4. Flujo de datos de punta a punta
 
 ```
-[1] IMPORTAR      SAF (ACTION_OPEN_DOCUMENT) → copia a filesDir/sources/
+[1] IMPORTAR      SAF (ACTION_OPEN_DOCUMENT o OPEN_DOCUMENT_TREE recursivo
+                  .epub/.pdf) → copia a filesDir/sources/
                   Extraer metadatos + portada → fila en Room (status = IMPORTED)
 
 [2] EXTRAER       :core
                   EPUB → estructuras semánticas por capítulo
-                  PDF  → pdfbox-android, página a página, con out-line
+                  PDF  → contrato en :core + pdfbox-android (AAR) en :app,
+                         página a página, con out-line
                   ¿sin capa de texto? → status = NEEDS_OCR y se avisa. FIN (Q8)
 
 [3] SEGMENTAR     :core  → List<Utterance>  (LA unidad de trabajo)
@@ -77,16 +101,35 @@
 [5] SINTETIZAR    :tts   sherpa-onnx in-process, FRASE A FRASE
                   De cada frase sale su PCM Y su duración exacta
 
-[6] CODIFICAR     :tts   PCM → Opus/Ogg 32 kbps mono (API 29+)
-                          o AAC/M4A (API 26–28)
+[6] CODIFICAR     :tts   PCM → Opus/Ogg 24 kbps mono 48 kHz (API 29+,
+                           remuestreo 22050→48000) o AAC/M4A 40 kbps (API 26–28)
                   Un fichero por capítulo + sidecar .json de utterances
+                  `.part` → renombrado atómico; cancelar no deja residuos
 
-[7] REPRODUCIR    :app   Media3 ExoPlayer + MediaSessionService
-                  Cola de capítulos, velocidad por PlaybackParameters
+[7] REPRODUCIR    :app   Media3 ExoPlayer + MediaSessionService (FGS mediaPlayback)
+                  Cola de capítulos, velocidad por PlaybackParameters,
+                  restauración de (índice, ms) desde Room
                   Read-along: sidecar → resalta la frase activa
+
+[8] DESCARGAR     :app   SOLO manual, en primer plano y cancelable (fase 7)
+                  Gutenberg (Gutendex) → gutendex.com/books/?search=…&languages=es
+                  &topic=…&sort=popular|ascending|descending|random (`page` / `next`)
+                  → EPUB directo del resultado → alta en biblioteca + copia a
+                  Download/Audilibros/ (MediaStore.Downloads) + «Guardar en…»
+                  Voces → release tts-models (27 voces ES: 25 assets + 2 del mirror)
+                  con sha256 (alternativa HuggingFace con lfs.oid) → filesDir/voices/<id>/;
+                  muestras MP3 en streaming (20 con muestra, 7 sin)
+                  Export de audio convertido → Audiobooks/ (MediaStore.Audio + IS_PENDING)
+                  La conversión y la reproducción siguen con 0 llamadas de red (auditoría, fase 7)
+
+[9] LEER          :app   texto del origen (EpubReader / PdfBookBuilder) cacheado en
+                  filesDir/read/<bookId>/<cap>.json; tap en un párrafo → playFrom(bookId,
+                  capítulo, startMs del primer utterance de ese párrafo, leído del sidecar)
 ```
 
 El paso [5] es el que define la arquitectura entera: **como sintetizamos por frase, cada frase nace con su marca de tiempo**. El read-along no es un módulo aparte, es un subproducto gratis del motor. Por eso Q14 = "frase" es una buena decisión y no un capricho caro.
+
+Los pasos [8] y [9] son de la fase 7. La red solo existe en [8] y solo la dispara el usuario: la conversión y la reproducción (pasos [5]–[7]) funcionan en modo avión.
 
 ---
 
@@ -94,14 +137,14 @@ El paso [5] es el que define la arquitectura entera: **como sintetizamos por fra
 
 | | Decisión | Razón |
 |---|---|---|
-| Formato | **Ogg/Opus 32 kbps mono** (VBR) | ~14 MB/hora ✅. Licencia libre, sin regalías, encoder nativo |
-| Fallback | **AAC/M4A 48 kbps mono** | El **encoder Opus entra en API 29** ✅ (Android 10). En 26–28 no hay Opus: se detecta en runtime y se usa AAC |
+| Formato | **Ogg/Opus 24 kbps mono** (VBR) a **48 kHz** con remuestreo lineal 22050→48000 | **Medido (2026-09-12, 3 min de voz real): 15,97 MB/h** con ~20 % de margen. Licencia libre, sin regalías, encoder nativo. Opus no declara 22050 Hz: el remuestreo explícito evita comportamiento no documentado |
+| Fallback | **AAC-LC 40 kbps / M4A** a la frecuencia del motor (22050 Hz) | El **encoder Opus entra en API 29** ✅ (Android 10). En 26–28 no hay Opus: se detecta en runtime y se usa AAC. **Medido: 18,40 MB/h** (~8 % de margen); `MediaMuxer` no recorta el priming/padding → tolerancia de duración ±250 ms documentada |
 | Prohibido | WAV PCM | **158,8 MB/hora** ✅. Un libro de 15 h = 2,4 GB. Con 28 GB libres (Q15) te caben 11 libros y ya no es una biblioteca |
 | Capítulos | **Un fichero por capítulo** + índices en Room | Borrar lo ya oído, cambiar de voz por capítulo, reanudar sin recomprimir. M4B llega en v2 como *export* |
 | M4B con capítulos (v2, *export*) | Pista de capítulos **QuickTime** escrita con **mp4parser 1.9.56** (Apache-2.0) o **a mano** como candela (`docs/estudio-candela.md` §5) | ✅ Media3 **1.11.0** lee esos capítulos y los expone como `androidx.media3.extractor.metadata.Chapter` (`getStartTimeMs` / `getEndTimeMs` / `getTitle`, anotado `@UnstableApi`) → navegación nativa. Ojo: los tiempos vienen relativos al *Period*, hay que restar el `windowOffset` antes de `seekTo`. **No hay `seekToChapter()` de alto nivel** |
 | Detección | `Build.VERSION.SDK_INT >= 29` en runtime | Un solo APK sirve en tu S23 y en cualquier móvil viejo. No subimos `minSdk` por un encoder |
 
-⚠️ El muxer Ogg de Android (`MediaMuxer` con `MUXER_OUTPUT_OGG`) es el punto con más riesgo de la fase 3. **Plan B ya decidido:** si da problemas, AAC/M4A; y si el formato contenedor sigue estorbando, escribir las páginas Ogg a mano (Opus es un formato de páginas sencillo) o pasar a `.opus` crudo sin muxer. No se bloquea el proyecto por un contenedor.
+✅ **Riesgo nº 2 resuelto (2026-09-12).** El muxer Ogg de Android (`MediaMuxer` con `MUXER_OUTPUT_OGG`) produce un fichero **válido**: `MediaExtractor`+`MediaCodec` lo decodifican, `MediaPlayer` lo reproduce y un tono de 440 Hz vuelve con ±0,7 % de error contando cruces por cero. Remuestreo explícito a 48 kHz (Opus no declara 22050 aunque `configure()` lo acepte sin fallar). Verificado en emulador y en la suite `:tts` **17/17** del S23. El plan B AAC/M4A sigue implementado y probado por si un dispositivo no trae encoder Opus.
 
 ---
 
@@ -111,7 +154,7 @@ El paso [5] es el que define la arquitectura entera: **como sintetizamos por fra
 
 | Ruta | Cuándo | Nota |
 |---|---|---|
-| **A. AAR oficial de sherpa-onnx** ← elegida (Q17a) | Fase 2 | Descargar `sherpa-onnx-v1.13.8-android.tar.bz2` ✅, copiar las `.so` a `jniLibs/<abi>`, compilar con `./gradlew :sherpa_onnx:assembleRelease`. API Kotlin `OfflineTts` / `generateWithCallback` |
+| **A. AAR oficial de sherpa-onnx vía JitPack** ← elegida (Q17a) | Fase 2 ✅ integrada y medida en el S23 (2026-09-12) | `implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.8")` desde `:tts` (50.129.134 B idéntico al release; sin `.so` en el repo). API Kotlin `OfflineTts` (`synthesize`, `maxNumSentences = 1`, `numThreads = 2`, `provider = "cpu"`). **La ruta real difiere del plan original «tarball → `jniLibs`»** |
 | B. `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` (JitPack) | Plan B | Ya empaquetado, resuelto y **verificado en producción en candela** (su `core-playback/build.gradle.kts` usa esa coordenada + `com.github.k2-fsa:sherpa-onnx:1.13.4`) |
 | **D. `TextToSpeech` del sistema** ← elegida (Q17d) | Siempre disponible | Voz de reserva y "léeme esta frase". Cero MB. **No** es el motor de conversión: se corta con la pantalla apagada. ⚠️ Y **no puede hacer read-along**: `onRangeStart()` solo funciona si el motor lo implementa, y los motores neuronales instalables (como HayaiTTS) **nunca llaman a `SynthesisCallback.rangeStart()`**. El resaltado fino es exclusivo de nuestro motor in-process |
 
@@ -127,7 +170,7 @@ Cada voz = **tres piezas inseparables**:
 
 ```
 filesDir/voices/es_ES-davefx-medium/
-    model.onnx          ← los pesos (20–109 MB según voz)
+    model.onnx          ← los pesos (20–109 MB según voz; 63.149.192 B en `es_ES-davefx-medium` ✅)
     tokens.txt          ← fonema → id
     espeak-ng-data/     ← G2P (grafema → fonema) para español
 ```
@@ -148,7 +191,7 @@ Verificado: las fichas de las voces **no documentan el género**; solo el númer
 | `es_ES-mls_9972-low` / `mls_10246-low` | castellano | ~20 MB | Alternativas ligeras |
 | `es_ES-miro-high` | castellano | — | Alternativa de calidad |
 | `es_MX-ald-medium` | mexicano | ~60 MB | Alternativa latina |
-| ~~`es_ES-glados-medium`~~ | — | — | Voz de broma (robótica). No para un libro |
+| `es_ES-glados-medium` | — | — | Voz de broma (robótica); descargable en línea **sin vista previa** (no se inventa muestra) |
 
 **La verdad incómoda que queda escrita en el plan:** no existe una voz **femenina castellana** verificada en Piper. La app no va a fingir que sí. Lo que hace:
 1. Deja elegir voz **por libro** (y en v2, por personaje).
@@ -156,6 +199,14 @@ Verificado: las fichas de las voces **no documentan el género**; solo el númer
 3. Si ninguna convence, el TTS del sistema cubre el hueco con la voz que traiga instalada.
 
 Todas las voces se listan con su tamaño antes de descargar, y se pueden borrar sin tocar la biblioteca.
+
+**Catálogo en línea (fase 7):** **27 voces ES** descargables (25 assets `vits-piper-es*` del release `tts-models` + 2 `mls_*` solo del mirror), con búsqueda por texto y filtros de país (derivado del id) y género (solo cuando es evidente; resto «sin dato») y **20 muestras verificadas** (7 sin → «sin vista previa»); evidencia en `INVESTIGACION.md` §12.3.
+
+### 6.5 RTF real (emulador + S23)
+
+Con el AAR v1.13.8 y la voz `es_ES-davefx-medium` integrados (2026-09-11), en el AVD `medium_phone` (API 36, x86_64, 22050 Hz): RTF de síntesis **1,026** en el primer arranque (absorbe el calentamiento; el motor tarda ~21 s en construirse) y **0,179 / 0,145** en régimen — media sin calentamiento **0,162**. El pipeline de 20 frases reales da **`max_gap_ms = 0`, `underruns = 0`** y prefetch **19/19**.
+
+✅ **S23 (2026-09-12):** síntesis **RTF 0,111–0,118** y pipeline de 20 frases con `max_gap_ms = 0` y `underruns = 0`; criterio de fase cumplido (§8; cifras en `INVESTIGACION.md` §8.4).
 
 ---
 
@@ -169,6 +220,7 @@ Todas las voces se listan con su tamaño antes de descargar, y se pueden borrar 
   - Constante: `FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING`
   - **Sin prerrequisitos de runtime** (no pide permisos al usuario) ✅
 - ⚠️ Tres formas de romperlo: si falta el tipo en el manifiesto → `MissingForegroundServiceTypeException`; si no se llama a `stopSelf()` al terminar → `RemoteServiceException`; y **desde Android 12 no se puede arrancar un servicio en primer plano desde segundo plano** (y `BOOT_COMPLETED` no puede lanzar `mediaProcessing`). Traducción: **la conversión la lanza el usuario**, nunca un receptor de arranque.
+- ✅ **Crash real resuelto (2026-09-13):** construir el `ForegroundInfo` **sin tipo** en API 29+ lanza `InvalidForegroundServiceTypeException: Starting FGS with type none … targetSDK=36` desde `SystemForegroundService` (WorkManager) y mata el proceso. El tipo se fija **siempre** con `mediaProcessing` desde API 29 (constructor de 2 argumentos en 26–28) y el manifiesto fusionado declara `0x2000`; con tests de regresión reproducidos en el S23 (RED→GREEN).
 - `POST_NOTIFICATIONS` no exime de mostrar la notificación: no se puede convertir "en silencio".
 - **Notificación** de progreso con el capítulo actual y el % real (frases hechas / totales), botón de cancelar, y el libro como `setContentTitle`.
 
@@ -189,6 +241,10 @@ Traducción al plan:
 4. Progreso honesto: porcentaje basado en frases completadas, no en una barra animada.
 5. Prioridad: el capítulo que estás escuchando > el siguiente > el resto.
 
+### 7.4 Estado real (2026-09-12)
+
+Implementado y verde en el S23 (`:tts` 17/17, `:data` 59/59): `ChapterWorker` (un `CoroutineWorker` por capítulo, nombre único `book-<id>-ch-<n>`) con `setForeground` `mediaProcessing`, notificación de progreso real (frases hechas/totales) y acción de cancelar; `ConversionQueue` que encadena un capítulo a la vez con observador de `WorkManager` y guardias de estado en el DAO; `recoverInterruptedJobs()` devuelve RUNNING→PENDING al arrancar; cancelación/`onTimeout` → PENDING con `NonCancellable` y sin corromper el `.part` (lo limpia el converter). Pausa por libro en memoria (matar el proceso y reabrir retoma la cola, que es el criterio). ⚠️ La aceptación de `07 - Legion.epub` completo desde la app sigue pendiente.
+
 ---
 
 ## 8. Reproducción sin huecos
@@ -207,6 +263,8 @@ Traducción al plan:
 ⚠️ **Media3 no persiste la posición.** Se restaura a mano: `setMediaItems(items, index, startPositionMs)` con el `(bookId, índice, posiciónMs)` leído de Room/DataStore. Si no se hace, la app siempre empieza por el principio.
 
 **Jerarquía real (verificada en los *sources*):** `MediaLibraryService extends MediaSessionService extends LifecycleService`. En v1 usamos **`MediaSessionService`** (más simple); el día que quieras Android Auto se cambia por `MediaLibraryService` y se gana el árbol de navegación de la biblioteca.
+
+**Estado real (2026-09-12/13).** Implementado y verde en el S23 (suite `:app` 69/69): `PlaybackService : MediaSessionService` con `ExoPlayer` + `MediaSession` y FGS `mediaPlayback`; `PlaybackQueue` sólo encola capítulos `DONE` con audio y sidecar publicados; restauración con `setMediaItems(items, startIndex, startPositionMs)` desde `ProgressEntity`; guardado de progreso cada 5 s, en pausa/parada, en transición de capítulo y en `onDestroy` (la `sentenceIndex` sale del `ReadAlongIndex` del sidecar). `ListeningSessionRecorder` acumula el tiempo escuchado (la pausa no suma) y `MiniPlayer` acompaña al shell. ⚠️ La escucha de 30 min con pantalla apagada sigue pendiente.
 
 ---
 
@@ -244,9 +302,13 @@ El fichero es pequeño: un capítulo de 400 frases ≈ 60 KB. Cien capítulos �
 
 La UI: `LazyColumn` de párrafos, índice frase-activa desde el `Player` (`currentPosition` → búsqueda binaria en el sidecar), y un *auto-scroll* que solo actúa si el usuario no ha tocado la pantalla en los últimos segundos.
 
+**Estado real (2026-09-12/13).** `SidecarJson.parse` (parser a mano, estricto con sintaxis y tolerante con campos desconocidos) y `ReadAlongIndex` (bisección; `activeIndexAt` con `null` antes de la primera frase) viven en `:core` con 25 tests JVM. La pestaña Read-along usa las **frases normalizadas del sidecar** (lo que suena), pinta la frase activa con `primaryContainer`, salta con tap (`startMs`) y el auto-scroll cede al arrastrar y se reanuda a los 4 s. Sin sidecar o con JSON corrupto: aviso honesto, sin resaltado inventado. ⚠️ Falta la comprobación en escucha larga (±300 ms con la pantalla apagada).
+
 ---
 
 ## 10. Datos
+
+**Estado real (2026-09-12).** Room **v2** implementado en `:data` con el esquema completo de la tabla siguiente y **migración manual `MIGRATION_1_2`** (recrea `conversion_jobs` al añadir la FK, sembrando un libro marcador por cada `bookId` de la cola v1); esquemas exportados en `data/schemas/…/1.json` y `2.json`, verdes en el S23 (`:data` 59/59, incluida `Migracion1a2Test`). `JobState.EVICTED` (fase 6) es **aditivo**: el estado se persiste por nombre en una columna TEXT y no hay v3 ni `fallbackToDestructiveMigration`.
 
 ### Room (lo que se consulta y se ordena)
 
@@ -265,19 +327,25 @@ La UI: `LazyColumn` de párrafos, índice frase-activa desde el `Player` (`curre
 
 Caché máxima, "borrar lo escuchado automáticamente", velocidad por defecto, segundos de rebobinado al reanudar, saltar silencios on/off, tema, modo de resaltado, voz favorita. Y el **diccionario de pronunciación**: tabla de reemplazos (`regex → reemplazo`) en JSON, aplicada en el paso [4] del flujo, editable desde ajustes ("Fulgrim" → "Fúlgrim").
 
+**Claves reales implementadas (fases 4–6):** `tema`, `velocidad_por_defecto`, `rebobinado_segundos`, `voz_por_defecto`, `diccionario_pronunciacion` (JSON, por defecto `"[]"`), `cache_limit_bytes` (por defecto **4 GB**), `saltar_silencios`, `ecualizador_activo`, `ecualizador_preset`, `bass_boost` (0..1000). El diccionario se aplica **en la siguiente conversión** (`EpubChapterSource` → `TextNormalizer`), no a capítulos ya convertidos.
+
 **Por qué Room y no ficheros JSON** (como el prototipo Flutter): búsqueda, filtros por estado, orden por autor/serie/reciente y cruzado de colecciones son consultas SQL de una línea, y en JSON son código a mano con bugs. Room además da migraciones: cuando añadas campos en v2, la biblioteca no se borra.
 
 ---
 
 ## 11. Almacenamiento y caché
 
-- **Origen:** `filesDir/sources/<bookId>.epub|pdf` (copiado al importar, para que el libro no dependa de la SD del usuario ni del permiso de SAF).
-- ⚠️ Al importar por SAF hay que llamar a **`takePersistableUriPermission`**: si no, el permiso se pierde al cerrar la app y el fichero deja de ser legible.
-- **Audio:** `getExternalFilesDir("audio")/<bookId>/<capítulo>.<ogg|m4a>` + sidecar `.json` al lado. **Sin permisos**: es almacenamiento propio de la app.
-- ⚠️ Al ser almacenamiento privado, **otros reproductores no ven el audio**. Si en v2 quieres que Audiobookshelf o Voice te lo lean, se exporta a `MediaStore.Audio` bajo la carpeta **`Audiobooks/`** (existe nativamente en MediaStore) usando `IS_PENDING` mientras se escribe.
-- **Política:** límite configurable (por defecto **4 GB** — con 28 GB libres no tiene sentido ser tacaño), desalojo LRU del capítulo **ya escuchado** más antiguo, y botón **"anclar libro"** que lo protege del desalojo.
-- **Nunca se desaloja:** el capítulo que se está reproduciendo, los capítulos con marcadores, y el primer capítulo de un libro anclado.
-- **Borrar datos del libro** = borrar origen, audio, sidecars y filas. Un solo botón.
+- **Origen:** `filesDir/sources/<bookId>.<ext>` (copiado al importar en escritura atómica `.part` + renombrado, para que el libro no dependa de la SD del usuario ni del permiso de SAF). **Implementado**; la copia es inmediata, así que **no se usa `takePersistableUriPermission`** (decisión de fase 4: sería superficie inútil y falla en proveedores no persistibles).
+- **Portadas:** `filesDir/covers/<bookId>.<ext>`, extraídas al importar (EPUB con `EpubCover`; PDF con *placeholder*), leídas con `BitmapFactory` + `LruCache`.
+- **Audio:** `filesDir/audio/<bookId>/<capítulo>.<ogg|m4a>` + sidecar `.json` al lado. **Sin permisos**: es almacenamiento propio de la app.
+- ✅ **Export a `Audiobooks/` (implementado, fase 7):** al ser almacenamiento privado, **otros reproductores no ven el audio**; el botón «Exportar audio a Audiobooks/» copia los capítulos `DONE` a `MediaStore.Audio` con `RELATIVE_PATH="Audiobooks/"` + `IS_PENDING` (en API 26–28 se informa de que no está soportado). `Audiobooks/` **sí** es válido para audio, pero **no** para EPUB/PDF (ver abajo).
+- **Descargas de libros (fase 7):** EPUB/PDF de dominio público → `MediaStore.Downloads` con `RELATIVE_PATH="Download/Audilibros"` + `IS_PENDING` (API 29+); en API 26–28, copia privada + «Guardar en…» (SAF `ACTION_CREATE_DOCUMENT`). **Por qué no `Audiobooks/`:** AOSP `MediaProvider.ensureFileColumns` solo admite `[Download, Documents]` como directorios primarios de `FILES`; `Audiobooks` únicamente es válido en la colección `AUDIO_MEDIA`. Intentarlo lanza `IllegalArgumentException: Primary directory Audiobooks not allowed for content://media/external/file`. «Guardar en…» sí permite colocarlo en `Audiobooks/` porque escribe el usuario, no `MediaStore`.
+- **Voces en línea (fase 7):** staging en `filesDir/voices/.import/tmp-<uuid>/` → rename atómico a `filesDir/voices/<voiceId>/`; el tarball reanudable vive en `filesDir/voices/.download/<id>.tar.bz2.part` (cancelar lo conserva, checksum inválido lo descarta). Catálogo de **27 voces ES** (25 assets del release + 2 del mirror).
+- **Texto de lectura (fase 7):** caché por capítulo en `filesDir/read/<bookId>/<cap>.json` (`.part` + rename), reextraíble del origen; **sin tabla Room ni migración**.
+- **Informes de cierre (fase 7):** `filesDir/crashes/crash-<timestamp>.txt` y copia en `getExternalFilesDir("crashes")` (extraíble con `adb` aunque el APK sea un release no depurable); escritura síncrona con `fd.sync()`, cola de logcat best-effort y delegación en el manejador anterior.
+- **Política (implementada, fase 6):** límite configurable (por defecto **4 GB**) en `SettingsRepository`; `CacheManager.enforceLimit` desaloja LRU el capítulo **ya escuchado** más antiguo y `evictListened` libera todos los escuchados; el audio liberado pasa a `JobState.EVICTED` (se borran audio+sidecar y las rutas quedan a NULL) y el Detalle ofrece **"Reconvertir capítulos liberados"**. El límite se aplica a mano ("Ajustar al límite" / "Liberar escuchados"), no automáticamente tras convertir.
+- **Nunca se desaloja:** el capítulo que se está reproduciendo (lo protege el ViewModel con `PlaybackConnection.state`), los capítulos con marcador y los libros anclados (`pinned`).
+- **Borrar datos del libro** = borrar origen, audio, sidecars, portada, texto de lectura (`read/<bookId>`) y filas (CASCADE). Un solo botón en el Detalle.
 - Ojo al límite real: 42 libros × ~150 MB ≈ **6 GB**. Con 28 GB cabe la biblioteca entera, así que anclar la saga completa es viable, pero el límite configurable evita que eso crezca sin que te enteres.
 
 ---
@@ -300,18 +368,18 @@ Caché máxima, "borrar lo escuchado automáticamente", velocidad por defecto, s
 
 | # | Riesgo | Prob. | Plan B |
 |---|---|---|---|
-| 1 | Integrar el AAR de sherpa-onnx y las 3 piezas del modelo | Media | Copiar el modelo por cable en vez de descargarlo; en último término `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` (JitPack) o el TTS del sistema |
-| 2 | El muxer Ogg de Android no produce un fichero válido | Media | AAC/M4A (§5); si el contenedor sigue estorbando, escribir las páginas Ogg a mano |
-| 3 | El motor no arranca: `"Failed to create offline tts"` | Media-alta | Es el fallo exacto del prototipo. Checklist: ¿están las 3 piezas?, ¿la ruta es correcta?, ¿el ABI es arm64? |
-| 4 | RTF peor de lo esperado → convertir un libro tarda horas | Baja-media | Referencia: 0,357 en una Pi 4 ✅. Mitigación: convertir solo el capítulo que vas a oír; el resto bajo demanda |
+| 1 | Integrar el AAR de sherpa-onnx y las 3 piezas del modelo | Media | ✅ **resuelto en el S23 (2026-09-12/13):** `:tts` 17/17 en el dispositivo, pipeline de 20 frases `max_gap_ms=0`/`underruns=0`, RTF de síntesis 0,111–0,118. Plan B intacto: `com.github.techempower-org:VoxSherpa-TTS:v2.10.0` (JitPack) o el TTS del sistema |
+| 2 | El muxer Ogg de Android no produce un fichero válido | Media | ✅ **resuelto (2026-09-12):** Ogg/Opus 24 kbps válido y decodificable con `MediaExtractor`+`MediaCodec`; verde también en el S23. El plan B AAC/M4A 40 kbps sigue implementado y probado (§5) |
+| 3 | El motor no arranca: `"Failed to create offline tts"` | Media-alta | ✅ **no reproducido:** `TtsConfig`/`VoiceFiles` validan las 3 piezas con mensaje explícito; el motor se creó en emulador (~21 s) y en el S23 (`:tts` 17/17). Checklist si aparece: ¿están las 3 piezas?, ¿la ruta es correcta?, ¿el ABI es arm64? |
+| 4 | RTF peor de lo esperado → convertir un libro tarda horas | Baja-media | ✅ **medido en el S23:** síntesis RTF 0,111–0,118 (≈9× más rápido que tiempo real); la conversión completa de un libro sigue sin cronometrarse (aceptación Legion pendiente). Mitigación: convertir solo el capítulo que vas a oír |
 | 5 | El segmentador parte frases por abreviaturas (`Sr.`, `etc.`) | **Alta** | Es el riesgo real de la fase 1. Corpus de 1000 frases revisadas a mano + reglas españolas + tests que no se borran |
 | 6 | El texto de PDF sale con cabeceras, pies y guiones de línea | **Alta** | `PDFTextStripper` con orden por posición + heurísticas (líneas repetidas, palabras partidas) + revisión manual de los 9 PDF |
-| 7 | El EPUB usa un `nav`/`ncx` raro y el TOC sale plano | Media | Readium + fallback Jsoup sobre el *spine*; si el TOC no existe, capítulos = ficheros del *spine* |
+| 7 | El EPUB usa un `nav`/`ncx` raro y el TOC sale plano | Media | El pipeline propio (jsoup) ya cubre el fallback sobre el *spine*; si el TOC no existe, capítulos = ficheros del *spine* |
 | 8 | Curva de aprendizaje de Kotlin/Android frena la fase 4+ | Media | Las fases 1–3 son lógica y fontanería; la UI compleja llega cuando ya sabes Kotlin |
 | 9 | Desalojo de caché borra algo que querías | Baja | Nunca se desaloja lo que suena, lo marcado ni lo anclado (§11) |
-| 10 | Se agota el límite de 6 h/24 h de `mediaProcessing` ✅ | Media | Diseño reanudable + `onTimeout` (§7.2). No es un accidente: está previsto |
-| 11 | Hueco audible entre capítulos al encadenar ficheros (gapless) | Media | Unir en un M4B único (v2, §5) o asumir el hueco mínimo; se mide en la fase 5 |
-| 12 | El RTF real en el S23 se parece al de candela (que cita 0,285× realtime) y convertir un libro son horas | Media | ⚠️ Dato ambiguo del informe: «0,285×» y «14 h de cómputo para 4 h de audio» no cuadran entre sí. **Se mide en la fase 2**; mitigación: convertir solo el capítulo que vas a oír |
+| 10 | Se agota el límite de 6 h/24 h de `mediaProcessing` ✅ | Media | ✅ **implementado (fase 3):** cola reanudable + `onTimeout`/cancelación → PENDING sin corromper el `.part` (§7.2, §7.4). No es un accidente: está previsto |
+| 11 | Hueco audible entre capítulos al encadenar ficheros (gapless) | Media | Unir en un M4B único (v2, §5) o asumir el hueco mínimo. Media3 encadena la cola de capítulos; ⚠️ pendiente de la escucha de 30 min |
+| 12 | El RTF real en el S23 se parece al de candela (que cita 0,285× realtime) y convertir un libro son horas | Media | ✅ **descartado en el S23:** RTF 0,111–0,118, muy por encima de tiempo real. Aun así, el tiempo total de un libro (36 capítulos) no se ha cronometrado: es parte de la aceptación Legion pendiente. Mitigación: convertir solo el capítulo que vas a oír |
 | 13 | Alguien (o tú mismo) intenta usar **ffmpeg-kit** por un tutorial viejo | **Alta** | ffmpeg-kit **está retirado** (el sucesor es *source-only* y no publica binarios en Maven Central). Aquí no hace falta: `MediaCodec` + `MediaMuxer` + mp4parser |
 
 ---

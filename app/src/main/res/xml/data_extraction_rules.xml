@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reglas de extracción de Android 12+: ni la copia en la nube ni la
+  transferencia entre dispositivos arrastran el contenido del libro (origen,
+  audio y portadas). Los ajustes, el progreso y el catálogo de voces sí viajan.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="sources/" />
+        <exclude domain="file" path="audio/" />
+        <exclude domain="file" path="covers/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="sources/" />
+        <exclude domain="file" path="audio/" />
+        <exclude domain="file" path="covers/" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fondo de la ventana mientras Compose arranca: el tema por defecto de la
+         app es oscuro (docs/diseno-ui.md §1), así no hay destello claro. -->
+    <color name="fondo_audilibros">#12100D</color>
+</resources>

@@ -16,8 +16,9 @@ dependencyResolutionManagement {
     repositories {
         google()        // androidx.*, com.android.*, Media3, Room, WorkManager
         mavenCentral()  // kotlin, pdfbox-android, org.mp4parser, readium
-        // JitPack sólo cuando llegue el plan B de voces (VoxSherpa-TTS 2.10.0).
-        // No se declara un repositorio sin una dependencia que lo use.
+        // JitPack sirve el AAR oficial de sherpa-onnx v1.13.8 (Apache-2.0).
+        // Verificado 2026-09-11: mismo binario que el release de GitHub (50.129.134 B).
+        maven("https://jitpack.io")
     }
 }
 
