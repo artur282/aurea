@@ -36,3 +36,6 @@ espeak-ng-data/
 *.keystore
 keystore.properties
 .env
+
+# --- Caché de scripts de assets (regenerable, herramienta: tools/) ---
+tools/.cache-iconos/

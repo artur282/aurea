@@ -4,38 +4,45 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 > Herramienta personal. No busca usuarios, no se publica en tiendas: busca leerme mis libros de principio a fin sin que yo abra la boca.
 
+## Características
+
+- **Importación** de EPUB y PDF vía SAF: ficheros sueltos o **carpeta entera**.
+- **Conversión** a Ogg/Opus 24 kbps mono 48 kHz (**15,97 MB/h** medidos), un fichero por capítulo y un *sidecar* JSON con las marcas de tiempo de cada frase. Reanudable y cancelable (`WorkManager` + servicio en primer plano `mediaProcessing`).
+- **Motor de voz** `sherpa-onnx` in-process con voces **Piper** en español (castellano y latino), y el TTS del sistema como reserva.
+- **27 voces en línea** en español: catálogo local + descarga con checksum sha256, búsqueda, filtros y muestra.
+- **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros, portadas, marcadores y estadísticas.
+- **Reproducción** Media3 `ExoPlayer` + `MediaSessionService`: sigue sonando con la pantalla apagada; cola multilibro.
+- **Lectura**: `PantallaLector` con el texto original cacheado por capítulo y «Escuchar desde aquí» por párrafo; read-along resaltando la frase exacta.
+- **Project Gutenberg** (Gutendex, sin API key): búsqueda y descarga de dominio público (EPUB/HTML/TXT), copia en `Download/Audilibros/` y export de audio a `Audiobooks/`. La red es **solo para descargas manuales**: conversión y reproducción siguen 100 % offline.
+- **Diagnóstico**: captura global de cierres en `filesDir/crashes` y `getExternalFilesDir("crashes")` (extraíble por `adb` incluso en un APK release).
+
 ## Estado
 
-**Fase 0 — entorno (casi cerrada).** Plan y arquitectura cerrados; SDK instalado (`platforms;android-37.0`, `build-tools;36.0.0`, `platform-tools` con `adb` 37.0.1); esqueleto Gradle de **4 módulos** (`:app`, `:core`, `:data`, `:tts`) escrito y **verificado compilando**: `:core:test` **11/11 en verde** y `:app:assembleDebug` → APK de **12 MB**. Falta el paso humano: conectar el S23 por USB con depuración activada.
+Fases **0–7 implementadas y verdes** en un S23 (SM-S911U, Android 16); falta la aceptación manual en dispositivo. Última ola documentada: `:tts` **17/17** (pipeline de 20 frases, `max_gap_ms=0`, `underruns=0`; RTF de síntesis **0,111–0,118**), `:data` **60/60**, `:app` **104/104** (0 *skipped*); **698 tests JVM** (`:core` 217 · `:tts` 35 · `:data` 72 · `:app` 374); corpus **42/42** EPUB y **9/9** PDF.
+
+Pendiente: `07 - Legion.epub` completo desde la app, 30 min de escucha con pantalla apagada, re-ejecución de suites/APK tras Gutendex/voces/captura externa, y los **2 tests JVM conocidos rojos** de `descargas/`/`gutendex/`.
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
-| [`PLAN.md`](PLAN.md) | Qué se construye, en qué orden, con qué criterios de aceptación medibles y todas las decisiones cerradas |
+| [`PLAN.md`](PLAN.md) | Qué se construye, en qué orden, con qué criterios de aceptación y todas las decisiones cerradas |
 | [`ARQUITECTURA.md`](ARQUITECTURA.md) | Con qué y cómo: módulos, motor de voz, audio, conversión, datos, read-along y riesgos |
-| [`INVESTIGACION.md`](INVESTIGACION.md) | Todo lo verificado contra fuentes reales: dependencias, motores TTS, licencias, catálogo de voces, plataforma Android y estado del arte |
+| [`INVESTIGACION.md`](INVESTIGACION.md) | Todo lo verificado contra fuentes reales: dependencias, motores TTS, licencias, catálogo de voces, plataforma Android |
 | [`GLOSARIO.md`](GLOSARIO.md) | Cada término técnico explicado en castellano |
-
-## Piezas principales
-
-- **Motor de voz:** `sherpa-onnx` in-process con voces **Piper** en español (castellano y latino), más el TTS del sistema como reserva.
-- **Audio:** Ogg/Opus 32 kbps mono (~14 MB/h) con reserva AAC en Android 8–9, **un fichero por capítulo** y un *sidecar* JSON con las marcas de tiempo de cada frase.
-- **Biblioteca:** Room + DataStore; importación por SAF, metadatos, series, colecciones, filtros, marcadores y estadísticas.
-- **Reproducción:** Media3 `ExoPlayer` + `MediaSessionService` (sigue sonando con la pantalla apagada).
-- **Conversión:** `WorkManager` + servicio en primer plano `mediaProcessing`, capítulo a capítulo, **reanudable y cancelable**.
+| [`AGENTS.md`](AGENTS.md) | Contexto y reglas para agentes IA que trabajen en el repo |
 
 ## Compilar
 
-Requiere Android Studio y el SDK de Android: **`platforms;android-37.0`**, **`build-tools;36.0.0`**, **`platform-tools`**. El JDK viene incluido en Android Studio. `cmdline-tools` es opcional (sólo para `sdkmanager` desde consola). `compileSdk 37` / `targetSdk 36` / `minSdk 26`.
+Requiere Android Studio y el SDK de Android: **`platforms;android-37.0`**, **`build-tools;36.0.0`**, **`platform-tools`**. El JDK viene incluido en Android Studio. `compileSdk 37` / `targetSdk 36` / `minSdk 26`.
 
 ```bash
-git clone <este repo>
+git clone https://github.com/artur282/audilibros.git
 # abrir la carpeta en Android Studio y ejecutar, o:
 ./gradlew assembleDebug
 ```
 
-Desde consola hace falta `JAVA_HOME` apuntando al JDK que viene con el IDE:
+Desde consola hace falta `JAVA_HOME` apuntando al JDK del IDE:
 
 ```bash
 export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
@@ -49,12 +56,22 @@ Núcleo testeable sin teléfono ni emulador:
 
 ## Licencia
 
-**GPL-3.0.** No es un capricho: el motor de voz (Piper vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0. Ver [`INVESTIGACION.md`](INVESTIGACION.md) §3.
+**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Piper vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0 (ver [`INVESTIGACION.md`](INVESTIGACION.md) §3).
 
 ## Créditos y referencias
 
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) — runtime de voz
 - [Piper](https://github.com/rhasspy/piper) — modelos de voz VITS
-- [Readium Kotlin Toolkit](https://github.com/readium/kotlin-toolkit) (BSD-3) — lectura de EPUB
+- [jsoup](https://jsoup.org/) (MIT) — parseo de XHTML/OPF/NCX en la extracción EPUB
 - [Apache PDFBox Android](https://github.com/TomRoush/PdfBox-Android) — lectura de PDF
 - [`techempower-org/candela`](https://github.com/techempower-org/candela) (GPL-3.0) — la única implementación seria de este problema; se estudia y se cita, no se copia
+
+## English
+
+**audilibros** is a native Android app (**Kotlin + Jetpack Compose**) that turns **EPUB and PDF files into audiobooks, 100% offline on-device**, with a full library and **per-sentence read-along** (the text highlights exactly as it plays).
+
+- **Features**: SAF import (single files or a whole folder); Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Piper Spanish voices running in-process, plus 27 downloadable voices with checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off; Gutenberg (Gutendex) public-domain search and download — the network is only used for manual downloads, conversion and playback stay fully offline.
+- **Status**: phases 0–7 implemented and green on a Galaxy S23; manual on-device acceptance and two known failing JVM tests (`descargas/`, `gutendex/`) remain.
+- **Build**: open in Android Studio or run `./gradlew assembleDebug`; phone-free test suite via `./gradlew :core:test`.
+- **Docs**: `PLAN.md`, `ARQUITECTURA.md`, `INVESTIGACION.md`, `GLOSARIO.md`, `AGENTS.md` (in Spanish).
+- **License**: GPL-3.0 — required by `espeak-ng` inside the Piper/sherpa-onnx stack. © 2026 Luis Cruz.
