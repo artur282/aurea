@@ -12,10 +12,10 @@ S3. Restricciones del repo que se respetan: `pantallas/` es fuente de diseño y 
 
 ## Tasks
 
-- T1 — S1-S2 — inline — completado — Renombrado de código: paquetes, namespace/applicationId, clases, recursos, propiedades y variables de entorno; 363 archivos y 17 rutas. Commit: pendiente (usuario).
-- T2 — S1-S2 — inline — completado — Documentación y herramientas: README, PLAN, ARQUITECTURA, inicio, docs/, GLOSARIO, INVESTIGACION, tools/, AGENTS.md; pantallas/ y logs odd/ intactos. Commit: pendiente (usuario).
+- T1 — S1-S2 — inline — completado — Renombrado de código: paquetes, namespace/applicationId, clases, recursos, propiedades y variables de entorno; 363 archivos y 17 rutas. Commit: 0ce4876.
+- T2 — S1-S2 — inline — completado — Documentación y herramientas: README, PLAN, ARQUITECTURA, inicio, docs/, GLOSARIO, INVESTIGACION, tools/, AGENTS.md; pantallas/ y logs odd/ intactos. Commits: 0ce4876, e9f630f (inicio.md).
 - T3 — S2 — inline — completado — `gh repo rename aurea --repo artur282/audilibros --yes` confirmado; `gh repo view artur282/aurea` y `git remote -v` verificados. Commit: no aplica.
-- T4 — S1-S3 — inline — completado — 651 tests JVM verdes + assembleDebug/compileDebugAndroidTestKotlin verdes; verificador independiente: S2/S3 PASS, S1 bloqueador corregido (5 textos sin tilde) y `NombreVisibleTest` verde (3 tests); revisión nativa no disponible (lens_context_budget_exceeded). Commit: no aplica.
+- T4 — S1-S3 — inline — completado — 651 tests JVM verdes + assembleDebug/compileDebugAndroidTestKotlin verdes; verificador independiente: S2/S3 PASS, S1 bloqueador corregido (5 textos sin tilde) y `NombreVisibleTest` verde (3 tests); revisión nativa no disponible (lens_context_budget_exceeded). Commit del test: 0ce4876.
 
 Ruta elegida: inline para todas; no hay dos unidades independientes que justifiquen writers paralelos ni presión de contexto. Riesgo: ítem 3 (contrato público: applicationId/paquete) — activa verificador independiente.
 
@@ -42,3 +42,5 @@ L8 (2026-11-28): RDD activo por default. `gentle-ai review assess` → risk high
 L9 (2026-11-28): gentle-ai-verify: S2/S3 PASS; S1 FAIL con 5 literales visibles sin tilde (`PantallaPrimerArranque.kt:169,176,224`, `PantallaAjustes.kt:204`, `ForegroundStartPolicy.kt:54`). Corregidos en un lote y añadido `app/src/test/kotlin/com/artur282/aurea/NombreVisibleTest.kt` (JUnit4, 3 tests) como regresión; recheck enfocado `:app:testDebugUnitTest --tests com.artur282.aurea.NombreVisibleTest` → exit 0 (BUILD SUCCESSFUL). El test usa `org.junit.Assert` porque `:app` no depende de kotlin-test. Scratch del verificador `/tmp/opencode/aurea-verify-f21N5p` eliminado por el padre.
 
 L10 (2026-11-28): Incidente del verificador (no estado del repo): sus dos primeras corridas Gradle escribieron en `/home/arthur/.gradle/` (caches, daemon log, kotlin-profile) porque `user.home` de Java ignora `$HOME` y un daemon preexistente sirvió los builds; ningún archivo del workspace cambió por eso.
+
+L11 (2026-11-28): A pedido explícito del usuario se hicieron los commits `0ce4876` (renombrado + test) y `e9f630f` (inicio.md) y se pushearon a `origin/main` (`4495580..e9f630f`). Se excluyeron deliberadamente los untracked preexistentes `.atl/` y `android-skills.zip`.
