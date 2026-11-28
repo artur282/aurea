@@ -1,10 +1,10 @@
-"""Genera la marca de Audilibros desde el arte original.
+"""Genera la marca de Áurea desde el arte original.
 
 Fuente: `pantallas/logo/Gemini_Generated_Image_7noa6m7noa6m7noa.jpg` (2048²,
 libro abierto dorado sobre un cuadrado redondeado negro y fondo blanco).
 
 Salidas:
-  - `drawable-nodpi/logo_audilibros.png`  → arte recortado y sin fondo, para la
+  - `drawable-nodpi/logo_aurea.png`  → arte recortado y sin fondo, para la
     cabecera de la Biblioteca (se funde con la superficie oscura).
   - `drawable/ic_launcher_foreground.png` → arte centrado al 60 % del lienzo
     108 dp (zona segura del icono adaptativo).
@@ -137,7 +137,7 @@ def main() -> None:
     caja = arte.getbbox()
     arte_recortado = arte.crop(caja) if caja else arte
 
-    destino_logo = RES / "drawable-nodpi" / "logo_audilibros.png"
+    destino_logo = RES / "drawable-nodpi" / "logo_aurea.png"
     destino_logo.parent.mkdir(parents=True, exist_ok=True)
     afinar_alfa(arte_recortado.resize((512, 512), LANCZOS)).save(destino_logo)
 

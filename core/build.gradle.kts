@@ -26,7 +26,7 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnit()
-    inputs.property("epubCorpus", System.getenv("AUDILIBROS_EPUB_CORPUS").orEmpty())
+    inputs.property("epubCorpus", System.getenv("AUREA_EPUB_CORPUS").orEmpty())
     testLogging {
         events("passed", "failed", "skipped")
     }

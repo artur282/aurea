@@ -583,7 +583,7 @@ Entradas verificadas por título/encabezado: *"`ColumnScope.AnimatedVisibility` 
 
 ---
 
-## 10. VEREDICTO PARA "audilibros" (1 usuario, 3-4 módulos)
+## 10. VEREDICTO PARA "Áurea" (1 usuario, 3-4 módulos)
 
 ### 10.1 Qué merece la pena imitar (con su justificación verificada)
 

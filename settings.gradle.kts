@@ -1,4 +1,4 @@
-// Audilibros — configuración raíz de Gradle.
+// Aurea — configuración raíz de Gradle.
 // Los 4 módulos están definidos en ARQUITECTURA.md §3.
 // Regla del proyecto: ninguna versión entra aquí sin comprobar antes que existe
 // en su repositorio real (androidx vive en Google Maven, NO en Maven Central).
@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Audilibros"
+rootProject.name = "Aurea"
 
 include(":app")
 include(":core")

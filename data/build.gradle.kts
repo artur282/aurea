@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "com.artur282.audilibros.data"
+    namespace = "com.artur282.aurea.data"
     compileSdk = 37
 
     defaultConfig {

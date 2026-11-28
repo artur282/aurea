@@ -28,13 +28,13 @@ core/.../text/PronunciationDictionaryJson.kt + core/src/test/.../PronunciationDi
 data/.../settings/SettingsRepository.kt        (diccionario, caché, silencios, EQ)
 data/.../ListeningSessionDao.kt + ListeningSessionRepository.kt  (agregados)
 data/.../JobState.kt (+EVICTED) · ConversionJobDao.kt + ConversionJobRepository.kt
-app/.../conversion/EpubChapterSource.kt + ConversionDependencies.kt · AudilibrosApp.kt
+app/.../conversion/EpubChapterSource.kt + ConversionDependencies.kt · AureaApp.kt
 app/.../estadisticas/EstadisticasViewModel.kt · PantallaEstadisticas.kt
 app/.../ui/ajustes/DiccionarioViewModel.kt · PantallaDiccionario.kt · PantallaAjustes.kt
 app/.../playback/AudioEffectsController.kt · PlaybackService.kt
 app/.../almacenamiento/CacheManager.kt · AlmacenamientoViewModel.kt · PantallaAlmacenamiento.kt
 app/.../conversion/ColaViewModel.kt · PantallaCola.kt · biblioteca/BibliotecaViewModel.kt · PantallaBiblioteca.kt
-app/.../ui/AudilibrosAppShell.kt (rutas ⋮) · app/src/androidTest/... · docs/runbook-s23.md
+app/.../ui/AureaAppShell.kt (rutas ⋮) · app/src/androidTest/... · docs/runbook-s23.md
 ```
 
 **Láminas de referencia:** `estad_sticas_e_historial` · `diccionario_de_pronunciaci_n` (sin asistente IA) · `ajustes_generales`/`ajustes_y_diccionario` (caché y saltar silencios) · `voces_y_cola_de_conversi_n` (cola).
@@ -53,20 +53,20 @@ app/.../ui/AudilibrosAppShell.kt (rutas ⋮) · app/src/androidTest/... · docs/
 
 ### Tarea 2: Diccionario de pronunciación (editar + aplicar al convertir)
 
-**Files:** `core/.../text/PronunciationDictionaryJson.kt` (+ test), `data/.../settings/SettingsRepository.kt`, `app/.../conversion/EpubChapterSource.kt` + `ConversionDependencies.kt`, `AudilibrosApp.kt`, `app/.../ui/ajustes/DiccionarioViewModel.kt` + `PantallaDiccionario.kt` + `PantallaAjustes.kt`; tests JVM del códec, `EpubChapterSourceTest` (diccionario) y `DiccionarioViewModelTest`.
+**Files:** `core/.../text/PronunciationDictionaryJson.kt` (+ test), `data/.../settings/SettingsRepository.kt`, `app/.../conversion/EpubChapterSource.kt` + `ConversionDependencies.kt`, `AureaApp.kt`, `app/.../ui/ajustes/DiccionarioViewModel.kt` + `PantallaDiccionario.kt` + `PantallaAjustes.kt`; tests JVM del códec, `EpubChapterSourceTest` (diccionario) y `DiccionarioViewModelTest`.
 
 **Interfaces:** Consumes `PronunciationDictionary` y `TextNormalizer.normalize(text, dictionary)` (ya existen). Produces `data class PronunciationRule(pattern, replacement)`; `PronunciationDictionaryJson.parse(json): List<PronunciationRule>` (lanza excepción con el patrón ofensor si la regex es inválida; deshace `\" \\ \n \r \t \u00XX`) y `toJson(rules)`; `PronunciationDictionary.of(rules)`; `SettingsRepository.diccionarioPronunciacion: Flow<String>` (JSON, por defecto `"[]"`) + `setDiccionarioPronunciacion(json)`; `EpubChapterSource(storage, dictionaryProvider: suspend () -> PronunciationDictionary = { EMPTY })` que pasa el diccionario a `TextNormalizer`; `DiccionarioViewModel` con alta/edición/borrado, validación por regla y campo "Probar".
 
 - [x] TDD del códec en `:core`: ida y vuelta, acentos/comillas/control, JSON corrupto, regex inválida.
 - [x] Ajustes → "Diccionario": lista editable + "Probar" con `TextNormalizer`; aviso "se aplica al reconvertir un capítulo"; sin "IA" ni sincronización externa.
-- [x] `AudilibrosApp.conversionDependencies` inyecta `{ PronunciationDictionary.of(PronunciationDictionaryJson.parse(settings.diccionarioPronunciacion.first())) }`; nada de globales en `:core`. *(Cierre: JSON corrupto degrada a `EMPTY` con log, no tumba la conversión.)*
+- [x] `AureaApp.conversionDependencies` inyecta `{ PronunciationDictionary.of(PronunciationDictionaryJson.parse(settings.diccionarioPronunciacion.first())) }`; nada de globales en `:core`. *(Cierre: JSON corrupto degrada a `EMPTY` con log, no tumba la conversión.)*
 - [x] Test JVM: la regla `Fulgrim → Fúlgrim` viaja del JSON al texto normalizado que sirve `EpubChapterSource`.
 
 ### Tarea 3: Audio — saltar silencios + ecualizador/bass
 
-**Files:** `app/.../playback/AudioEffectsController.kt`, `PlaybackService.kt`, `AudilibrosApp.kt`, `data/.../settings/SettingsRepository.kt`, `app/.../ui/ajustes/PantallaAjustes.kt`; instrumentado `app/src/androidTest/.../playback/AudioEffectsControllerTest.kt`.
+**Files:** `app/.../playback/AudioEffectsController.kt`, `PlaybackService.kt`, `AureaApp.kt`, `data/.../settings/SettingsRepository.kt`, `app/.../ui/ajustes/PantallaAjustes.kt`; instrumentado `app/src/androidTest/.../playback/AudioEffectsControllerTest.kt`.
 
-**Interfaces:** Consumes el `ExoPlayer` que ya construye `PlaybackService.onCreate` (línea 75). Produces `SettingsRepository.saltarSilencios/ecualizadorActivo/ecualizadorPreset/bassBoost` (flujos; bass 0..1000); `EffectsState(available, presetNames, presetIndex, bassPercent)` expuesto en `AudilibrosApp.effectsState`; `AudioEffectsController(player, settings, state, scope).start()/release()`.
+**Interfaces:** Consumes el `ExoPlayer` que ya construye `PlaybackService.onCreate` (línea 75). Produces `SettingsRepository.saltarSilencios/ecualizadorActivo/ecualizadorPreset/bassBoost` (flujos; bass 0..1000); `EffectsState(available, presetNames, presetIndex, bassPercent)` expuesto en `AureaApp.effectsState`; `AudioEffectsController(player, settings, state, scope).start()/release()`.
 
 - [x] `start()`: colecciona ajustes → `player.setSkipSilenceEnabled`; al recibir `Player.Listener.onAudioSessionIdChanged` crea `Equalizer(0, sessionId)` + `BassBoost(0, sessionId)` (recrea al cambiar de sesión, libera los anteriores); preset por índice validado contra `numberOfPresets`; todo con `runCatching`; si el dispositivo no soporta, `available = false` y log (la reproducción sigue intacta).
 - [x] Ajustes → "Audio": switch Saltar silencios; switch EQ + chips de preset (de `effectsState`) + slider Bass; deshabilitados con texto honesto si no hay soporte.
@@ -74,7 +74,7 @@ app/.../ui/AudilibrosAppShell.kt (rutas ⋮) · app/src/androidTest/... · docs/
 
 ### Tarea 4: Almacenamiento y caché (LRU + anclar)
 
-**Files:** `data/.../JobState.kt`, `ConversionJobDao.kt`, `ConversionJobRepository.kt`, `data/.../settings/SettingsRepository.kt`, `app/.../almacenamiento/CacheManager.kt` + `AlmacenamientoViewModel.kt` + `PantallaAlmacenamiento.kt`, `app/.../conversion/ConversionQueue.kt`, `AudilibrosApp.kt`, `PantallaDetalleLibro.kt`; tests JVM `CacheManagerTest.kt`; instrumentado del DAO.
+**Files:** `data/.../JobState.kt`, `ConversionJobDao.kt`, `ConversionJobRepository.kt`, `data/.../settings/SettingsRepository.kt`, `app/.../almacenamiento/CacheManager.kt` + `AlmacenamientoViewModel.kt` + `PantallaAlmacenamiento.kt`, `app/.../conversion/ConversionQueue.kt`, `AureaApp.kt`, `PantallaDetalleLibro.kt`; tests JVM `CacheManagerTest.kt`; instrumentado del DAO.
 
 **Interfaces:** Produces `JobState.EVICTED` (aditivo, sin migración); `ConversionJobDao.evictionCandidates(): List<ConversionJobEntity>` (DONE, libro no `pinned`, capítulo ya escuchado según `progress`, sin marcadores; orden LRU por `progress.updatedAt`), `markEvicted(...)` (limpia `audioPath`/`sidecarPath`) y `requeueEvicted(bookId)`; `CacheManager(storage, jobs).usage(): StorageUsage(audioBytes, librosBytes, stagedBytes)` + `enforceLimit(limitBytes, protegidoBookId?)` + `evictListened(protegidoBookId?) → EvictionReport(chapters, freedBytes)`; `SettingsRepository.cacheLimitBytes` (por defecto **4 GB**); `ConversionQueue.retryEvicted(bookId)`; ruta `Ruta.Almacenamiento` desde Ajustes.
 
@@ -84,7 +84,7 @@ app/.../ui/AudilibrosAppShell.kt (rutas ⋮) · app/src/androidTest/... · docs/
 
 ### Tarea 5: Cola de conversión multilibro
 
-**Files:** `data/.../ConversionJobDao.kt` (+`observeQueue`), `ConversionJobRepository.kt`, `app/.../conversion/ColaViewModel.kt` + `PantallaCola.kt`, `app/.../biblioteca/BibliotecaViewModel.kt` + `PantallaBiblioteca.kt`, `AudilibrosAppShell.kt`; tests JVM de ViewModels; instrumentado del DAO.
+**Files:** `data/.../ConversionJobDao.kt` (+`observeQueue`), `ConversionJobRepository.kt`, `app/.../conversion/ColaViewModel.kt` + `PantallaCola.kt`, `app/.../biblioteca/BibliotecaViewModel.kt` + `PantallaBiblioteca.kt`, `AureaAppShell.kt`; tests JVM de ViewModels; instrumentado del DAO.
 
 **Interfaces:** Produces `data class QueueRow(bookId, bookTitle, chapterIndex, chapterTitle, state, progress)`; `observeQueue(): Flow<List<QueueRow>>` (RUNNING primero y luego PENDING por `updatedAt`; **porcentaje**, no frases: la fila no guarda done/total y no se migra por UI); `ColaViewModel.onCancelar/onReanudar/onReintentar(bookId)`; `BibliotecaViewModel.seleccion` + `onToggleSeleccion` + `onConvertirSeleccionados` → `ConversionQueue.enqueueBook(bookId, chapters.forBook(bookId).map { it.index })` (la cola ya serializa entre libros); ruta `Ruta.Cola` en ⋮.
 

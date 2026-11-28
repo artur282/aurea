@@ -47,19 +47,19 @@ Criterio de la fase 2: una pulsación de «Leer» rinde **> 60 s de audio**, con
 8. La misma línea queda en `files/voice-report.txt` (se sobrescribe en cada
    lectura):
    ```bash
-   adb shell run-as com.artur282.audilibros cat files/voice-report.txt
+   adb shell run-as com.artur282.aurea cat files/voice-report.txt
    ```
 
 ## B. Vía tests instrumentados (`:tts:connectedDebugAndroidTest`)
 
 Los tests de `:tts` provisionan la voz aparte, en el media dir del **paquete de
-test** de la librería (`com.artur282.audilibros.tts.test`), no en el de la app:
+test** de la librería (`com.artur282.aurea.tts.test`), no en el de la app:
 
 ```bash
 export MSYS_NO_PATHCONV=1
-adb shell mkdir -p /sdcard/Android/media/com.artur282.audilibros.tts.test/voices
+adb shell mkdir -p /sdcard/Android/media/com.artur282.aurea.tts.test/voices
 adb push "C:/Users/Luis/AppData/Local/Temp/opencode/tts-spike/vits-piper-es_ES-davefx-medium" \
-  /sdcard/Android/media/com.artur282.audilibros.tts.test/voices/
+  /sdcard/Android/media/com.artur282.aurea.tts.test/voices/
 export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
 ./gradlew :tts:connectedDebugAndroidTest
 ```
@@ -81,9 +81,9 @@ adb logcat -d -s SpeechPipelineTest:V
   Cada frase imprime `rtf=…`; el informe completo queda en
   `files/tts-rtf-report.txt` del paquete de test.
 - `./gradlew :app:connectedDebugAndroidTest` (2 tests, 0 *skipped*, 0 fallos)
-  con la voz en `/sdcard/Android/media/com.artur282.audilibros/voices/`.
+  con la voz en `/sdcard/Android/media/com.artur282.aurea/voices/`.
 
-Nota: desinstalar la app borra `/sdcard/Android/media/com.artur282.audilibros/`;
+Nota: desinstalar la app borra `/sdcard/Android/media/com.artur282.aurea/`;
 si un test dice «No hay voz», repite el `adb push` correspondiente.
 
 ---
@@ -110,7 +110,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 2. Ejecuta la aceptación (importa con el `BookImporter` real y busca en SQL):
    ```bash
    ./gradlew :app:connectedDebugAndroidTest \
-     -Pandroid.testInstrumentationRunnerArguments.class=com.artur282.audilibros.biblioteca.ImportacionCorpusTest
+     -Pandroid.testInstrumentationRunnerArguments.class=com.artur282.aurea.biblioteca.ImportacionCorpusTest
    ```
 3. Evidencia: Logcat `-s ImportacionCorpusTest:V` y
    `files/importacion-corpus-report.txt` (`importados=42`, `busqueda_ms < 1000`,
@@ -124,12 +124,12 @@ adb shell input keyevent KEYCODE_WAKEUP
    notificación el progreso real y que la app no pierde el capítulo si se
    cancela.
 3. Reanudación: mata la app a mitad (`adb shell am force-stop
-   com.artur282.audilibros`), reábrela y verifica que la cola sigue por el
+   com.artur282.aurea`), reábrela y verifica que la cola sigue por el
    capítulo pendiente sin repetir los `DONE` (Room recupera `RUNNING→PENDING`).
 4. Evidencia por capítulo (duración persistida en `chapters.durationMs`, que
    habilita el desalojo al 90 % y los porcentajes de la UI):
    ```bash
-   adb shell run-as com.artur282.audilibros sqlite3 databases/audilibros.db \
+   adb shell run-as com.artur282.aurea sqlite3 databases/aurea.db \
      "SELECT chapterIndex, state, durationMs FROM conversion_jobs j LEFT JOIN chapters c USING (bookId, \"index\") WHERE bookId=(SELECT id FROM books WHERE title LIKE '%Legion%');"
    ```
    Nota: `sqlite3` no está en todos los builds; si falta, usa el detalle de la
@@ -146,12 +146,12 @@ adb shell input keyevent KEYCODE_WAKEUP
    `mediaPlayback` mantiene el audio y el progreso se guarda cada 5 s.
 3. Evidencia:
    ```bash
-   adb shell dumpsys media_session | grep -A3 audilibros
+   adb shell dumpsys media_session | grep -A3 Áurea
    adb logcat -d | grep -E "PlaybackService|ListeningSession" | tail -40
    ```
    Y en Room, el punto de reanudación avanzó:
    ```bash
-   adb shell run-as com.artur282.audilibros sqlite3 databases/audilibros.db \
+   adb shell run-as com.artur282.aurea sqlite3 databases/aurea.db \
      "SELECT bookId, chapterIndex, positionMs, updatedAt FROM progress;"
    ```
 4. Criterio: sin cortes audibles, la posición avanza y la sesión de escucha
@@ -164,7 +164,7 @@ adb shell input keyevent KEYCODE_WAKEUP
    sonido. El contrato automático es ±300 ms:
    ```bash
    ./gradlew :app:connectedDebugAndroidTest \
-     -Pandroid.testInstrumentationRunnerArguments.class=com.artur282.audilibros.player.ReadAlongAceptacionTest
+     -Pandroid.testInstrumentationRunnerArguments.class=com.artur282.aurea.player.ReadAlongAceptacionTest
    ```
    Ese test usa el sidecar real y un controlador de mentira (no arranca el
    servicio Media3); la comprobación manual en la app es la que valida el
@@ -187,7 +187,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 Criterio: 0 fallos y **0 *skipped*** en los tres módulos; los XML por test
 quedan en `<módulo>/build/outputs/androidTest-results/connected/debug/`.
 
-**Corrida rápida (política del proyecto, `.agents/skills/testing-setup/SKILL.md`):** en el día a día, JVM de los cuatro módulos + **solo las clases instrumentadas afectadas** (`-Pandroid.testInstrumentationRunnerArguments.class=…`), conservando la instalación (`-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`); el debug compila **solo arm64** por defecto (emulador: `-Paudilibros.debugAbis=x86_64,arm64-v8a`). Antes de cada corrida: `adb shell svc power stayon true` + `KEYCODE_WAKEUP`. Ojo al ruido del harness: `UiAutomation.disconnect()` puede dejar `exit 1` **con 0 fallos en el XML**; validar por XML y por `TestRunner: run finished: N tests, 0 failed`.
+**Corrida rápida (política del proyecto, `.agents/skills/testing-setup/SKILL.md`):** en el día a día, JVM de los cuatro módulos + **solo las clases instrumentadas afectadas** (`-Pandroid.testInstrumentationRunnerArguments.class=…`), conservando la instalación (`-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`); el debug compila **solo arm64** por defecto (emulador: `-Paurea.debugAbis=x86_64,arm64-v8a`). Antes de cada corrida: `adb shell svc power stayon true` + `KEYCODE_WAKEUP`. Ojo al ruido del harness: `UiAutomation.disconnect()` puede dejar `exit 1` **con 0 fallos en el XML**; validar por XML y por `TestRunner: run finished: N tests, 0 failed`.
 
 ---
 
@@ -277,13 +277,13 @@ La app instala un manejador global que escribe `crash-<timestamp>.txt` en
 
 - APK **debug** (interno, `run-as`):
   ```bash
-  adb shell run-as com.artur282.audilibros ls files/crashes
-  adb exec-out run-as com.artur282.audilibros cat files/crashes/crash-<timestamp>.txt > crash.txt
+  adb shell run-as com.artur282.aurea ls files/crashes
+  adb exec-out run-as com.artur282.aurea cat files/crashes/crash-<timestamp>.txt > crash.txt
   ```
 - APK **release** (externo, sin depurar):
   ```bash
-  adb shell ls /sdcard/Android/data/com.artur282.audilibros/files/crashes/
-  adb pull /sdcard/Android/data/com.artur282.audilibros/files/crashes/ ./crashes/
+  adb shell ls /sdcard/Android/data/com.artur282.aurea/files/crashes/
+  adb pull /sdcard/Android/data/com.artur282.aurea/files/crashes/ ./crashes/
   ```
 - El informe incluye versión, dispositivo/API, hilo, traza con causas y cola de
   logcat best-effort (1 s / 32 KB).

@@ -1,4 +1,4 @@
-# GLOSARIO — audilibros
+# GLOSARIO — Áurea
 
 > Cada término que aparece en `PLAN.md` y `ARQUITECTURA.md`, explicado en castellano y sin dar por sabido nada. Si algo de aquí no lo entiendes, ese es el hueco a leer antes de la fase correspondiente.
 

@@ -9,11 +9,11 @@ plugins {
 }
 
 android {
-    namespace = "com.artur282.audilibros"
+    namespace = "com.artur282.aurea"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.artur282.audilibros"
+        applicationId = "com.artur282.aurea"
         minSdk = 26          // Android 8: techo real de candela y suelo razonable
         targetSdk = 36       // compilamos contra 37, pero declaramos comportamiento de Android 16
         versionCode = 1
@@ -27,8 +27,8 @@ android {
                 // El AAR de sherpa-onnx trae 4 ABIs. Por defecto el debug es
                 // solo arm64-v8a (teléfono): APK ~55 MB en vez de ~90 y las
                 // instalaciones de test bajan a la mitad. Para el emulador:
-                //   ./gradlew ... -Paudilibros.debugAbis=x86_64,arm64-v8a
-                abiFilters += (providers.gradleProperty("audilibros.debugAbis").orNull
+                //   ./gradlew ... -Paurea.debugAbis=x86_64,arm64-v8a
+                abiFilters += (providers.gradleProperty("aurea.debugAbis").orNull
                     ?: "arm64-v8a").split(",").map(String::trim)
             }
         }
@@ -71,7 +71,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.work.runtime.ktx)
-    // AudilibrosDatabase expone RoomDatabase en su API; el contenedor de la app
+    // AureaDatabase expone RoomDatabase en su API; el contenedor de la app
     // construye la base de datos, así que Room tiene que estar en el classpath.
     implementation(libs.androidx.room.runtime)
     // Reproductor Media3: ExoPlayer hace sonar el audio y MediaSession lo

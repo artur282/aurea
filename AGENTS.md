@@ -1,4 +1,4 @@
-# AGENTS.md — audilibros
+# AGENTS.md — Áurea
 
 > Contexto para agentes. El detalle completo vive en `README.md`, `PLAN.md`, `ARQUITECTURA.md` e `inicio.md` (este último, §5, es la fuente más estricta de reglas).
 
@@ -9,7 +9,7 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 ## Stack
 
 - Kotlin 2.4.20 · AGP 9.4.0 (Kotlin integrado: NO aplicar `kotlin-android`) · Gradle 9.7.1 · KSP · Compose BOM 2026.09.00.
-- minSdk 26 / targetSdk 36 / compileSdk 37 · JVM 17 · app id `com.artur282.audilibros`.
+- minSdk 26 / targetSdk 36 / compileSdk 37 · JVM 17 · app id `com.artur282.aurea`.
 - sherpa-onnx v1.13.8 (AAR por JitPack) · Media3 · Room 2.8.5 · DataStore · WorkManager · Navigation Compose · Coil · pdfbox-android · jsoup.
 - Sin DI framework. Tests JUnit4 + kotlin-test; instrumentados en dispositivo real (S23).
 - `gradle/libs.versions.toml` es la única fuente de versiones; **verificar cada versión contra el repositorio real antes de agregarla**.
@@ -26,8 +26,8 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 
 - Entorno: `export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"`.
 - Build: `./gradlew assembleDebug` · por módulo: `:app:assembleDebug`, `:app:installDebug`.
-- Tests JVM: `./gradlew :core:test` (corpus opcional con `AUDILIBROS_EPUB_CORPUS`). Instrumentados: `connectedDebugAndroidTest` (requiere dispositivo).
-- Dispositivo: `adb devices` · `adb shell am start -n com.artur282.audilibros/.MainActivity` · `adb logcat Audilibros:V *:S`.
+- Tests JVM: `./gradlew :core:test` (corpus opcional con `AUREA_EPUB_CORPUS`). Instrumentados: `connectedDebugAndroidTest` (requiere dispositivo).
+- Dispositivo: `adb devices` · `adb shell am start -n com.artur282.aurea/.MainActivity` · `adb logcat AureaApp:V *:S`.
 - CLI android (Linux: `~/.local/bin/android`; Windows: `%USERPROFILE%\AppData\AndroidCLI`): `android emulator start --cold --headless lite_phone_36`, `android run --apks app/build/outputs/apk/debug/app-debug.apk`, `android screen capture`, `android layout --pretty`. Ver la sección «Banco de pruebas» abajo.
 - Detalles y knobs de tests: `docs/runbook-s23.md` e `inicio.md`.
 
@@ -36,7 +36,7 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 **Roles separados a propósito.** La **CLI** es para **probar funcionalidades** (instalar, lanzar, pulsar, escribir, leer el árbol de UI). El **AVD liviano** es solo para **ver cómo va quedando el desarrollo de manera rápida** (capturas pantalla a pantalla); no se usa para medir audio/voz ni como aceptación final: eso sigue siendo del S23.
 
 - **CLI instalada y verificada:** `curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash` → `~/.local/bin/android` (v1.1.16919734). `android init` instala el skill `android-cli`; `android skills add --all` trae los 42 skills oficiales de `https://github.com/android/skills`. Referencia: `https://developer.android.com/tools/agents/android-cli`.
-- **APK para emulador:** el debug por defecto solo trae `arm64-v8a`; para el AVD hay que compilar `./gradlew :app:assembleDebug -Paudilibros.debugAbis=x86_64` (si no, la síntesis sherpa-onnx no carga). Para el S23 se usa el APK normal.
+- **APK para emulador:** el debug por defecto solo trae `arm64-v8a`; para el AVD hay que compilar `./gradlew :app:assembleDebug -Paurea.debugAbis=x86_64` (si no, la síntesis sherpa-onnx no carga). Para el S23 se usa el APK normal.
 - **AVD liviano `lite_phone_36`:** imagen `system-images/android-36/google_apis/x86_64` (**Google APIs, sin Play Store**), `PlayStore.enabled=false`, `hw.gpu.mode=swiftshader`, `hw.ramSize=1536`, `showDeviceFrame=no`. El emulador eleva la RAM a **2560 MB** y gasta ~3,6 GB de RSS; con la imagen `android-37.0/google_apis` sube a 4096 MB y con `google_apis_playstore` a 4096 MB + GPU `auto`, que en este host de 14 GB dio ANR de System UI. API 36 coincide con el `targetSdk`.
 - **Arranque / parada (la CLI espera a que bootee):**
   ```bash
@@ -76,6 +76,6 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 - Fases 0–7 implementadas y verificadas en S23 (commit `760ed2d`); suites JVM verdes: **651 tests** (`:core` 206 · `:tts` 37 · `:data` 72 · `:app` 336), 1 *skipped* de corpus.
 - **Voz: Kokoro 82M** (multi-lang v1.0 int8) desde 2026-11-28; Piper retirado. Un paquete compartido da 3 voces ES (`ef_dora`/`em_alex`/`em_santa`); `lang="es"`, `voices.bin` y sid por voz.
 - **Buscador de libros online retirado:** no hay Gutenberg/Gutendex ni descarga de EPUB remotos; la biblioteca solo ingiere archivos locales y la red queda para el catálogo manual de voces.
-- Remoto público: `https://github.com/artur282/audilibros` (rama `main`). LICENSE GPL-3.0 ya presente en el repo (lo exige `espeak-ng` vía Kokoro/sherpa-onnx).
+- Remoto público: `https://github.com/artur282/aurea` (rama `main`). LICENSE GPL-3.0 ya presente en el repo (lo exige `espeak-ng` vía Kokoro/sherpa-onnx).
 - Aceptación manual pendiente en dispositivo: `07 - Legion.epub` completo, 30 min con la pantalla apagada y los flujos de carpeta/voces/lector.
 - Pendientes v2 (OCR, M4B con capítulos, voces por personaje, Play Store): **ideas abiertas** — se pueden explorar, no implementar sin pedido explícito.

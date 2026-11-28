@@ -1,6 +1,6 @@
 > **Actualizacion 2026-11-28:** el proyecto reemplazo Piper por **Kokoro 82M multi-lang v1.0 int8**. El contenido historico se conserva como evidencia de la fase anterior; el estado vigente esta en README.md e inicio.md.
 
-# INVESTIGACIÓN — audilibros
+# INVESTIGACIÓN — Áurea
 
 > Todo lo que en este documento está marcado con ✅ se verificó contra una fuente real (URL, ruta de fichero o medición) el 2026-09-10, salvo donde la sección indique otra fecha. Lo marcado con ⚠️ es inferencia. Lo que no se pudo verificar se dice explícitamente en la sección **Límites de este informe**.
 
@@ -211,7 +211,7 @@ Queda sin leer (no hace falta todavía): el cuerpo completo de `EnginePlayer.kt`
 
 ## 7. Fase 1 — corpus EPUB: extracción y segmentación
 
-✅ Medido el **2026-09-11** contra el corpus real de **42 EPUB** de `C:/Users/Luis/Documents/ebooks`. El test de aceptación (`EpubCorpusTest`) está *gated* por `AUDILIBROS_EPUB_CORPUS`: sin la variable se salta y la suite sigue verde. Informe completo en `core/build/reports/corpus/epub-report.txt`.
+✅ Medido el **2026-09-11** contra el corpus real de **42 EPUB** de `C:/Users/Luis/Documents/ebooks`. El test de aceptación (`EpubCorpusTest`) está *gated* por `AUREA_EPUB_CORPUS`: sin la variable se salta y la suite sigue verde. Informe completo en `core/build/reports/corpus/epub-report.txt`.
 
 | Dato | Valor medido ✅ |
 |---|---|
@@ -248,7 +248,7 @@ La comparativa BI vs segmentador es informativa, sin aserción: el segmentador p
 ### 8.1 Método
 
 - **Motor:** AAR oficial de **sherpa-onnx v1.13.8** consumido por **JitPack** (`com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.8`): **50.129.134 bytes**, idéntico byte a byte al asset `sherpa-onnx-1.13.8.aar` del release oficial (sha256 `633c2432…bd96`); contiene `classes.jar` con la API Kotlin (`com.k2fsa.sherpa.onnx.OfflineTts*`) y `jniLibs` de 4 ABIs (debug: arm64-v8a + x86_64; release: arm64-v8a). **No se vendoriza ningún binario en el repo**: se descartó la ruta «tarball → `jniLibs`» del plan original.
-- **Voz:** la oficial `vits-piper-es_ES-davefx-medium.tar.bz2` (**67.184.952 B**): `es_ES-davefx-medium.onnx` (63.149.192 B) + `tokens.txt` + `espeak-ng-data/`. Provisión sin permisos: en el emulador, `adb push` al media dir propio (`/sdcard/Android/media/com.artur282.audilibros/voices/`, se lee sin `EACCES`); en el S23, importación SAF desde la pantalla (offline; la app no añade `INTERNET`).
+- **Voz:** la oficial `vits-piper-es_ES-davefx-medium.tar.bz2` (**67.184.952 B**): `es_ES-davefx-medium.onnx` (63.149.192 B) + `tokens.txt` + `espeak-ng-data/`. Provisión sin permisos: en el emulador, `adb push` al media dir propio (`/sdcard/Android/media/com.artur282.aurea/voices/`, se lee sin `EACCES`); en el S23, importación SAF desde la pantalla (offline; la app no añade `INTERNET`).
 - **Reproducción:** `AudioTrack` propio (streaming, buffer de 4×`getMinBufferSize`) alimentado por un pipeline productor/consumidor con prefetch de la frase N+1; síntesis `OfflineTts` in-process, sin el `TextToSpeech` del sistema.
 
 ### 8.2 Medidas (emulador; S23 en §8.4)
@@ -400,7 +400,7 @@ Lo que **no** está verificado y por tanto no se usa como hecho:
 
 ✅ **Código AOSP** (`MediaProvider.ensureFileColumns`, `android-10.0.0_r47` y master): para la colección `FILES`, los directorios primarios admitidos son **`[Download, Documents]`**; `Audiobooks` solo se permite en `AUDIO_MEDIA`. `RELATIVE_PATH` documenta que el contenido debe ir bajo un directorio primario relevante al tipo. `Environment.DIRECTORY_AUDIOBOOKS = "Audiobooks"` existe (SDK 37), pero **no** como carpeta de ficheros.
 
-Consecuencia implementada: los EPUB/PDF descargados van a **`Download/Audilibros/`** (`MediaStore.Downloads` + `IS_PENDING`), y «Guardar en…» (SAF `ACTION_CREATE_DOCUMENT`) permite elegir `Audiobooks/` a mano. El **audio** convertido sí se exporta a `Audiobooks/` con `MediaStore.Audio` + `IS_PENDING` (válido para audio).
+Consecuencia implementada: los EPUB/PDF descargados van a **`Download/Aurea/`** (`MediaStore.Downloads` + `IS_PENDING`), y «Guardar en…» (SAF `ACTION_CREATE_DOCUMENT`) permite elegir `Audiobooks/` a mano. El **audio** convertido sí se exporta a `Audiobooks/` con `MediaStore.Audio` + `IS_PENDING` (válido para audio).
 
 ### 12.3 Voces en línea (sherpa-onnx / Piper)
 
@@ -423,7 +423,7 @@ Consecuencia implementada: los EPUB/PDF descargados van a **`Download/Audilibros
 
 ⚠️ **Posterior a ese cierre (Gutendex, 27 voces, captura externa de crashes):** sin re-ejecución en dispositivo (el dueño no tiene teléfono) y APK release sin reconstruir; los XML de JVM son anteriores a las fuentes de Gutendex, así que sus tests nuevos aún no tienen corrida registrada. Además, la corrida JVM diaria del rediseño UI (fase 8, 2026-09-14) arrastra **2 fallos preexistentes de `descargas/`/`gutendex/`** ⚠️ (documentados en `PLAN.md`, fase 8; ajenos al rediseño).
 
-⚠️ **Pendiente de la fase 7:** aceptación manual de los cuatro flujos con el dueño (carpeta, Gutenberg, voces, lector), `07 - Legion.epub` completo y 30 min con la pantalla apagada. El `User-Agent` real del código es `Audilibros/0.1 (Android; https://github.com/artur282)`.
+⚠️ **Pendiente de la fase 7:** aceptación manual de los cuatro flujos con el dueño (carpeta, Gutenberg, voces, lector), `07 - Legion.epub` completo y 30 min con la pantalla apagada. El `User-Agent` real del código es `Áurea/0.1 (Android; https://github.com/artur282)`.
 
 ## 12.4 Kokoro 82M reemplaza Piper (2026-11-28)
 

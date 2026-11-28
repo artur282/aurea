@@ -1,4 +1,4 @@
-# audilibros
+# Áurea
 
 App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** en audiolibros **100% offline, en el propio dispositivo**, con biblioteca completa y **read-along por frase** (el texto se resalta exactamente mientras suena).
 
@@ -37,7 +37,7 @@ Pendiente: `07 - Legion.epub` completo desde la app, 30 min de escucha con panta
 Requiere Android Studio y el SDK de Android: **`platforms;android-37.0`**, **`build-tools;36.0.0`**, **`platform-tools`**. El JDK viene incluido en Android Studio. `compileSdk 37` / `targetSdk 36` / `minSdk 26`.
 
 ```bash
-git clone https://github.com/artur282/audilibros.git
+git clone https://github.com/artur282/aurea.git
 # abrir la carpeta en Android Studio y ejecutar, o:
 ./gradlew assembleDebug
 ```
@@ -68,7 +68,7 @@ Núcleo testeable sin teléfono ni emulador:
 
 ## English
 
-**audilibros** is a native Android app (**Kotlin + Jetpack Compose**) that turns **EPUB and PDF files into audiobooks, 100% offline on-device**, with a full library and **per-sentence read-along** (the text highlights exactly as it plays).
+**Áurea** is a native Android app (**Kotlin + Jetpack Compose**) that turns **EPUB and PDF files into audiobooks, 100% offline on-device**, with a full library and **per-sentence read-along** (the text highlights exactly as it plays).
 
 - **Features**: SAF import (single files or a whole folder); Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Kokoro 82M Spanish voices running in-process, with one downloadable voice package (three speakers) verified by checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off. There is **no online book search**: the library only ingests local files; the network is used solely for the manual voice catalog, while conversion and playback stay fully offline.
 - **Status**: phases 0–7 implemented and verified on a Galaxy S23; manual on-device acceptance remains.

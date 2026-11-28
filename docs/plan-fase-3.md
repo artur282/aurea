@@ -30,7 +30,7 @@ tts/.../audio/EncoderFormat.kt          (detección API/Opus con fallback)
 tts/.../ChapterConverter.kt             (utterances → audio + sidecar + progreso/cancel)
 data/.../db/ConversionJobEntity.kt      (Room)
 data/.../db/ConversionJobDao.kt
-data/.../db/AudilibrosDatabase.kt
+data/.../db/AureaDatabase.kt
 data/.../ConversionJobRepository.kt
 data/.../db/ConversionJobDaoTest.kt     (instrumentado)
 app/.../conversion/ChapterWorker.kt     (CoroutineWorker + FGS + notificación)
@@ -62,7 +62,7 @@ app/.../conversion/PantallaConversion.kt (debug: elegir EPUB, progreso, cancelar
 
 ### Tarea 4: Room (`:data`)
 
-- [x] KSP + Room 2.8.5 (catalog): `ConversionJobEntity` (bookId, chapterIndex, state PENDING/RUNNING/DONE/FAILED, progress, error, attempts, audioPath, sidecarPath, updatedAt) + DAO (observar por libro, siguiente pendiente, marcar estados) + `AudilibrosDatabase` v1 + repositorio. *(Cierre: en fase 4 la base pasa a v2 con migración; las guardias de estado llegan en T5.)*
+- [x] KSP + Room 2.8.5 (catalog): `ConversionJobEntity` (bookId, chapterIndex, state PENDING/RUNNING/DONE/FAILED, progress, error, attempts, audioPath, sidecarPath, updatedAt) + DAO (observar por libro, siguiente pendiente, marcar estados) + `AureaDatabase` v1 + repositorio. *(Cierre: en fase 4 la base pasa a v2 con migración; las guardias de estado llegan en T5.)*
 - [x] Test instrumentado del DAO (estados y transiciones; consultas por libro).
 
 ### Tarea 5: Cola de conversión (WorkManager + FGS)

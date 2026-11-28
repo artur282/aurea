@@ -23,7 +23,7 @@
 ## Estructura de ficheros
 
 ```
-core/src/main/kotlin/com/artur282/audilibros/core/
+core/src/main/kotlin/com/artur282/aurea/core/
     model/Utterance.kt            (modificar: paragraphIndex, charStart, charEnd)
     model/ExtractedBook.kt        (nuevo: Book + Chapter)
     text/SentenceSegmenter.kt     (modificar: splitWithRanges + reglas)
@@ -39,13 +39,13 @@ core/src/main/kotlin/com/artur282/audilibros/core/
     pdf/PdfTextProvider.kt        (nuevo: contrato del seam)
     pdf/PdfBookBuilder.kt         (nuevo: páginas+outline → ExtractedBook/NeedsOcr)
 
-core/src/test/kotlin/com/artur282/audilibros/core/
+core/src/test/kotlin/com/artur282/aurea/core/
     ...espejo de los anteriores...
     epub/TestEpubBuilder.kt       (utilidad: EPUB sintético en memoria)
     epub/EpubCorpusTest.kt        (gated por env; informe de cobertura)
 
-app/src/main/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProvider.kt  (nuevo)
-app/src/androidTest/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProviderTest.kt (nuevo)
+app/src/main/kotlin/com/artur282/aurea/pdf/PdfBoxTextProvider.kt  (nuevo)
+app/src/androidTest/kotlin/com/artur282/aurea/pdf/PdfBoxTextProviderTest.kt (nuevo)
 ```
 
 ---
@@ -55,9 +55,9 @@ app/src/androidTest/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProviderTest.kt
 **Files:**
 - Modify: `gradle/libs.versions.toml`
 - Modify: `core/build.gradle.kts`
-- Modify: `core/src/main/kotlin/com/artur282/audilibros/core/model/Utterance.kt`
-- Create: `core/src/main/kotlin/com/artur282/audilibros/core/model/ExtractedBook.kt`
-- Test: `core/src/test/kotlin/com/artur282/audilibros/core/model/ExtractedBookTest.kt`
+- Modify: `core/src/main/kotlin/com/artur282/aurea/core/model/Utterance.kt`
+- Create: `core/src/main/kotlin/com/artur282/aurea/core/model/ExtractedBook.kt`
+- Test: `core/src/test/kotlin/com/artur282/aurea/core/model/ExtractedBookTest.kt`
 
 **Interfaces:**
 - Produces: `ExtractedBook(title: String, author: String?, language: String?, chapters: List<ExtractedChapter>)`
@@ -73,8 +73,8 @@ app/src/androidTest/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProviderTest.kt
 ### Tarea 2: Segmentador con rangos (`splitWithRanges`)
 
 **Files:**
-- Modify: `core/src/main/kotlin/com/artur282/audilibros/core/text/SentenceSegmenter.kt`
-- Modify: `core/src/test/kotlin/com/artur282/audilibros/core/text/SentenceSegmenterTest.kt`
+- Modify: `core/src/main/kotlin/com/artur282/aurea/core/text/SentenceSegmenter.kt`
+- Modify: `core/src/test/kotlin/com/artur282/aurea/core/text/SentenceSegmenterTest.kt`
 
 **Interfaces:**
 - Produces: `SentenceRange(text: String, start: Int, end: Int)` y `SentenceSegmenter.splitWithRanges(text): List<SentenceRange>`; `split` pasa a delegar en `splitWithRanges().map { it.text }` (los 11 tests actuales deben seguir verdes).
@@ -97,8 +97,8 @@ app/src/androidTest/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProviderTest.kt
 ### Tarea 3: `BookSegmenter` (capítulos → `List<Utterance>`)
 
 **Files:**
-- Create: `core/src/main/kotlin/com/artur282/audilibros/core/text/BookSegmenter.kt`
-- Test: `core/src/test/kotlin/com/artur282/audilibros/core/text/BookSegmenterTest.kt`
+- Create: `core/src/main/kotlin/com/artur282/aurea/core/text/BookSegmenter.kt`
+- Test: `core/src/test/kotlin/com/artur282/aurea/core/text/BookSegmenterTest.kt`
 
 **Interfaces:**
 - Consumes: `ExtractedBook`, `ExtractedChapter`, `SentenceSegmenter.splitWithRanges`, `Utterance`.
@@ -187,12 +187,12 @@ Reglas de ensamblado:
 **Files:**
 - Create: `core/src/test/.../epub/EpubCorpusTest.kt`
 
-- [x] **Step 1: TEST** gated por `AUDILIBROS_EPUB_CORPUS` (si no existe → `Assume` con mensaje). Recorre `*.epub` (42 libros):
+- [x] **Step 1: TEST** gated por `AUREA_EPUB_CORPUS` (si no existe → `Assume` con mensaje). Recorre `*.epub` (42 libros):
   - por libro: `EpubReader.read` + `BookSegmenter.segment`; calcula `cobertura = charsExtraidos / charsFuente` (fuente = suma de `body().text()` normalizado de cada doc del spine, parseado con jsoup en el test);
   - asserts: cobertura ≥ 0.99 por libro; 0 utterances vacíos; 0 párrafos en blanco; > 0 capítulos; > 0 utterances;
   - escribe `core/build/reports/corpus/epub-report.txt` (una línea por libro) y `epub-sample-1000.txt` (primeras 1000 frases para revisión humana);
   - comparativa `BreakIterator` (`java.text.BreakIterator.getSentenceInstance(Locale("es"))`) vs segmentador propio: nº de frases y cuántas terminan en abreviatura sospechosa (lista estricta: `Sr|Sra|Srta|Dr|Dra|Prof|Gral|cap|pág|EE\. UU`) → volcado al informe, sin assert.
-- [x] **Step 2: ejecutar** `AUDILIBROS_EPUB_CORPUS="C:/Users/Luis/Documents/ebooks" ./gradlew :core:test --tests '*EpubCorpusTest*'` y corregir lo que aparezca (este paso puede generar tareas correctivas: p.ej. docs sin `body`, rutas con `%20`, EPUB3 sin NCX).
+- [x] **Step 2: ejecutar** `AUREA_EPUB_CORPUS="C:/Users/Luis/Documents/ebooks" ./gradlew :core:test --tests '*EpubCorpusTest*'` y corregir lo que aparezca (este paso puede generar tareas correctivas: p.ej. docs sin `body`, rutas con `%20`, EPUB3 sin NCX).
 - [x] **Step 3: anotar** los números reales en `INVESTIGACION.md` (sección nueva «Fase 1 — corpus EPUB»).
 
 ### Tarea 8: `TextNormalizer` + diccionario de pronunciación
@@ -241,8 +241,8 @@ Heurísticas (cada una con test):
 
 **Files:**
 - Modify: `gradle/libs.versions.toml`, `app/build.gradle.kts` (dependencia + androidTest)
-- Create: `app/src/main/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProvider.kt`
-- Create: `app/src/androidTest/kotlin/com/artur282/audilibros/pdf/PdfBoxTextProviderTest.kt`
+- Create: `app/src/main/kotlin/com/artur282/aurea/pdf/PdfBoxTextProvider.kt`
+- Create: `app/src/androidTest/kotlin/com/artur282/aurea/pdf/PdfBoxTextProviderTest.kt`
 
 - [x] **Step 1:** añadir `pdfbox-android 2.0.27.0` a `:app` (Maven Central) y versiones de test AndroidX verificadas en Google Maven (`androidx.test:runner`, `androidx.test.ext:junit`).
 - [x] **Step 2:** implementar `PdfBoxTextProvider(context)`:
@@ -254,15 +254,15 @@ Heurísticas (cada una con test):
   ```bash
   export PATH="$PATH:$USERPROFILE/AppData/AndroidCLI"
   adb devices                                  # arrancar medium_phone si hace falta
-  adb push "C:/Users/Luis/Documents/libros/." /sdcard/Android/data/com.artur282.audilibros/files/pdf-corpus/
+  adb push "C:/Users/Luis/Documents/libros/." /sdcard/Android/data/com.artur282.aurea/files/pdf-corpus/
   ./gradlew :app:connectedDebugAndroidTest
-  adb shell run-as com.artur282.audilibros cat files/pdf-corpus-report.txt
+  adb shell run-as com.artur282.aurea cat files/pdf-corpus-report.txt
   ```
   Los 9 PDF deben aparecer con páginas > 0 y capítulos > 0; iterar heurísticas si no.
 
 ### Tarea 11: Aceptación y documentación
 
-- [x] **Step 1:** `time AUDILIBROS_EPUB_CORPUS="C:/Users/Luis/Documents/ebooks" ./gradlew :core:test` → verde y < 60 s (sin corpus, `./gradlew :core:test` también verde con los tests de corpus *skipped*).
+- [x] **Step 1:** `time AUREA_EPUB_CORPUS="C:/Users/Luis/Documents/ebooks" ./gradlew :core:test` → verde y < 60 s (sin corpus, `./gradlew :core:test` también verde con los tests de corpus *skipped*).
 - [x] **Step 2:** actualizar `ARQUITECTURA.md` §2 (jsoup 1.23.2; pdfbox-android solo `:app`; Readium fuera de `:core`) y §3 (seam PDF).
 - [x] **Step 3:** `INVESTIGACION.md`: tabla del *spike* EPUB (Readium vs jsoup: calidad / líneas de código), decisión y números del corpus (cobertura por libro, tamaño de muestra, comparativa BreakIterator).
 - [x] **Step 4:** `PLAN.md`: fase 1 → estado real con lo verificado; lo que quede a medias, escrito.
@@ -278,7 +278,7 @@ Heurísticas (cada una con test):
 
 ## Cierre de la fase (2026-09-11)
 
-**Aceptación (verificada):** `AUDILIBROS_EPUB_CORPUS="C:/Users/Luis/Documents/ebooks" ./gradlew :core:test --rerun-tasks` → **BUILD SUCCESSFUL en 38 s** (real 40,2 s, < 60 s), **129 tests, 0 fallos, 0 *skipped***. Sin la variable: **128 pasan + 1 *skipped*** (el test de corpus se salta con `Assume`).
+**Aceptación (verificada):** `AUREA_EPUB_CORPUS="C:/Users/Luis/Documents/ebooks" ./gradlew :core:test --rerun-tasks` → **BUILD SUCCESSFUL en 38 s** (real 40,2 s, < 60 s), **129 tests, 0 fallos, 0 *skipped***. Sin la variable: **128 pasan + 1 *skipped*** (el test de corpus se salta con `Assume`).
 
 - **EPUB:** 42/42 libros; cobertura global **0.999940** (mínima **0.999742**, `19 - La Batalla de Calth.epub`); **416130** utterances; caracteres **32343966 / 32345912**; `BreakIterator`(es) **398581** frases vs segmentador propio **404772**, con **0** finales en abreviatura sospechosa en ambos.
 - **PDF:** 9/9 en emulador `medium_phone` (API 36, corrida en frío con `skipped=0`): **2006** páginas, **334** capítulos, **4510292** caracteres. Provisión: `adb push "C:/Users/Luis/Documents/libros/." /data/local/tmp/pdf-corpus/` y `./gradlew :app:connectedDebugAndroidTest`.

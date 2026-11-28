@@ -2,5 +2,5 @@
 <resources>
     <!-- Fondo de la ventana mientras Compose arranca: el tema por defecto de la
          app es oscuro (docs/diseno-ui.md §1), así no hay destello claro. -->
-    <color name="fondo_audilibros">#12100D</color>
+    <color name="fondo_aurea">#12100D</color>
 </resources>

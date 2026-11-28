@@ -25,15 +25,15 @@
 gradle/libs.versions.toml                      (sherpa-onnx = v1.13.8)
 settings.gradle.kts                            (JitPack, justificado)
 tts/build.gradle.kts                           (dependencia + abiFilters + packaging)
-tts/src/main/kotlin/com/artur282/audilibros/tts/
+tts/src/main/kotlin/com/artur282/aurea/tts/
     TtsConfig.kt         (rutas de las 3 piezas + validación con mensaje claro)
     TtsEngine.kt         (OfflineTts: create/synthesize; errores explícitos)
     AudioPlayer.kt       (AudioTrack en streaming, buffer grande)
     SpeechPipeline.kt    (productor/consumidor: frases de :core, prefetch N+1, gap log)
-app/src/main/kotlin/com/artur282/audilibros/
+app/src/main/kotlin/com/artur282/aurea/
     voz/PantallaVoz.kt   (Compose: párrafo, botón, estado, log de huecos)
     voz/VoiceImporter.kt (copia un árbol elegido por SAF a filesDir/voices/<nombre>/)
-app/src/androidTest/kotlin/com/artur282/audilibros/tts/  (smoke instrumentado)
+app/src/androidTest/kotlin/com/artur282/aurea/tts/  (smoke instrumentado)
 ```
 
 ---
@@ -68,7 +68,7 @@ app/src/androidTest/kotlin/com/artur282/audilibros/tts/  (smoke instrumentado)
 - [x] `:app` debe aplicar `ndk.abiFilters` (debug: arm64-v8a + x86_64; release: arm64-v8a): los filtros de `:tts` NO filtran las `.so` transitivas del APK consumidor (medido: APK debug de 148.972.663 B con 4 ABIs). `:tts` aplica el filtro a su propia librería; el consumidor lo aplica a su APK.
 - [x] `PantallaVoz`: párrafo público precargado (don Quijote) segmentado y normalizado con `:core` (la importación real de EPUB llega en la fase 4: aquí la meta es la voz), botón «Leer», estado (creando motor ~21 s en emulador, frase N/M, resumen de huecos) y botón «Importar voz» (SAF `OPEN_DOCUMENT_TREE` → copia recursiva del árbol a `filesDir/voices/<nombre>/`). La voz se resuelve buscando en `voices/` (primero `filesDir`, luego `getExternalMediaDirs()`) el primer subdirectorio con las 3 piezas (`*.onnx` + `tokens.txt` + `espeak-ng-data/`). Hilos: motor y síntesis fuera del hilo principal (`viewModelScope` + `Dispatchers.Default`).
 - [x] Dependencias nuevas verificadas en Google Maven: `androidx.documentfile:documentfile 1.1.0`, `androidx.lifecycle:lifecycle-viewmodel-compose 2.11.0`. El APK debug debe bajar de 149 MB: `:app` aplica `ndk.abiFilters` (arm64-v8a + x86_64) y se comprueba el tamaño.
-- [x] Provisionar la voz de desarrollo en el emulador (build `user`, sin `adb root`): `adb push` del árbol extraído a `/sdcard/Android/media/com.artur282.audilibros/voices/` (el media dir propio se lee sin EACCES, verificado en T2). En el S23: push a `Download/` + importación SAF desde la pantalla (un toque, offline).
+- [x] Provisionar la voz de desarrollo en el emulador (build `user`, sin `adb root`): `adb push` del árbol extraído a `/sdcard/Android/media/com.artur282.aurea/voices/` (el media dir propio se lee sin EACCES, verificado en T2). En el S23: push a `Download/` + importación SAF desde la pantalla (un toque, offline).
 - [x] `android.permission.INTERNET` NO se añade: la app no descarga nada.
 
 ### Tarea 6: Medición en el S23 (paso humano)

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Audilibros</string>
+    <string name="app_name">Áurea</string>
 
     <!-- Notificación del servicio de conversión (mediaProcessing). -->
     <string name="conversion_channel">Conversión de audio</string>

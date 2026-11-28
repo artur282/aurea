@@ -1,4 +1,4 @@
-# Diseño de UI — audilibros v1 (guía para Figma)
+# Diseño de UI — Áurea v1 (guía para Figma)
 
 > Documento vivo. Nace del inventario de láminas en `pantallas/**` y de los
 > requisitos de `PLAN.md` (bloques A+B+C) y `ARQUITECTURA.md` (§8–11).

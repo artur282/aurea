@@ -30,7 +30,7 @@ data/.../BookDao.kt · ChapterDao.kt · ProgressDao.kt · BookmarkDao.kt
 data/.../CollectionDao.kt · VoiceDao.kt · ListeningSessionDao.kt
 data/.../BookRepository.kt · ProgressRepository.kt · BookmarkRepository.kt
 data/.../CollectionRepository.kt · VoiceRepository.kt · ListeningSessionRepository.kt
-data/.../LibraryQuery.kt · Migracion1a2.kt · AudilibrosDatabase.kt
+data/.../LibraryQuery.kt · Migracion1a2.kt · AureaDatabase.kt
 data/src/test/.../LibraryQueryTest.kt · BookRepositoryTest.kt
 data/src/androidTest/.../Migracion1a2Test.kt · BookDaoTest.kt
 app/.../biblioteca/BookImporter.kt
@@ -46,19 +46,19 @@ app/.../MainActivity.kt                              (sustituye el conmutador de
 
 ### Tarea 1: Room completo + migración v1→v2
 
-**Files:** entidades, DAOs y repositorios del árbol; `AudilibrosDatabase.kt`; tests `LibraryQueryTest.kt` + `BookRepositoryTest.kt` (JVM, patrón `ConversionJobRepositoryTest`) y `Migracion1a2Test.kt` + `BookDaoTest.kt` (instrumentados).
+**Files:** entidades, DAOs y repositorios del árbol; `AureaDatabase.kt`; tests `LibraryQueryTest.kt` + `BookRepositoryTest.kt` (JVM, patrón `ConversionJobRepositoryTest`) y `Migracion1a2Test.kt` + `BookDaoTest.kt` (instrumentados).
 
 **Interfaces:**
 - Consumes: `ConversionJobEntity`/`ConversionJobDao` v1 y el esquema exportado `data/schemas/.../1.json`.
 - Produces: `BookEntity(id, title, author, series, seriesIndex, language, format, sourcePath, coverPath, status, favorite, pinned, voiceId, addedAt, lastOpenedAt)`; `ChapterEntity(bookId, index, title, charCount, durationMs)`; `ProgressEntity(bookId, chapterIndex, sentenceIndex, positionMs, updatedAt, completed)`; `BookmarkEntity(id, bookId, chapterIndex, sentenceIndex, positionMs, note, createdAt)`; `CollectionEntity`/`TagEntity` + tablas cruzadas; `VoiceEntity(id, name, language, sizeBytes, speakerId, installedAt)`; `ListeningSessionEntity(id, bookId, startedAt, endedAt, listenedMs)`; `enum BookSort { RECENT, AUTHOR, SERIES, TITLE }`; `enum LibraryFilter { TODOS, CONVIRTIENDO, SIN_CONVERTIR, LISTO, ESCUCHADOS, FAVORITOS }`; `data class LibraryRow(book, runningProgress, doneChapters, totalChapters)`; `LibraryQuery.sql(sort, filter, query): String`; `BookRepository.observeLibrary(sort, filter, query): Flow<List<LibraryRow>>`, `find`, `insertImported(NewBook)`, `updateMetadata(bookId, MetadataPatch)`, `setFavorite`, `setPinned`, `touchLastOpened`, `delete`; `ProgressRepository.save/observe`; `BookmarkRepository.add/observeForBook/delete`; repos mínimos de colecciones, voces y sesiones.
 - [x] Entidades con las columnas de `ARQUITECTURA.md` §10; `voiceId` FK `ON DELETE SET NULL`; índices por `status`, `author`, `series`, `addedAt`; `id` = SHA-256 (`BookId.of`). El estado/rutas de conversión siguen **solo** en `ConversionJobEntity`; `ChapterEntity` no los duplica.
-- [x] `MIGRATION_1_2`: SQLite no añade FK con `ALTER`, así que `conversion_jobs` se **recrea** (CREATE nueva + `INSERT…SELECT` + DROP + RENAME) y se crean las tablas nuevas con sus índices; `.addMigrations(MIGRATION_1_2)` en `AudilibrosDatabase.create`. *(Cierre: además siembra un libro marcador por `bookId` de la cola v1 para que la FK no quede colgando.)*
+- [x] `MIGRATION_1_2`: SQLite no añade FK con `ALTER`, así que `conversion_jobs` se **recrea** (CREATE nueva + `INSERT…SELECT` + DROP + RENAME) y se crean las tablas nuevas con sus índices; `.addMigrations(MIGRATION_1_2)` en `AureaDatabase.create`. *(Cierre: además siembra un libro marcador por `bookId` de la cola v1 para que la FK no quede colgando.)*
 - [x] `LibraryQuery` + `@RawQuery` en `BookDao`: filtros con `EXISTS` sobre `conversion_jobs`/`progress`, búsqueda `LIKE` sobre título/autor/serie y orden por columnas; nada se ordena en memoria.
 - [x] Tests: JVM del SQL y de los repos con fake DAO; instrumentados de DAO y de migración (`MigrationTestHelper` abre v1, inserta jobs de la fase 3, migra y comprueba que siguen ahí con su FK). *(Cierre: `Migracion1a2Test` y `BookDaoTest` corrieron en el S23 dentro de los 59/59.)*
 
 ### Tarea 2: `BookImporter` (SAF + metadatos/portada + duplicados)
 
-**Files:** `core/.../epub/OpfParser.kt` · `EpubReader.kt` · `EpubCover.kt`; `app/.../biblioteca/BookImporter.kt`; `app/.../conversion/ConversionStorage.kt` (origen por formato); `AudilibrosApp.kt`; tests `core/src/test/.../EpubCoverTest.kt`, `app/src/test/.../biblioteca/BookImporterTest.kt`.
+**Files:** `core/.../epub/OpfParser.kt` · `EpubReader.kt` · `EpubCover.kt`; `app/.../biblioteca/BookImporter.kt`; `app/.../conversion/ConversionStorage.kt` (origen por formato); `AureaApp.kt`; tests `core/src/test/.../EpubCoverTest.kt`, `app/src/test/.../biblioteca/BookImporterTest.kt`.
 
 **Interfaces:**
 - Consumes: `EpubReader.read(bytes)`, `BookId.of(bytes)`, `ConversionQueue.enqueueBook`, `BookRepository.insertImported`/`ChapterRepository` (T1).
@@ -66,7 +66,7 @@ app/.../MainActivity.kt                              (sustituye el conmutador de
 - [x] SAF `OpenMultipleDocuments` (MIME EPUB + PDF), `takePersistableUriPermission` por URI y copia en streaming a `sources/<bookId>.<ext>`; portadas en `filesDir/covers/<bookId>.<ext>` (fuera de `ConversionStorage`). *(Cierre: el permiso persistible se retiró — la copia es inmediata y falla en proveedores no persistibles; escritura atómica `.part`+rename.)*
 - [x] EPUB: título/autor/idioma/serie de `EpubReader` y portada de `EpubCover`; PDF: título/autor con `pdfbox-android` (ya está en `:app`). **Decisión abierta 1:** portada PDF sin render (placeholder) y si su conversión (`PdfBoxTextProvider` + `PdfChapterSource`) entra en esta fase o se difiere. *(Resuelta: portada placeholder; los PDF con texto se registran sin cola, la conversión PDF se difiere.)*
 - [x] Duplicados por SHA-256: CONSERVAR no toca nada y lo lista; SOBRESCRIBIR actualiza metadatos/portada sin borrar conversión ni progreso. Alta `books`+`chapters` en una transacción y `queue.enqueueBook` una vez; PDF sin capa de texto → `NEEDS_OCR`, sin cola.
-- [x] `BookIntake` (fase 3) se conserva para la pantalla de depuración; `AudilibrosApp` expone `bookImporter` y `db`.
+- [x] `BookIntake` (fase 3) se conserva para la pantalla de depuración; `AureaApp` expone `bookImporter` y `db`.
 
 ### Tarea 3: Shell de navegación + tema M3
 
@@ -78,7 +78,7 @@ app/.../MainActivity.kt                              (sustituye el conmutador de
 - [x] `darkColorScheme` con primary `#F5BE58`, background `#12100D`, surface `#1C1813`, surfaceContainer `#26211A`, texto `#E9E2D8`, éxito `#85D78C`, info `#6DBBFF`, error `#FFB4AB`; Roboto Flex si está disponible. *(Cierre: Roboto Flex no viaja en el APK; se usa la del sistema hasta decidir su empaquetado.)*
 - [x] Navigation Compose (verificar `2.10.1` en Google Maven y añadir al catálogo); `Scaffold` preparado para el mini-player sin pintarlo. *(Cierre: el mini-player real llega en fase 5.)*
 - [x] `Ajustes` mínimo: versión, GPL-3.0 y «Avanzado» (PantallaVoz/PantallaConversion); diccionario y caché son fase 5–6. **Decisión abierta 2:** tema claro/sistema con DataStore en esta fase o oscuro fijo y preferencia en fase 5. *(Resuelta: tema claro/sistema con DataStore ya en fase 4.)*
-- [x] Test instrumentado: Biblioteca → Detalle → Editar y el menú ⋮ abre Voces/Ajustes. *(Cierre: `AudilibrosAppShellTest` corrió verde en el S23; la ruta de edición pasó a ser una hoja en T5.)*
+- [x] Test instrumentado: Biblioteca → Detalle → Editar y el menú ⋮ abre Voces/Ajustes. *(Cierre: `AureaAppShellTest` corrió verde en el S23; la ruta de edición pasó a ser una hoja en T5.)*
 
 ### Tarea 4: Pantalla Biblioteca
 
@@ -119,7 +119,7 @@ app/.../MainActivity.kt                              (sustituye el conmutador de
 
 **Files:** `app/src/androidTest/.../biblioteca/ImportacionCorpusTest.kt` · `BibliotecaAceptacionTest.kt`; los instrumentados de T1.
 
-- [ ] Instrumentado con el corpus: importar los **42 EPUB** de una vez → 42 filas, capítulos encolados, 0 fallos (se salta con `Assume` si falta `AUDILIBROS_EPUB_CORPUS`, patrón `EpubCorpusTest`; corre en la oleada final). *(⚠️ No se escribió/ejecutó: la rejilla se probó con 42 filas sembradas, no con los 42 ficheros reales.)*
+- [ ] Instrumentado con el corpus: importar los **42 EPUB** de una vez → 42 filas, capítulos encolados, 0 fallos (se salta con `Assume` si falta `AUREA_EPUB_CORPUS`, patrón `EpubCorpusTest`; corre en la oleada final). *(⚠️ No se escribió/ejecutó: la rejilla se probó con 42 filas sembradas, no con los 42 ficheros reales.)*
 - [x] Instrumentado: búsqueda de un título concreto mide `< 1 s`; cambiar de orden no dispara reimportación (los jobs siguen intactos). *(Cierre: cubierto por `BibliotecaPantallaTest`, verde en el S23.)*
 - [ ] Aceptación manual (emulador y S23): navegar la rejilla con carátula/autor/serie sin tartamudeo (medir jank con Android Studio y anotar), editar metadatos y verlo reflejado al volver. *(⚠️ Sin acta; pendiente junto con la importación real de los 42 desde el teléfono.)*
 - [x] `./gradlew test` verde en todos los módulos; los conectados quedan escritos y listados para la oleada final.

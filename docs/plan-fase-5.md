@@ -30,7 +30,7 @@ app/.../playback/PlaybackQueue.kt · PlaybackService.kt · PlaybackConnection.kt
 app/.../player/PlayerViewModel.kt · PantallaReproductor.kt · ReadAlongViewModel.kt · ReadAlongView.kt
 app/.../player/HojaVelocidad.kt · HojaTemporizador.kt · HojaCapitulos.kt · HojaCola.kt
 app/.../player/MarcadoresViewModel.kt · HojaMarcador.kt · ListaMarcadores.kt
-app/.../ui/AudilibrosAppShell.kt · app/.../biblioteca/PantallaDetalleLibro.kt
+app/.../ui/AureaAppShell.kt · app/.../biblioteca/PantallaDetalleLibro.kt
 app/.../biblioteca/BibliotecaViewModel.kt · CarruselContinuar.kt · data/.../LibraryQuery.kt
 data/.../settings/SettingsRepository.kt · app/src/androidTest/.../playback/… · player/…
 ```
@@ -62,7 +62,7 @@ data/.../settings/SettingsRepository.kt · app/src/androidTest/.../playback/… 
 
 ### Tarea 3: Pantalla del reproductor (Portada ⇄ Read-along)
 
-**Files:** `app/.../player/PlayerViewModel.kt`, `PantallaReproductor.kt`, `HojaVelocidad.kt`, `HojaTemporizador.kt`, `HojaCapitulos.kt`, `HojaCola.kt`; `app/.../ui/AudilibrosAppShell.kt`; `data/.../settings/SettingsRepository.kt`.
+**Files:** `app/.../player/PlayerViewModel.kt`, `PantallaReproductor.kt`, `HojaVelocidad.kt`, `HojaTemporizador.kt`, `HojaCapitulos.kt`, `HojaCola.kt`; `app/.../ui/AureaAppShell.kt`; `data/.../settings/SettingsRepository.kt`.
 
 **Interfaces:** Consumes `PlaybackConnection` (T2), `ChapterRepository`, `ConversionJobRepository.observeJobsForBook`, `ProgressRepository`, `SettingsRepository`. Produces `PlayerUiState(bookId, capítulo, título, posiciónMs, duraciónMs, isPlaying, speed, sleepRestante)`; `onPlayPause/onSeekTo/onNext/onPrevious/onSpeed/onSleep/onCapitulo/onCola`; `Ruta.Reproductor(bookId)` en el shell.
 

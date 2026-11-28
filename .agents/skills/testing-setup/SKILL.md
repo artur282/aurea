@@ -15,7 +15,7 @@ metadata:
   - coverage
 ---
 
-## Override del proyecto audilibros: pruebas siempre lo más rápidas posible
+## Override del proyecto Áurea: pruebas siempre lo más rápidas posible
 
 > Regla obligatoria del proyecto (pedida por el responsable, 2026-09-13).
 > Aplica por encima de lo que diga el resto de la skill.
@@ -25,7 +25,7 @@ metadata:
    - En el teléfono, **solo las clases afectadas** (nunca las 3 suites completas):
      `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.pkg.ClaseA,com.pkg.ClaseB`
    - Conservar la instalación entre corridas: `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` (evita reinstalar ~55 MB y no borra la voz provisionada).
-2. **Variante debug solo arm64** (el emulador ya no se usa): el debug compila `arm64-v8a` por defecto (APK ~55 MB en vez de ~90). Para el emulador: `-Paudilibros.debugAbis=x86_64,arm64-v8a`.
+2. **Variante debug solo arm64** (el emulador ya no se usa): el debug compila `arm64-v8a` por defecto (APK ~55 MB en vez de ~90). Para el emulador: `-Paurea.debugAbis=x86_64,arm64-v8a`.
 3. **Ola completa (3 suites) solo en hitos**: antes de commit, cierre de fase o entrega de APK. No en cada cambio.
 4. **Antes de cada corrida en dispositivo**: `adb shell svc power stayon true` y `adb shell input keyevent KEYCODE_WAKEUP` (el doze mata los tests de Compose).
 5. **Conexión del teléfono**: preferir USB; por Wi-Fi el serial cambia (`adb mdns services` → usar el `_adb-tls-connect._tcp` o `adb connect <ip:puerto>`). Comprobar con `adb devices` y exportar `ANDROID_SERIAL`.

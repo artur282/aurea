@@ -12,7 +12,7 @@ plugins {
 }
 
 android {
-    namespace = "com.artur282.audilibros.tts"
+    namespace = "com.artur282.aurea.tts"
     compileSdk = 37
 
     defaultConfig {
