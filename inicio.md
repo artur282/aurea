@@ -1,4 +1,4 @@
-# INICIO — audilibros
+# INICIO — Áurea
 
 Punto de entrada para empezar a desarrollar. Si acabas de abrir el repo,
 lee esto primero y después `PLAN.md` (el qué) y `ARQUITECTURA.md` (el cómo).
@@ -61,7 +61,7 @@ export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
 
 ./gradlew :core:test          # lógica pura, 217 tests (1 skipped sin corpus), < 60 s, sin dispositivo
 ./gradlew :app:installDebug   # compila e instala en el emulador
-adb shell am start -n com.artur282.audilibros/.MainActivity
+adb shell am start -n com.artur282.aurea/.MainActivity
 ```
 
 Alternativa con el CLI (requiere el APK ya construido):
@@ -126,7 +126,7 @@ Regla: **ninguna fase se abre hasta que la anterior cumple su criterio.**
 
 Stack: Kotlin **2.4.20**, AGP **9.4.0**, Gradle **9.7.1**, Compose BOM
 **2026.09.00**, JVM target **17** (JBR 25), `minSdk 26` / `targetSdk 36` /
-`compileSdk 37`, app id **`com.artur282.audilibros`** (no se cambia).
+`compileSdk 37`, app id **`com.artur282.aurea`** (no se cambia).
 
 ---
 
@@ -201,11 +201,11 @@ android layout --pretty
 
 # Dispositivo
 adb devices
-adb shell am start -n com.artur282.audilibros/.MainActivity
-adb logcat Audilibros:V *:S          # logs de la app (ajustar tag)
+adb shell am start -n com.artur282.aurea/.MainActivity
+adb logcat AureaApp:V *:S          # logs de la app (ajustar tag)
 ```
 
-**Corrida rápida (política del proyecto, `.agents/skills/testing-setup/SKILL.md`):** JVM de los cuatro módulos + **solo las clases instrumentadas afectadas** (`-Pandroid.testInstrumentationRunnerArguments.class=…`) conservando la instalación (`-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`); el debug compila **solo arm64** por defecto (para el emulador, `-Paudilibros.debugAbis=x86_64,arm64-v8a`). La ola completa de las tres suites solo en hitos.
+**Corrida rápida (política del proyecto, `.agents/skills/testing-setup/SKILL.md`):** JVM de los cuatro módulos + **solo las clases instrumentadas afectadas** (`-Pandroid.testInstrumentationRunnerArguments.class=…`) conservando la instalación (`-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`); el debug compila **solo arm64** por defecto (para el emulador, `-Paurea.debugAbis=x86_64,arm64-v8a`). La ola completa de las tres suites solo en hitos.
 
 En Android Studio: abrir la carpeta del repo y ejecutar con el **emulador
 `medium_phone`** (o el S23 cuando esté conectado) como destino. Los tests de
