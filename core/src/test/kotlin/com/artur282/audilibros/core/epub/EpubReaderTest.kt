@@ -51,6 +51,27 @@ class EpubReaderTest {
     }
 
     @Test
+    fun `descarta la pagina de aviso generada por Internet Archive`() {
+        val epub = TestEpubBuilder()
+            .chapter(
+                "notice.html",
+                null,
+                listOf(
+                    "This book was produced in EPUB format by the Internet Archive. " +
+                        "The book pages were scanned and converted automatically.",
+                ),
+            )
+            .chapter("Text/cuento.xhtml", "Cuento", listOf("Érase una vez."))
+            .build()
+
+        val book = EpubReader.read(epub)
+
+        assertEquals(listOf("Cuento"), book.chapters.map { it.title })
+        assertEquals(listOf(0), book.chapters.map { it.index })
+        assertEquals(listOf("Cuento", "Érase una vez."), book.chapters.single().paragraphs)
+    }
+
+    @Test
     fun `propaga la serie de calibre al libro extraido`() {
         val epub = TestEpubBuilder()
             .chapter("Text/uno.xhtml", "Uno", listOf("Texto."))

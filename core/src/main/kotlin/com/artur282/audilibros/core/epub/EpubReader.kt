@@ -29,6 +29,9 @@ object EpubReader {
     private const val PARENT_DIRECTORY = ".."
     private const val HEADINGS_SELECTOR = "h1, h2, h3, h4, h5, h6"
     private const val BYTE_ORDER_MARK = "\uFEFF"
+    private const val NOTICE_FILE = "notice.html"
+    private const val ARCHIVE_NOTICE =
+        "This book was produced in EPUB format by the Internet Archive."
 
     /** Extrae metadatos y capítulos del EPUB [bytes]. */
     fun read(bytes: ByteArray): ExtractedBook {
@@ -67,7 +70,7 @@ object EpubReader {
         spineDocs.forEach { doc ->
             val xhtml = entries.getValue(doc).decodeText()
             val paragraphs = XhtmlTextExtractor.paragraphs(xhtml)
-            if (paragraphs.isNotEmpty()) {
+            if (paragraphs.isNotEmpty() && !isArchiveNotice(doc, paragraphs)) {
                 chapters += ExtractedChapter(
                     index = chapters.size,
                     title = tocTitles[doc] ?: documentTitle(xhtml),
@@ -77,6 +80,17 @@ object EpubReader {
         }
         return chapters
     }
+
+    /**
+     * Los EPUB que Internet Archive genera por OCR incluyen su aviso de
+     * escaneado como primer documento del spine. No es contenido del libro y
+     * acabaría como capítulo 1 (leído en voz alta con la voz del libro). Se
+     * reconoce por nombre de fichero **y** texto, para no descartar un
+     * `notice.html` legítimo de otra editorial.
+     */
+    private fun isArchiveNotice(doc: String, paragraphs: List<String>): Boolean =
+        doc.substringAfterLast(PATH_SEPARATOR).equals(NOTICE_FILE, ignoreCase = true) &&
+            paragraphs.take(2).any { it.contains(ARCHIVE_NOTICE, ignoreCase = true) }
 
     private fun documentTitle(xhtml: String): String? {
         val document = Jsoup.parse(xhtml)
