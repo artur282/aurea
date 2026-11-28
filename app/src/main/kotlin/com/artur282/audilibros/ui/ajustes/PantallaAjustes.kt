@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.artur282.audilibros.R
-import com.artur282.audilibros.almacenamiento.BibliotecaPublicaMediaStore
 import com.artur282.audilibros.data.settings.AjustesDeAudio
 import com.artur282.audilibros.data.settings.AjustesDeCache
 import com.artur282.audilibros.data.settings.AjustesDeLectura
@@ -184,9 +183,9 @@ fun PantallaAjustes(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Copia pública por defecto: " +
-                    "${BibliotecaPublicaMediaStore.AUDILIBROS_PUBLIC_DIR} (visible en " +
-                    "Archivos → Descargas). La red solo se usa para descargas manuales.",
+                text = "El audio convertido se exporta a la carpeta pública " +
+                    "«Audiobooks» del dispositivo. La red solo se usa para el " +
+                    "catálogo manual de voces.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

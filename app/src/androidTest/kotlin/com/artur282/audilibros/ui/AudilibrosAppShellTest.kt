@@ -13,7 +13,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.artur282.audilibros.AudilibrosApp
 import com.artur282.audilibros.data.NewBook
 import com.artur282.audilibros.data.settings.ThemeMode
-import com.artur282.audilibros.gutendex.TAG_BUSQUEDA_GUTENBERG
 import com.artur282.audilibros.ui.theme.AudilibrosTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -103,12 +102,12 @@ class AudilibrosAppShellTest {
     }
 
     @Test
-    fun elMenuAbreGutenbergYSuBuscador() {
+    fun elMenuYaNoOfreceLaBusquedaDeLibrosOnline() {
         compose.onNodeWithContentDescription("Más opciones").performClick()
-        compose.onNodeWithText("Gutenberg").performClick()
 
-        compose.onNodeWithTag(TAG_BUSQUEDA_GUTENBERG).assertIsDisplayed()
-        compose.onNodeWithText("Busca un libro de dominio público").assertIsDisplayed()
+        compose.onNodeWithText("Voces").assertIsDisplayed()
+        compose.onNodeWithText("Gutenberg").assertDoesNotExist()
+        compose.onNodeWithText("Buscar en Gutenberg").assertDoesNotExist()
     }
 
     @Test

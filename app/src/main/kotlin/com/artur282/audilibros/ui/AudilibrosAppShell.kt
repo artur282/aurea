@@ -58,8 +58,6 @@ import com.artur282.audilibros.data.settings.AjustesDeReproduccion
 import com.artur282.audilibros.data.settings.ThemeMode
 import com.artur282.audilibros.estadisticas.EstadisticasViewModel
 import com.artur282.audilibros.estadisticas.PantallaEstadisticas
-import com.artur282.audilibros.gutendex.GutenbergViewModel
-import com.artur282.audilibros.gutendex.PantallaGutenberg
 import com.artur282.audilibros.lector.LectorViewModel
 import com.artur282.audilibros.lector.PantallaLector
 import com.artur282.audilibros.playback.PlayerUiState
@@ -102,9 +100,6 @@ sealed interface Ruta {
 
     /** Colecciones, etiquetas y series (fase 8, pantalla nueva). */
     data object Colecciones : Ruta
-
-    /** Búsqueda y descarga de dominio público de Project Gutenberg (fase 7). */
-    data object Gutenberg : Ruta
 
     /**
      * Modo lectura de [bookId]; [chapterIndex] es un inicio explícito y `null`
@@ -158,7 +153,6 @@ fun AudilibrosAppShell(
                 hayAtras = navController.previousBackStackEntry != null,
                 onAlternarBusqueda = { buscandoBiblioteca = !buscandoBiblioteca },
                 onAtras = { navController.navigateUp() },
-                onGutenberg = { navController.ir(Ruta.Gutenberg) },
                 onVoces = { navController.ir(Ruta.Voces) },
                 onCola = { navController.ir(Ruta.Cola) },
                 onEstadisticas = { navController.ir(Ruta.Estadisticas) },
@@ -193,7 +187,6 @@ fun AudilibrosAppShell(
                     viewModel = biblioteca,
                     onAbrirDetalle = { id -> navController.ir(Ruta.Detalle(id)) },
                     onReproducir = { id -> navController.ir(Ruta.Reproductor(id)) },
-                    onBuscarGutenberg = { navController.ir(Ruta.Gutenberg) },
                     buscadorVisible = buscandoBiblioteca,
                     onCerrarBuscador = { buscandoBiblioteca = false },
                 )
@@ -282,12 +275,6 @@ fun AudilibrosAppShell(
                     ),
                 )
                 PantallaLector(viewModel = lector)
-            }
-            composable(Rutas.GUTENBERG) {
-                val app = LocalContext.current.applicationContext as AudilibrosApp
-                val gutenberg: GutenbergViewModel =
-                    viewModel(factory = GutenbergViewModel.factory(app))
-                PantallaGutenberg(viewModel = gutenberg)
             }
             composable(Rutas.VOCES) {
                 val app = LocalContext.current.applicationContext as AudilibrosApp
@@ -404,7 +391,6 @@ private fun BarraSuperior(
     hayAtras: Boolean,
     onAlternarBusqueda: () -> Unit,
     onAtras: () -> Unit,
-    onGutenberg: () -> Unit,
     onVoces: () -> Unit,
     onCola: () -> Unit,
     onEstadisticas: () -> Unit,
@@ -462,7 +448,6 @@ private fun BarraSuperior(
                 )
             }
             DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                OpcionDeMenu("Gutenberg", onGutenberg) { menuAbierto = false }
                 OpcionDeMenu("Voces", onVoces) { menuAbierto = false }
                 OpcionDeMenu("Cola de conversión", onCola) { menuAbierto = false }
                 OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
@@ -516,7 +501,6 @@ private fun tituloDe(ruta: String?): String = when (ruta) {
     Rutas.ALMACENAMIENTO -> "Almacenamiento"
     Rutas.VOZ -> "Voz"
     Rutas.CONVERSION -> "Conversión"
-    Rutas.GUTENBERG -> "Gutenberg"
     Rutas.COLECCIONES -> "Colecciones"
     else -> "Biblioteca"
 }
@@ -534,7 +518,6 @@ private object Rutas {
     const val ALMACENAMIENTO = "ajustes/almacenamiento"
     const val VOZ = "avanzado/voz"
     const val CONVERSION = "avanzado/conversion"
-    const val GUTENBERG = "gutenberg"
     const val COLECCIONES = "colecciones"
     const val ARG_BOOK_ID = "bookId"
     const val ARG_CAPITULO = "capitulo"
@@ -553,7 +536,6 @@ private object Rutas {
         Ruta.Almacenamiento -> ALMACENAMIENTO
         Ruta.VozAvanzado -> VOZ
         Ruta.ConversionAvanzado -> CONVERSION
-        Ruta.Gutenberg -> GUTENBERG
         Ruta.Colecciones -> COLECCIONES
     }
 

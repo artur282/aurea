@@ -57,9 +57,10 @@ class ColaGlobalPantallaTest {
             SchedulerSinTrabajos,
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
+        val viewModel = ColaGlobalViewModel(repository, queue)
         compose.setContent {
             AudilibrosTheme {
-                PantallaColaGlobal(ColaGlobalViewModel(repository, queue))
+                PantallaColaGlobal(viewModel)
             }
         }
     }

@@ -1,6 +1,5 @@
 package com.artur282.audilibros.red
 
-import com.artur282.audilibros.descargas.SinEpubException
 import com.artur282.audilibros.voz.descarga.ChecksumInvalidoException
 import java.io.IOException
 import java.net.ConnectException
@@ -36,16 +35,12 @@ class MensajeDeRedTest {
         )
         assertEquals(
             "El servidor está ocupado (HTTP 429). Vuelve a intentarlo.",
-            MensajeDeRed.desde(ErrorHttp(429, "https://gutendex.com/x")),
+            MensajeDeRed.desde(ErrorHttp(429, "https://huggingface.co/x")),
         )
     }
 
     @Test
-    fun `la corrupta y el libro sin epub tienen su mensaje del plan`() {
-        assertEquals(
-            "Este libro no ofrece EPUB",
-            MensajeDeRed.desde(SinEpubException()),
-        )
+    fun `la descarga corrupta tiene su mensaje`() {
         assertEquals(
             "La descarga llegó corrupta; se descartó",
             MensajeDeRed.desde(ChecksumInvalidoException("voz.onnx")),

@@ -6,8 +6,6 @@ import android.os.Build
 import android.util.Log
 import androidx.work.Configuration
 import androidx.work.WorkManager
-import com.artur282.audilibros.almacenamiento.BibliotecaPublica
-import com.artur282.audilibros.almacenamiento.BibliotecaPublicaMediaStore
 import com.artur282.audilibros.almacenamiento.CacheManager
 import com.artur282.audilibros.almacenamiento.ExportadorDeAudio
 import com.artur282.audilibros.almacenamiento.ExportarAudiobooks
@@ -41,9 +39,6 @@ import com.artur282.audilibros.data.ListeningSessionRepository
 import com.artur282.audilibros.data.ProgressRepository
 import com.artur282.audilibros.data.VoiceRepository
 import com.artur282.audilibros.data.settings.SettingsRepository
-import com.artur282.audilibros.descargas.BookDownloader
-import com.artur282.audilibros.gutendex.ClienteGutendex
-import com.artur282.audilibros.gutendex.ClienteGutendexHttp
 import com.artur282.audilibros.lector.FuenteDeTextoDeApp
 import com.artur282.audilibros.lector.FuenteDeTextoDeLibro
 import com.artur282.audilibros.lector.LectorTextCache
@@ -191,30 +186,9 @@ class AudilibrosApp : Application(), Configuration.Provider {
 
     /**
      * Descarga HTTPS reanudable por `Range`, con `User-Agent` identificable.
-     * Sólo la usan las pantallas de descarga manual (Gutenberg, voces).
+     * Sólo la usa el catálogo de voces online.
      */
     val descargadorHttp: DescargadorHttp by lazy { DescargadorHttpUrlConnection() }
-
-    /** Búsqueda paginada en Gutendex (Project Gutenberg), con ritmo y caché. */
-    val clienteGutendex: ClienteGutendex by lazy {
-        ClienteGutendexHttp(descargadorHttp)
-    }
-
-    /**
-     * Copia pública en `Download/Audilibros/` (MediaStore, API 29+). En API
-     * 26–28 devuelve `null` y la pantalla ofrece «Guardar en…».
-     */
-    val bibliotecaPublica: BibliotecaPublica by lazy { BibliotecaPublicaMediaStore(this) }
-
-    /** Descarga + integridad + copia pública + auto-alta de un EPUB público. */
-    val bookDownloader: BookDownloader by lazy {
-        BookDownloader(
-            http = descargadorHttp,
-            importer = { documento -> bookImporter.importDocuments(listOf(documento)) },
-            publica = bibliotecaPublica,
-            descargasDir = File(filesDir, "descargas"),
-        )
-    }
 
     /** Exporta el audio convertido a la carpeta pública `Audiobooks/`. */
     val exportarAudiobooks: ExportadorDeAudio by lazy {

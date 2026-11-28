@@ -106,3 +106,13 @@ class ExportarAudiobooks(
         val EXTENSIONES = setOf("ogg", "m4a", "mp3", "aac", "opus", "wav")
     }
 }
+
+/**
+ * Nombre de fichero seguro para `DISPLAY_NAME`: sin rutas, sin caracteres
+ * prohibidos y nunca vacío ni `.`/`..`. Conserva la extensión.
+ */
+internal fun nombreSeguroParaMediaStore(nombre: String): String {
+    val sinRutas = nombre.substringAfterLast('/').substringAfterLast('\\').trim()
+    val saneado = sinRutas.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_")
+    return saneado.takeIf { it.isNotEmpty() && it != "." && it != ".." } ?: "audio"
+}

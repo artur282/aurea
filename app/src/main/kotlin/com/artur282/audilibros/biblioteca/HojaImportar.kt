@@ -26,16 +26,15 @@ import com.artur282.audilibros.ui.kit.HojaBase
 const val TAG_HOJA_IMPORTAR = "hoja-importar"
 
 /**
- * Hoja de importación de la Biblioteca: ficheros sueltos, una carpeta entera o
- * el buscador de Project Gutenberg. El dueño del estado (abierta/cerrada) es
- * [ContenidoBiblioteca]; aquí sólo se pintan las opciones.
+ * Hoja de importación de la Biblioteca: ficheros sueltos o una carpeta entera.
+ * El dueño del estado (abierta/cerrada) es [ContenidoBiblioteca]; aquí sólo se
+ * pintan las opciones.
  */
 @Composable
 internal fun HojaImportar(
     onDismiss: () -> Unit,
     onElegirArchivos: () -> Unit,
     onEscanearCarpeta: () -> Unit,
-    onBuscarGutenberg: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     HojaBase(onDismiss = onDismiss, modifier = modifier.testTag(TAG_HOJA_IMPORTAR)) {
@@ -53,14 +52,8 @@ internal fun HojaImportar(
         OpcionDeImportacion(
             icono = R.drawable.ic_folder_open,
             titulo = "Escanear carpeta",
-            descripcion = "Todos los EPUB y PDF de la carpeta y sus subcarpetas",
+            descripcion = "Elegí una subcarpeta con EPUB/PDF (Android no permite Descargas)",
             onClick = onEscanearCarpeta,
-        )
-        OpcionDeImportacion(
-            icono = R.drawable.ic_explore,
-            titulo = "Buscar en Gutenberg",
-            descripcion = "Libros de dominio público de Project Gutenberg",
-            onClick = onBuscarGutenberg,
         )
         Box(modifier = Modifier.padding(bottom = 24.dp))
     }

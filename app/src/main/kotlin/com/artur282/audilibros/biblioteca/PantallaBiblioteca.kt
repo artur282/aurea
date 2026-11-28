@@ -80,7 +80,6 @@ fun PantallaBiblioteca(
     viewModel: BibliotecaViewModel,
     onAbrirDetalle: (String) -> Unit,
     onReproducir: (String) -> Unit,
-    onBuscarGutenberg: () -> Unit = {},
     buscadorVisible: Boolean = false,
     onCerrarBuscador: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -106,8 +105,8 @@ fun PantallaBiblioteca(
         onFilter = viewModel::onFilter,
         onElegirArchivos = { picker.launch(TIPOS_IMPORTABLES) },
         onEscanearCarpeta = { arbol.launch(null) },
-        onBuscarGutenberg = onBuscarGutenberg,
         onReintentar = viewModel::reintentar,
+        onDescartarInforme = viewModel::onDescartarInforme,
         onCancelarImportacion = viewModel::onCancelarImportacion,
         onPulsacionLarga = viewModel::onPulsacionLarga,
         onToggleSeleccion = viewModel::onToggleSeleccion,
@@ -130,8 +129,8 @@ internal fun ContenidoBiblioteca(
     onFilter: (LibraryFilter) -> Unit,
     onElegirArchivos: () -> Unit,
     onEscanearCarpeta: () -> Unit,
-    onBuscarGutenberg: () -> Unit,
     onReintentar: () -> Unit,
+    onDescartarInforme: () -> Unit,
     onCancelarImportacion: () -> Unit,
     onPulsacionLarga: (String) -> Unit,
     onToggleSeleccion: (String) -> Unit,
@@ -156,8 +155,20 @@ internal fun ContenidoBiblioteca(
             AvisoDeImportacion(
                 state = state,
                 onReintentar = onReintentar,
+                onDescartarInforme = onDescartarInforme,
                 onCancelarImportacion = onCancelarImportacion,
             )
+            // El campo vive fuera del estado de la lista: con la biblioteca
+            // vacía o sin coincidencias debe seguir visible para poder
+            // corregir la consulta (antes desaparecía al no haber rejilla).
+            if (buscadorVisible) {
+                CampoBusquedaBiblioteca(
+                    query = state.query,
+                    onQuery = onQuery,
+                    onCerrar = onCerrarBuscador,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             when {
                 state.loading -> CargandoBiblioteca()
                 state.estaVacia -> EstadoVacio(
@@ -166,16 +177,11 @@ internal fun ContenidoBiblioteca(
                     texto = "Importa tus EPUB o PDF y empieza a escuchar.",
                     modifier = Modifier.fillMaxSize(),
                     accion = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            com.artur282.audilibros.ui.kit.BotonPrimario(
-                                texto = "Importar primer libro",
-                                onClick = abrirHojaImportar,
-                                icono = painterResource(R.drawable.ic_add),
-                            )
-                            TextButton(onClick = onBuscarGutenberg) {
-                                Text("Buscar en Gutenberg")
-                            }
-                        }
+                        com.artur282.audilibros.ui.kit.BotonPrimario(
+                            texto = "Importar primer libro",
+                            onClick = abrirHojaImportar,
+                            icono = painterResource(R.drawable.ic_add),
+                        )
                     },
                 )
                 state.sinResultados -> EstadoVacio(
@@ -199,8 +205,6 @@ internal fun ContenidoBiblioteca(
                 )
                 else -> RejillaBiblioteca(
                     state = state,
-                    buscadorVisible = buscadorVisible,
-                    onCerrarBuscador = onCerrarBuscador,
                     onAbrirDetalle = onAbrirDetalle,
                     onReproducir = onReproducir,
                     onQuery = onQuery,
@@ -211,18 +215,22 @@ internal fun ContenidoBiblioteca(
                 )
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = abrirHojaImportar,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            icon = {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-            },
-            text = { Text("Importar", fontWeight = FontWeight.SemiBold) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-        )
+        // Durante una importación manda el banner de progreso (con Cancelar):
+        // un FAB activo abriría una hoja cuyo efecto se ignora en silencio.
+        if (state.importing == null) {
+            ExtendedFloatingActionButton(
+                onClick = abrirHojaImportar,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                icon = {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                },
+                text = { Text("Importar", fontWeight = FontWeight.SemiBold) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+            )
+        }
         if (hojaImportarAbierta) {
             HojaImportar(
                 onDismiss = { hojaImportarAbierta = false },
@@ -233,10 +241,6 @@ internal fun ContenidoBiblioteca(
                 onEscanearCarpeta = {
                     hojaImportarAbierta = false
                     onEscanearCarpeta()
-                },
-                onBuscarGutenberg = {
-                    hojaImportarAbierta = false
-                    onBuscarGutenberg()
                 },
             )
         }
@@ -284,8 +288,6 @@ private fun BarraSeleccion(
 @Composable
 private fun RejillaBiblioteca(
     state: BibliotecaUiState,
-    buscadorVisible: Boolean,
-    onCerrarBuscador: () -> Unit,
     onAbrirDetalle: (String) -> Unit,
     onReproducir: (String) -> Unit,
     onQuery: (String) -> Unit,
@@ -303,16 +305,6 @@ private fun RejillaBiblioteca(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (buscadorVisible) {
-            item(key = "buscador", span = { GridItemSpan(maxLineSpan) }) {
-                CampoBusquedaBiblioteca(
-                    query = state.query,
-                    onQuery = onQuery,
-                    onCerrar = onCerrarBuscador,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-            }
-        }
         if (state.continuarEscuchando.isNotEmpty()) {
             item(key = "continuar", span = { GridItemSpan(maxLineSpan) }) {
                 CabeceraDeSesion(
@@ -407,6 +399,7 @@ private fun CabeceraDeSesion(minutosHoyMs: Long, modifier: Modifier = Modifier) 
 private fun AvisoDeImportacion(
     state: BibliotecaUiState,
     onReintentar: () -> Unit,
+    onDescartarInforme: () -> Unit,
     onCancelarImportacion: () -> Unit,
 ) {
     val importing = state.importing
@@ -460,13 +453,17 @@ private fun AvisoDeImportacion(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
-                Text(
-                    text = "Importados ${informe.imported.size} · " +
-                        "Duplicados ${informe.duplicates.size} · " +
-                        "Fallos ${informe.failed.size}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Importados ${informe.imported.size} · " +
+                            "Duplicados ${informe.duplicates.size} · " +
+                            "Fallos ${informe.failed.size}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDescartarInforme) { Text("Ocultar") }
+                }
                 informe.failed.take(2).forEach { fallo ->
                     Text(
                         text = "${fallo.title}: ${fallo.reason}",
@@ -537,8 +534,8 @@ private fun PreviewBibliotecaVacia() {
             onFilter = {},
             onElegirArchivos = {},
             onEscanearCarpeta = {},
-            onBuscarGutenberg = {},
             onReintentar = {},
+            onDescartarInforme = {},
             onCancelarImportacion = {},
             onPulsacionLarga = {},
             onToggleSeleccion = {},
@@ -566,8 +563,8 @@ private fun PreviewBibliotecaConLibros() {
             onFilter = {},
             onElegirArchivos = {},
             onEscanearCarpeta = {},
-            onBuscarGutenberg = {},
             onReintentar = {},
+            onDescartarInforme = {},
             onCancelarImportacion = {},
             onPulsacionLarga = {},
             onToggleSeleccion = {},

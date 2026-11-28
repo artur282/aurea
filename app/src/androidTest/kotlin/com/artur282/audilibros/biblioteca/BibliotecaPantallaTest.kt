@@ -132,25 +132,27 @@ class BibliotecaPantallaTest {
     }
 
     @Test
-    fun laBibliotecaVaciaOfreceImportar() {
+    fun laBibliotecaVaciaOfreceImportarYNoBuscarOnline() {
         compose.waitUntil(TIMEOUT) { !viewModel.uiState.value.loading }
 
         compose.onNodeWithText("Importar primer libro").assertIsDisplayed()
+        compose.onNodeWithTag(TAG_CAMPO_BUSQUEDA).assertIsDisplayed()
+        compose.onNodeWithText("Buscar en Gutenberg").assertDoesNotExist()
     }
 
     @Test
-    fun elFabAbreLaHojaConLasTresOpcionesDeImportacion() {
+    fun elFabAbreLaHojaConLasDosOpcionesLocalesDeImportacion() {
         compose.waitUntil(TIMEOUT) { !viewModel.uiState.value.loading }
 
         compose.onNodeWithText("Importar").performClick()
 
         compose.onNodeWithText("Elegir archivos").assertIsDisplayed()
         compose.onNodeWithText("Escanear carpeta").assertIsDisplayed()
-        compose.onNodeWithText("Buscar en Gutenberg").assertIsDisplayed()
+        compose.onNodeWithText("Buscar en Gutenberg").assertDoesNotExist()
     }
 
     @Test
-    fun unaBusquedaSinResultadosLoDiceYPermiteLimpiarla() {
+    fun unaBusquedaSinResultadosLoDiceYMantieneElCampoParaCorregirla() {
         runBlocking { insertar(1) }
         esperarFilas(1)
 
@@ -158,6 +160,7 @@ class BibliotecaPantallaTest {
         compose.waitUntil(TIMEOUT) { viewModel.uiState.value.sinResultados }
 
         compose.onNodeWithText("Sin resultados").assertIsDisplayed()
+        compose.onNodeWithTag(TAG_CAMPO_BUSQUEDA).assertIsDisplayed()
         compose.onNodeWithText("Limpiar búsqueda").performClick()
         compose.waitUntil(TIMEOUT) { viewModel.uiState.value.query.isEmpty() }
     }

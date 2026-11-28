@@ -168,6 +168,11 @@ class BibliotecaViewModel(
         ultimaImportacion?.let(::lanzarImportacion)
     }
 
+    /** Cierra el informe de la última importación (importados/duplicados/fallos). */
+    fun onDescartarInforme() {
+        _uiState.update { it.copy(importReport = null) }
+    }
+
     /** Pulsación larga: entra en modo selección marcando el libro pulsado. */
     fun onPulsacionLarga(bookId: String) {
         _uiState.update { it.copy(seleccion = it.seleccion + bookId) }

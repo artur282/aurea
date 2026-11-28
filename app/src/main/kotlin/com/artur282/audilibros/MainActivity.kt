@@ -4,16 +4,21 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.artur282.audilibros.data.settings.ThemeMode
 import com.artur282.audilibros.ui.AudilibrosAppShell
 import com.artur282.audilibros.ui.onboarding.PantallaPrimerArranque
 import com.artur282.audilibros.ui.theme.AudilibrosTheme
+import com.artur282.audilibros.ui.theme.shouldUseDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +37,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as AudilibrosApp
         app.conversionQueue.start()
@@ -40,6 +46,16 @@ class MainActivity : ComponentActivity() {
             val themeMode by app.settings.themeMode.collectAsState(initial = ThemeMode.OSCURO)
             val primerArranque by app.settings.primerArranqueCompletado
                 .collectAsState(initial = null)
+            // Con edge-to-edge las barras son transparentes sobre el fondo de
+            // la app: sus iconos deben seguir el tema efectivo (oscuro/claro),
+            // no el del sistema, o desaparecen en CLARO.
+            val oscuro = shouldUseDarkTheme(themeMode, isSystemInDarkTheme())
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !oscuro
+                    isAppearanceLightNavigationBars = !oscuro
+                }
+            }
             AudilibrosTheme(themeMode = themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (primerArranque) {

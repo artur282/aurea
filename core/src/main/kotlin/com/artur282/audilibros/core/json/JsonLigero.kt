@@ -9,7 +9,7 @@ class JsonFormatException(message: String) : IllegalArgumentException(message)
 
 /**
  * Valor JSON genérico: la representación mínima que necesitan los parsers de
- * las APIs (Gutendex, Hugging Face y los sidecars). Los objetos conservan el
+ * las APIs (Hugging Face y los sidecars). Los objetos conservan el
  * orden de las claves del documento.
  */
 sealed interface JsonValor {
