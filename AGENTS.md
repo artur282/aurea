@@ -28,8 +28,40 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 - Build: `./gradlew assembleDebug` · por módulo: `:app:assembleDebug`, `:app:installDebug`.
 - Tests JVM: `./gradlew :core:test` (corpus opcional con `AUDILIBROS_EPUB_CORPUS`). Instrumentados: `connectedDebugAndroidTest` (requiere dispositivo).
 - Dispositivo: `adb devices` · `adb shell am start -n com.artur282.audilibros/.MainActivity` · `adb logcat Audilibros:V *:S`.
-- CLI android (en `%USERPROFILE%\AppData\AndroidCLI`): `android emulator start medium_phone`, `android run --apks app/build/outputs/apk/debug/app-debug.apk`, `android screen capture`, `android layout --pretty`.
+- CLI android (Linux: `~/.local/bin/android`; Windows: `%USERPROFILE%\AppData\AndroidCLI`): `android emulator start --cold --headless lite_phone_36`, `android run --apks app/build/outputs/apk/debug/app-debug.apk`, `android screen capture`, `android layout --pretty`. Ver la sección «Banco de pruebas» abajo.
 - Detalles y knobs de tests: `docs/runbook-s23.md` e `inicio.md`.
+
+## Banco de pruebas: Android CLI + AVD liviano (2026-11-28)
+
+**Roles separados a propósito.** La **CLI** es para **probar funcionalidades** (instalar, lanzar, pulsar, escribir, leer el árbol de UI). El **AVD liviano** es solo para **ver cómo va quedando el desarrollo de manera rápida** (capturas pantalla a pantalla); no se usa para medir audio/voz ni como aceptación final: eso sigue siendo del S23.
+
+- **CLI instalada y verificada:** `curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash` → `~/.local/bin/android` (v1.1.16919734). `android init` instala el skill `android-cli`; `android skills add --all` trae los 42 skills oficiales de `https://github.com/android/skills`. Referencia: `https://developer.android.com/tools/agents/android-cli`.
+- **APK para emulador:** el debug por defecto solo trae `arm64-v8a`; para el AVD hay que compilar `./gradlew :app:assembleDebug -Paudilibros.debugAbis=x86_64` (si no, la síntesis sherpa-onnx no carga). Para el S23 se usa el APK normal.
+- **AVD liviano `lite_phone_36`:** imagen `system-images/android-36/google_apis/x86_64` (**Google APIs, sin Play Store**), `PlayStore.enabled=false`, `hw.gpu.mode=swiftshader`, `hw.ramSize=1536`, `showDeviceFrame=no`. El emulador eleva la RAM a **2560 MB** y gasta ~3,6 GB de RSS; con la imagen `android-37.0/google_apis` sube a 4096 MB y con `google_apis_playstore` a 4096 MB + GPU `auto`, que en este host de 14 GB dio ANR de System UI. API 36 coincide con el `targetSdk`.
+- **Arranque / parada (la CLI espera a que bootee):**
+  ```bash
+  android emulator list
+  android emulator start --cold --headless lite_phone_36
+  android emulator stop lite_phone_36
+  ```
+- **Flujo funcional con la CLI** (comandos usados de verdad en este repo):
+  ```bash
+  android install --apks=app/build/outputs/apk/debug/app-debug.apk   # install.normal: 60,97 MB
+  android run --apks=app/build/outputs/apk/debug/app-debug.apk       # delta install: 1,02 MB (98,33 % menos)
+  android input tap "txt=Continuar"
+  android input tap "id=com.android.permissioncontroller:id/permission_allow_button"
+  android input text "quijote" "clz=EditText"
+  android input key back
+  android layout --pretty                                            # árbol de UI / textos
+  ```
+  Los selectores son `clave=valor` sobre propiedades de accesibilidad (`txt`, `id`, `desc`, `clz`, `clickable`), no coordenadas. Para el diálogo del sistema hace falta su `resource-id`, no el texto de la app.
+- **Flujo visual rápido con el AVD liviano:**
+  ```bash
+  android screen capture --output=/tmp/opencode/ui.png
+  # opcional: --annotate para numerar elementos y android screen resolve para convertir #N en coordenadas
+  ```
+  Así se verificaron el onboarding (insets correctos), el estado vacío de la biblioteca, el menú ⋮ con 5 opciones y **sin Gutenberg**, y que el campo de búsqueda sigue visible en «Sin resultados».
+- **Límites:** `android emulator create` solo elige perfil de hardware (por defecto `medium_phone`), no RAM ni imagen: para un AVD liviano hay que crear uno y ajustar su `config.ini`; esa configuración vive en `~/.android/avd/`, **fuera del repo** (no commitear). La CLI recopila métricas básicas de uso: añadir `--no-metrics` si se quiere desactivar. Para ver Compose sin ningún dispositivo existe `android preview list :app` / `android preview render :app --fqn=...`, que no sustituye al repaso visual en el AVD.
 
 ## Reglas no negociables
 
@@ -39,9 +71,11 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 4. Los docs se actualizan en el mismo commit que el código que invalidan.
 5. Antes de tocar una tecnología, cargar su skill de `.agents/skills/` (Gradle, Compose, Kotlin, datos, WorkManager — mapa por fase en `inicio.md` §6).
 
-## Estado (2026-10-13)
+## Estado (2026-11-28)
 
-- Fases 0–7 implementadas y verdes en S23; el árbol de las fases 3–7 está **aún sin commitear** (último commit: documentación de fase 0/1).
-- Remoto público: `https://github.com/artur282/audilibros` (rama `main`).
-- Deuda **en alcance**: 2 tests JVM rojos (`descargas/`, `gutendex/`). LICENSE GPL-3.0 ya presente en el repo (lo exige `espeak-ng` vía Piper/sherpa-onnx).
+- Fases 0–7 implementadas y verificadas en S23 (commit `760ed2d`); suites JVM verdes: **651 tests** (`:core` 206 · `:tts` 37 · `:data` 72 · `:app` 336), 1 *skipped* de corpus.
+- **Voz: Kokoro 82M** (multi-lang v1.0 int8) desde 2026-11-28; Piper retirado. Un paquete compartido da 3 voces ES (`ef_dora`/`em_alex`/`em_santa`); `lang="es"`, `voices.bin` y sid por voz.
+- **Buscador de libros online retirado:** no hay Gutenberg/Gutendex ni descarga de EPUB remotos; la biblioteca solo ingiere archivos locales y la red queda para el catálogo manual de voces.
+- Remoto público: `https://github.com/artur282/audilibros` (rama `main`). LICENSE GPL-3.0 ya presente en el repo (lo exige `espeak-ng` vía Kokoro/sherpa-onnx).
+- Aceptación manual pendiente en dispositivo: `07 - Legion.epub` completo, 30 min con la pantalla apagada y los flujos de carpeta/voces/lector.
 - Pendientes v2 (OCR, M4B con capítulos, voces por personaje, Play Store): **ideas abiertas** — se pueden explorar, no implementar sin pedido explícito.
