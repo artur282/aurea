@@ -3,10 +3,9 @@ package com.artur282.audilibros.tts.audio
 /**
  * Remuestreador mono por interpolación lineal, JVM puro.
  *
- * **Por qué existe:** el motor VITS entrega PCM a 22050 Hz y Opus sólo define
- * entrada a 8/12/16/24/48000 Hz; 22050 no es una de ellas. Se convierte a
- * 48000 Hz antes de codificar en lugar de confiar en que el encoder del
- * dispositivo reaccione bien a una frecuencia intermedia.
+ * **Por qué existe:** el pipeline fija 48000 Hz para Opus; Kokoro entrega PCM
+ * a 24000 Hz (Piper entregaba 22050 Hz, frecuencia no válida para Opus). El
+ * remuestreo mantiene un único formato de salida para Opus y el AAC de reserva.
  *
  * **Coste asumido:** la interpolación lineal no lleva filtro antialias, así que
  * la energía por encima de ~11 kHz (Nyquist original) se pliega; en voz hablada

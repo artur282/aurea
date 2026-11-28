@@ -50,9 +50,9 @@
 | Término | Qué es |
 |---|---|
 | **TTS** | *Text-To-Speech*: convertir texto en voz |
-| **Piper** | El motor de voz elegido. Rápido, de calidad alta y con voces en español |
-| **sherpa-onnx** | El runtime que empaqueta Piper (y otros) para Android, con artefacto oficial |
-| **VITS** | La arquitectura de red neuronal que usan los modelos de Piper |
+| **Kokoro-82M** | Modelo de voz elegido (≈82 M parámetros, multiidioma, Apache-2.0). 3 hablantes en español |
+| **sherpa-onnx** | El runtime que ejecuta Kokoro (y otros modelos) en Android, con AAR oficial |
+| **VITS** | Arquitectura de los modelos Piper que el proyecto ya no usa; Kokoro es otra arquitectura |
 | **`tokens.txt`** | La tabla que convierte cada fonema en el número que entiende el modelo |
 | **`espeak-ng-data`** | Los datos de **G2P** (grafema → fonema): las reglas que convierten letras escritas en sonidos. Sin esto, el modelo no sabe leer |
 | **`speaker_id`** | En un modelo con varias voces, el número que elige cuál suena. `es_ES-sharvard-medium` tiene 2 |
@@ -68,5 +68,5 @@
 | **Anclar un libro** | Marcarlo para que su audio **nunca** se borre automáticamente |
 | **Reanudable** | Que una conversión interrumpida continúe donde quedó en vez de empezar de cero |
 | **RTF / fase / criterio de aceptación** | Cada fase del plan se cierra solo cuando se cumple una condición **medible**; si no se mide, no está terminada |
-| **GPL-3.0** | La licencia elegida para el repo. Obligatoria en la práctica porque `espeak-ng` (dentro de Piper) es GPL-3: si se distribuye, el código que lo usa también debe ser GPL |
+| **GPL-3.0** | La licencia elegida para el repo. Obligatoria en la práctica porque `espeak-ng` (dentro del stack sherpa-onnx) es GPL-3: si se distribuye, el código que lo usa también debe ser GPL |
 | **In-process** | Que el motor de voz corra **dentro** de la app, y no en el servicio de voz del sistema. Es la diferencia entre que se corte o no con la pantalla apagada |

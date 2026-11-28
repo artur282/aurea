@@ -1,3 +1,5 @@
+> **Actualizacion 2026-11-28:** el proyecto reemplazo Piper por **Kokoro 82M multi-lang v1.0 int8**. El contenido historico se conserva como evidencia de la fase anterior; el estado vigente esta en README.md e inicio.md.
+
 # INVESTIGACIÓN — audilibros
 
 > Todo lo que en este documento está marcado con ✅ se verificó contra una fuente real (URL, ruta de fichero o medición) el 2026-09-10, salvo donde la sección indique otra fecha. Lo marcado con ⚠️ es inferencia. Lo que no se pudo verificar se dice explícitamente en la sección **Límites de este informe**.
@@ -371,11 +373,17 @@ Lo que **no** está verificado y por tanto no se usa como hecho:
 
 ✅ Verificado con peticiones reales (curl/HEAD) y con el código AOSP antes de implementar nada. Lo no verificado va marcado ⚠️.
 
+> ⚠️ **2026-11-28 — buscador de libros online retirado.** A pedido del dueño se
+> eliminaron del producto Gutenberg/Gutendex, `BookDownloader` y sus accesos de UI.
+> La red queda solo para el catálogo manual de voces. Esta sección se conserva como
+> evidencia histórica de la investigación; el hallazgo de MediaStore de §12.2 sigue
+> vigente para el export de audio.
+
 ### 12.1 Gutenberg (Gutendex)
 
-> Sustituye a Open Library/Internet Archive, retirados el 2026-09-13/14 al migrar la
-> búsqueda online. La evidencia de Open Library/IA se conserva como histórico al final
-> de esta sección; el hallazgo de MediaStore de §12.2 sigue vigente.
+> **Histórico (retirado el 2026-11-28).** Sustituyó a Open Library/Internet Archive,
+> retirados el 2026-09-13/14 al migrar la búsqueda online. La evidencia se conserva
+> como histórico; el hallazgo de MediaStore de §12.2 sigue vigente.
 
 | # | Hecho verificado | Evidencia |
 |---|---|---|
@@ -416,3 +424,17 @@ Consecuencia implementada: los EPUB/PDF descargados van a **`Download/Audilibros
 ⚠️ **Posterior a ese cierre (Gutendex, 27 voces, captura externa de crashes):** sin re-ejecución en dispositivo (el dueño no tiene teléfono) y APK release sin reconstruir; los XML de JVM son anteriores a las fuentes de Gutendex, así que sus tests nuevos aún no tienen corrida registrada. Además, la corrida JVM diaria del rediseño UI (fase 8, 2026-09-14) arrastra **2 fallos preexistentes de `descargas/`/`gutendex/`** ⚠️ (documentados en `PLAN.md`, fase 8; ajenos al rediseño).
 
 ⚠️ **Pendiente de la fase 7:** aceptación manual de los cuatro flujos con el dueño (carpeta, Gutenberg, voces, lector), `07 - Legion.epub` completo y 30 min con la pantalla apagada. El `User-Agent` real del código es `Audilibros/0.1 (Android; https://github.com/artur282)`.
+
+## 12.4 Kokoro 82M reemplaza Piper (2026-11-28)
+
+| Dato | Evidencia verificada |
+| --- | --- |
+| API disponible sin cambiar librería | `OfflineTtsKokoroModelConfig` presente en `classes.jar` del AAR `sherpa-onnx-v1.13.8.aar` (javap) |
+| Licencia | `hexgrad/Kokoro-82M`: `license: apache-2.0` (API de Hugging Face); el LICENSE del tarball es Apache-2.0. `espeak-ng` sigue dentro del AAR, así que el repo permanece GPL-3.0 |
+| Modelo elegido | `kokoro-int8-multi-lang-v1_0.tar.bz2` del release `tts-models`: 132.353.410 B, sha256 `72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653` (digest del asset, verificado por `sha256sum` local) |
+| Contenido | `model.int8.onnx` (109 MB) + `voices.bin` (28 MB) + `tokens.txt` + `lexicon-*` + `espeak-ng-data/`; metadata `speaker_names` del ONNX: 54 hablantes, español `ef_dora`=28, `em_alex`=29, `em_santa`=53 |
+| Descartado | `kokoro-int8-multi-lang-v1_1.tar.bz2`: 54 hablantes, **sin voces españolas** (solo 3 inglesas y chino); por eso se usa v1.0 |
+| Configuración | Kokoro ≥ v1.0 exige `lang` o lexicon; el tarball no trae lexicon español, así que se pasa `lang="es"` con el `espeak-ng-data/` del paquete |
+| Copia en disco | Las 3 voces comparten un solo paquete; los ids son `<paquete>:<sid>` y el catálogo por hablante es una vista del mismo directorio |
+
+La tabla §3 y el §12.3 conservan la evidencia histórica de Piper: documentan por qué se eligió ese stack en las fases 2–7, no el estado actual.

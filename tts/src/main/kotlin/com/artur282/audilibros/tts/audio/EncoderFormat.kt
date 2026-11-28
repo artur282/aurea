@@ -25,8 +25,9 @@ enum class AudioContainer(val extension: String, internal val muxerOutput: Int) 
  * añade ~40 %), un 20 % por debajo del presupuesto de 20 MB/h decimales de
  * `ChapterConverter`, con licencia libre y sin regalías (`ARQUITECTURA.md` §5).
  *
- * **Por qué 48000 Hz:** Opus sólo admite 8/12/16/24/48000 Hz de entrada y el
- * motor VITS entrega 22050 Hz; se remuestrea a 48000 con [LinearResampler].
+ * **Por qué 48000 Hz:** Opus admite 8/12/16/24/48000 Hz; el pipeline elige
+ * 48000 como formato común (Kokoro entrega 24000 Hz y antes Piper 22050 Hz)
+ * y remuestrea con [LinearResampler].
  *
  * **Por qué AAC-LC de reserva:** en API 26–28 (o si el dispositivo no trae
  * encoder Opus) se usa `audio/mp4a-latm` a 40 kbps dentro de M4A, manteniendo

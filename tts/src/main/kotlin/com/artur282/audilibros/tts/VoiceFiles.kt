@@ -3,35 +3,28 @@ package com.artur282.audilibros.tts
 import java.io.File
 
 /**
- * Busca una voz VITS/Piper en un directorio de voces.
+ * Busca un paquete Kokoro 82M en un directorio de voces.
  *
- * Layout esperado (el que produce tanto la importación SAF como el `adb push`
- * de desarrollo):
- * ```
- * <raiz>/<nombre-de-la-voz>/es_ES-davefx-medium.onnx
- * <raiz>/<nombre-de-la-voz>/tokens.txt
- * <raiz>/<nombre-de-la-voz>/espeak-ng-data/
- * ```
+ * Layout esperado (el que producen la importacion SAF, el adb push de
+ * desarrollo y el desarchivador del catalogo):
  *
- * [findIn] recorre **sólo los subdirectorios directos** de la raíz, ignora las
- * entradas ocultas (`.import` y demás dotfiles) y devuelve la voz válida
- * modificada más recientemente: así una importación recién hecha gana a una
- * voz antigua aunque su nombre sea alfabéticamente anterior. Con fechas
- * idénticas desempata el nombre, para que la resolución sea determinista.
+ *   <raiz>/<paquete>/model.int8.onnx
+ *   <raiz>/<paquete>/voices.bin
+ *   <raiz>/<paquete>/tokens.txt
+ *   <raiz>/<paquete>/espeak-ng-data/
  *
- * Es JVM puro (sin `android.*`): por eso sus tests corren en el PC.
+ * findIn recorre solo los subdirectorios directos, ignora las entradas
+ * ocultas y devuelve el paquete valido modificado mas recientemente; con
+ * fechas identicas desempata el nombre. Es JVM puro (sin android.*).
  */
 object VoiceFiles {
 
     private const val MODEL_EXTENSION = ".onnx"
+    private const val VOICES_FILE_NAME = "voices.bin"
     private const val TOKENS_FILE_NAME = "tokens.txt"
     private const val ESPEAK_DIR_NAME = "espeak-ng-data"
 
-    /**
-     * Devuelve la configuración de la voz válida más reciente dentro de [root],
-     * o `null` si [root] no existe, no es un directorio o ningún subdirectorio
-     * contiene las 3 piezas.
-     */
+    /** Configuracion del paquete valido mas reciente, o null si no hay ninguno. */
     fun findIn(root: File): TtsConfig? {
         val voiceDirectories = root.listFiles { file ->
             file.isDirectory && !file.isHiddenEntry()
@@ -42,18 +35,30 @@ object VoiceFiles {
     }
 
     /**
-     * Configuración de [voiceDir] si contiene las 3 piezas, o `null` si le
-     * falta alguna. Es la validación canónica que comparten [findIn], la
-     * importación SAF y el catálogo de voces.
+     * Configuracion de voiceDir con el hablante speakerId, o null si le falta
+     * alguna pieza o el hablante no es valido. Validacion canonica compartida
+     * por findIn, la importacion SAF y el catalogo de voces.
      */
-    fun configIn(voiceDir: File): TtsConfig? {
+    fun configIn(
+        voiceDir: File,
+        speakerId: Int = KokoroSpanishVoices.DEFAULT.speakerId,
+    ): TtsConfig? {
         val model = voiceDir.listFiles { file ->
             file.isFile && !file.isHiddenEntry() &&
                 file.name.endsWith(MODEL_EXTENSION, ignoreCase = true)
         }?.minByOrNull { it.name } ?: return null
+        val voices = File(voiceDir, VOICES_FILE_NAME).takeIf { it.isFile } ?: return null
         val tokens = File(voiceDir, TOKENS_FILE_NAME).takeIf { it.isFile } ?: return null
         val espeak = File(voiceDir, ESPEAK_DIR_NAME).takeIf { it.isDirectory } ?: return null
-        return TtsConfig(modelPath = model, tokensPath = tokens, espeakDataDir = espeak)
+        return runCatching {
+            TtsConfig(
+                modelPath = model,
+                voicesPath = voices,
+                tokensPath = tokens,
+                espeakDataDir = espeak,
+                speakerId = speakerId,
+            )
+        }.getOrNull()
     }
 
     private fun File.isHiddenEntry(): Boolean = name.startsWith(".")

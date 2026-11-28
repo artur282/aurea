@@ -123,12 +123,13 @@ class VoiceImporterUnitTest {
     }
 
     @Test
-    fun `la validacion de voz acepta las tres piezas`() {
+    fun `la validacion de voz acepta las cuatro piezas`() {
         assertEquals(
             emptyList<String>(),
             missingVoicePieces(
                 listOf(
-                    VoiceEntry("es_ES-davefx-medium.onnx", isDirectory = false),
+                    VoiceEntry("model.int8.onnx", isDirectory = false),
+                    VoiceEntry("voices.bin", isDirectory = false),
                     VoiceEntry("tokens.txt", isDirectory = false),
                     VoiceEntry("espeak-ng-data", isDirectory = true),
                 ),
@@ -138,15 +139,16 @@ class VoiceImporterUnitTest {
 
     @Test
     fun `la validacion nombra la pieza que falta`() {
-        val model = VoiceEntry("es_ES-davefx-medium.onnx", isDirectory = false)
+        val model = VoiceEntry("model.int8.onnx", isDirectory = false)
+        val voices = VoiceEntry("voices.bin", isDirectory = false)
         val tokens = VoiceEntry("tokens.txt", isDirectory = false)
         val espeak = VoiceEntry("espeak-ng-data", isDirectory = true)
 
-        assertEquals(listOf("el modelo .onnx"), missingVoicePieces(listOf(tokens, espeak)))
-        assertEquals(listOf("tokens.txt"), missingVoicePieces(listOf(model, espeak)))
-        assertEquals(listOf("espeak-ng-data/"), missingVoicePieces(listOf(model, tokens)))
+        assertEquals(listOf("el modelo .onnx", "voices.bin"), missingVoicePieces(listOf(tokens, espeak)))
+        assertEquals(listOf("voices.bin", "tokens.txt"), missingVoicePieces(listOf(model, espeak)))
+        assertEquals(listOf("voices.bin", "espeak-ng-data/"), missingVoicePieces(listOf(model, tokens)))
         assertEquals(
-            listOf("el modelo .onnx", "tokens.txt", "espeak-ng-data/"),
+            listOf("el modelo .onnx", "voices.bin", "tokens.txt", "espeak-ng-data/"),
             missingVoicePieces(emptyList()),
         )
     }
@@ -160,6 +162,7 @@ class VoiceImporterUnitTest {
                     VoiceEntry("modelo.onnx", isDirectory = true),
                     VoiceEntry("visible.onnx", isDirectory = false),
                     VoiceEntry(".oculto.onnx", isDirectory = false),
+                    VoiceEntry("voices.bin", isDirectory = false),
                     VoiceEntry("tokens.txt", isDirectory = true),
                     VoiceEntry("espeak-ng-data", isDirectory = false),
                 ),

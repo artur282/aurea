@@ -11,6 +11,7 @@ import com.artur282.audilibros.AudilibrosApp
 import com.artur282.audilibros.data.VoiceEntity
 import com.artur282.audilibros.data.VoiceRepository
 import com.artur282.audilibros.data.settings.SettingsRepository
+import com.artur282.audilibros.tts.KokoroSpanishVoices
 import com.artur282.audilibros.red.MensajeDeRed
 import com.artur282.audilibros.voz.catalogo.FiltroDeVoces
 import com.artur282.audilibros.voz.catalogo.GeneroDeVoz
@@ -67,7 +68,10 @@ data class VocesUiState(
     val instaladas: List<VoiceInfo> get() = voces.filter { it.installed }
 
     /** Suma de los tamaños en disco de todo el catálogo. */
-    val totalBytes: Long get() = voces.sumOf { it.sizeBytes }
+    val totalBytes: Long
+        get() = voces
+            .distinctBy { KokoroSpanishVoices.parse(it.id)?.first ?: it.id }
+            .sumOf { it.sizeBytes }
 
     /** Sin voces ni importación en curso: estado vacío con CTA. */
     val vacia: Boolean get() = !cargando && voces.isEmpty()

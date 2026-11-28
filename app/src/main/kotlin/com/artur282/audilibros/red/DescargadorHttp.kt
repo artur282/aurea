@@ -3,7 +3,7 @@ package com.artur282.audilibros.red
 import java.io.File
 import java.io.IOException
 
-/** User-Agent identificable que piden las APIs (Gutendex, Gutenberg, voces). */
+/** User-Agent identificable que pide el catálogo de voces online. */
 const val USER_AGENT_AUDILIBROS = "Audilibros/0.1 (Android; https://github.com/artur282)"
 
 /** Resultado de una descarga: código HTTP, bytes esperados y si se reanudó. */

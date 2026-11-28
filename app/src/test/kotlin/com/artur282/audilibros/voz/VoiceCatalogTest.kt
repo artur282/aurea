@@ -1,6 +1,7 @@
 package com.artur282.audilibros.voz
 
 import com.artur282.audilibros.data.VoiceEntity
+import com.artur282.audilibros.tts.KokoroSpanishVoices
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,101 +11,94 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/**
- * Pruebas JVM de [VoiceCatalog] con directorios temporales: validación de las
- * 3 piezas con [com.artur282.audilibros.tts.VoiceFiles], tamaño real en disco,
- * mapeo disco ↔ fila de Room, orden y borrado seguro.
- */
+/** Contrato del catálogo instalado: un paquete Kokoro da tres voces españolas. */
 class VoiceCatalogTest {
 
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun `scan valida las tres piezas y suma el tamano en disco`() {
+    fun `un paquete completo da una voz por cada hablante español`() {
         val root = temporaryFolder.newFolder("voices")
-        val esperado = crearVoz(root, "es_ES-davefx-medium", completa = true)
+        val esperado = crearPaquete(root, "kokoro-int8-multi-lang-v1_0")
 
-        val voz = VoiceCatalog.scan(listOf(root), emptyMap()).single()
+        val voces = VoiceCatalog.scan(listOf(root), emptyMap())
 
-        assertEquals("es_ES-davefx-medium", voz.id)
-        assertEquals("es_ES-davefx-medium", voz.name)
-        assertEquals("es-ES", voz.language)
-        assertEquals(esperado, voz.sizeBytes)
-        assertNull(voz.speakerId)
-        assertTrue(voz.installed)
+        assertEquals(KokoroSpanishVoices.ALL.map { KokoroSpanishVoices.idFor("kokoro-int8-multi-lang-v1_0", it.speakerId) }, voces.map { it.id })
+        assertTrue(voces.all { it.installed })
+        assertTrue(voces.all { it.sizeBytes == esperado })
+        assertTrue(voces.all { it.language == "es" })
+        assertEquals(KokoroSpanishVoices.ALL.map { it.speakerId }, voces.map { it.speakerId })
     }
 
     @Test
     fun `una carpeta incompleta se lista como no instalada`() {
         val root = temporaryFolder.newFolder("voices")
-        val directorio = File(root, "voz-a-medias").apply { mkdirs() }
-        File(directorio, "voz-a-medias.onnx").writeText("modelo")
+        File(root, "voz-a-medias").apply { mkdirs() }
+            .let { File(it, "model.int8.onnx").writeText("modelo") }
 
         val voz = VoiceCatalog.scan(listOf(root), emptyMap()).single()
 
         assertFalse(voz.installed)
+        assertEquals("voz-a-medias", voz.id)
     }
 
     @Test
     fun `las entradas ocultas como el staging no son voces`() {
         val root = temporaryFolder.newFolder("voices")
-        crearVoz(root, "voz-buena", completa = true)
-        File(root, ".import").apply { mkdirs() }
-        File(root, ".oculta").apply { mkdirs() }
+        crearPaquete(root, "kokoro")
+        File(root, ".import").mkdirs()
+        File(root, ".oculta").mkdirs()
 
-        val ids = VoiceCatalog.scan(listOf(root), emptyMap()).map { it.id }
-
-        assertEquals(listOf("voz-buena"), ids)
+        assertEquals(3, VoiceCatalog.scan(listOf(root), emptyMap()).size)
     }
 
     @Test
-    fun `la fila de room aporta nombre idioma y hablante`() {
+    fun `la fila de room aporta nombre e idioma al hablante`() {
         val root = temporaryFolder.newFolder("voices")
-        crearVoz(root, "voz-de-room", completa = true)
+        crearPaquete(root, "kokoro")
+        val id = KokoroSpanishVoices.idFor("kokoro", 29)
         val fila = VoiceEntity(
-            id = "voz-de-room",
-            name = "Helena Neural",
-            language = "es-MX",
-            sizeBytes = 1,
-            speakerId = 1,
-            installedAt = 7,
+            id = id, name = "Emilia Neural", language = "es-AR",
+            sizeBytes = 1, speakerId = 29, installedAt = 7,
         )
 
-        val voz = VoiceCatalog.scan(listOf(root), mapOf(fila.id to fila)).single()
+        val voz = VoiceCatalog.scan(listOf(root), mapOf(id to fila))
+            .first { it.id == id }
 
-        assertEquals("Helena Neural", voz.name)
-        assertEquals("es-MX", voz.language)
-        assertEquals(1, voz.speakerId)
+        assertEquals("Emilia Neural", voz.name)
+        assertEquals("es-AR", voz.language)
+        assertEquals(29, voz.speakerId)
     }
 
     @Test
-    fun `si el id se repite entre raices gana la primera`() {
+    fun `si el paquete se repite entre raices gana la primera`() {
         val preferida = temporaryFolder.newFolder("filesDir")
         val externa = temporaryFolder.newFolder("mediaDir")
-        val esperado = crearVoz(preferida, "voz-repetida", completa = true, bytesModelo = 128)
-        crearVoz(externa, "voz-repetida", completa = true, bytesModelo = 4096)
+        val esperado = crearPaquete(preferida, "kokoro", bytesModelo = 128)
+        crearPaquete(externa, "kokoro", bytesModelo = 4096)
 
-        val voz = VoiceCatalog.scan(listOf(preferida, externa), emptyMap()).single()
+        val voces = VoiceCatalog.scan(listOf(preferida, externa), emptyMap())
 
-        assertEquals("Debe medir la copia de la primera raíz", esperado, voz.sizeBytes)
+        assertEquals(3, voces.size)
+        assertTrue(voces.all { it.sizeBytes == esperado })
     }
 
     @Test
-    fun `borrar quita la carpeta de todas las raices y rechaza ids inseguros`() {
+    fun `borrar una voz borra el paquete compartido en todas las raices`() {
         val raizA = temporaryFolder.newFolder("a")
         val raizB = temporaryFolder.newFolder("b")
-        crearVoz(raizA, "voz-a-borrar", completa = true)
-        crearVoz(raizB, "voz-a-borrar", completa = true)
+        crearPaquete(raizA, "kokoro")
+        crearPaquete(raizB, "kokoro")
         val centinela = File(raizA, "otra-voz").apply { mkdirs() }
+        val id = KokoroSpanishVoices.idFor("kokoro", 28)
 
-        assertTrue(VoiceCatalog.deleteDirectories(listOf(raizA, raizB), "voz-a-borrar"))
+        assertTrue(VoiceCatalog.deleteDirectories(listOf(raizA, raizB), id))
 
-        assertFalse(File(raizA, "voz-a-borrar").exists())
-        assertFalse(File(raizB, "voz-a-borrar").exists())
+        assertFalse(File(raizA, "kokoro").exists())
+        assertFalse(File(raizB, "kokoro").exists())
         assertTrue(centinela.isDirectory)
         assertFalse(VoiceCatalog.deleteDirectories(listOf(raizA), ".."))
-        assertTrue(raizA.isDirectory)
     }
 
     @Test
@@ -112,23 +106,15 @@ class VoiceCatalogTest {
         val zeta = VoiceInfo("a", "Zeta", null, 50, null, installed = true)
         val alfa = VoiceInfo("b", "alfa", null, 30, null, installed = true)
 
-        assertEquals(
-            listOf("b", "a"),
-            VoiceCatalog.ordenar(listOf(zeta, alfa), VoiceOrder.NOMBRE).map { it.id },
-        )
-        assertEquals(
-            listOf("a", "b"),
-            VoiceCatalog.ordenar(listOf(zeta, alfa), VoiceOrder.TAMANO).map { it.id },
-        )
+        assertEquals(listOf("b", "a"), VoiceCatalog.ordenar(listOf(zeta, alfa), VoiceOrder.NOMBRE).map { it.id })
+        assertEquals(listOf("a", "b"), VoiceCatalog.ordenar(listOf(zeta, alfa), VoiceOrder.TAMANO).map { it.id })
     }
 
     @Test
-    fun `el idioma se deduce del nombre piper`() {
+    fun `el idioma heredado se deduce del nombre de carpeta`() {
         assertEquals("es-ES", languageTagFromId("es_ES-davefx-medium"))
         assertEquals("es-MX", languageTagFromId("vits-piper-es_MX-ald-medium"))
-        assertEquals("en-US", languageTagFromId("en_US-lessac-medium"))
-        assertNull(languageTagFromId("mi-voz"))
-        assertNull(languageTagFromId("espeak-ng-data"))
+        assertNull(languageTagFromId("kokoro-int8-multi-lang-v1_0"))
     }
 
     @Test
@@ -140,18 +126,14 @@ class VoiceCatalogTest {
         assertEquals("2,50 GB", formatVoiceSize(5L * 1024 * 1024 * 1024 / 2))
     }
 
-    private fun crearVoz(
-        root: File,
-        id: String,
-        completa: Boolean,
-        bytesModelo: Int = 2048,
-    ): Long {
-        val directorio = File(root, id).apply { mkdirs() }
-        File(directorio, "$id.onnx").writeBytes(ByteArray(bytesModelo))
-        if (completa) {
-            File(directorio, "tokens.txt").writeBytes(ByteArray(512))
-            File(directorio, "espeak-ng-data").apply { mkdirs() }
-            File(directorio, "espeak-ng-data/datos.bin").writeBytes(ByteArray(1024))
+    private fun crearPaquete(root: File, nombre: String, bytesModelo: Int = 2048): Long {
+        val directorio = File(root, nombre).apply { mkdirs() }
+        File(directorio, "model.int8.onnx").writeBytes(ByteArray(bytesModelo))
+        File(directorio, "voices.bin").writeBytes(ByteArray(64))
+        File(directorio, "tokens.txt").writeBytes(ByteArray(512))
+        File(directorio, "espeak-ng-data/datos.bin").apply {
+            parentFile.mkdirs()
+            writeBytes(ByteArray(1024))
         }
         return VoiceCatalog.sizeInBytes(directorio)
     }

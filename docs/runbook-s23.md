@@ -1,9 +1,12 @@
+> **Actualizacion 2026-11-28:** el proyecto reemplazo Piper por **Kokoro 82M multi-lang v1.0 int8**. El contenido historico se conserva como evidencia de la fase anterior; el estado vigente esta en README.md e inicio.md.
+
 # Runbook — medición en el S23 (fases 2–7)
 
 Objetivo: ejecutar en el S23 la lectura continua de la fase 2, la importación
 masiva, la conversión de un libro completo, la escucha prolongada con pantalla
-apagada, el read-along y los flujos nuevos de la fase 7 (carpeta, Gutenberg,
-voces en línea y modo lectura), dejando evidencia estable de cada criterio.
+apagada, el read-along y los flujos nuevos de la fase 7 (carpeta, voces en
+línea y modo lectura), dejando evidencia estable de cada criterio. El buscador
+de libros online (Gutenberg/Gutendex) se retiró el 2026-11-28 y ya no se prueba.
 
 Criterio de la fase 2: una pulsación de «Leer» rinde **> 60 s de audio**, con
 `max_gap_ms < 250` y `underruns == 0`.
@@ -208,28 +211,16 @@ avión).
 5. Criterio: aparecen los EPUB/PDF de la carpeta (incluidos subdirectorios) y
    el informe cuadra; cancelar no revienta.
 
-### F.2 Gutenberg (Gutendex): buscar, descargar y copia pública
+### F.2 Export de audio y carpeta pública
 
-1. Menú ⋮ → **Gutenberg** (o la hoja de importación → «Buscar en Gutenberg»).
-2. Busca p. ej. `Quijote`; prueba los chips de idioma (**Español por defecto**,
-   Inglés, Francés, Todos), el campo de **tema**, el **orden** (Popular, A-Z,
-   Z-A, Aleatorio) y **«Cargar más»** (pagina con el `next` del catálogo).
-3. Un resultado con EPUB ofrece **«Descargar EPUB»**; uno sin EPUB muestra
-   **«Sin EPUB»** deshabilitado y no descarga.
-4. Al terminar: el libro queda en la biblioteca y la copia en
-   `Download/Audilibros/`. Comprobación por consola:
-   ```bash
-   adb shell ls -la /sdcard/Download/Audilibros/
-   ```
-   y en la app **Archivos** debe verse en `Download/Audilibros/`.
-5. «Guardar en…» (`ACTION_CREATE_DOCUMENT`) permite colocarlo en `Audiobooks/`
-   a mano (EPUB/PDF no se admiten ahí por MediaStore).
-6. Detalle de un libro con capítulos `DONE` → **«Exportar audio a Audiobooks/»**
+> El buscador **Gutenberg/Gutendex** se retiró el 2026-11-28: ya no hay menú
+> «Gutenberg», ni «Buscar en Gutenberg», ni descarga de EPUB remotos. Esta
+> sección conserva solo lo que sigue vigente del almacenamiento público.
+
+1. Detalle de un libro con capítulos `DONE` → **«Exportar audio a Audiobooks/»**
    copia el audio con `MediaStore.Audio` (API 29+; en 26–28 avisa de que no
    está soportado).
-7. Criterio: búsqueda/filtros y paginación OK, EPUB descargado e importado,
-   «Sin EPUB» honesto, copia visible en `Download/Audilibros/`, export de audio
-   en `Audiobooks/` y cancelar en cualquier punto sin instalaciones parciales.
+2. Criterio: el audio aparece en `Audiobooks/` y cancelar no deja parciales.
 
 ### F.3 Voces en línea: muestra y descarga con checksum
 
@@ -267,13 +258,13 @@ avión).
   y `:app` **104/104** (ola de captura de cierres), 0 *skipped*; el fix FGS se
   validó con la clase aislada (RED→GREEN) y manual. XML en
   `<módulo>/build/outputs/androidTest-results/connected/debug/`.
-- ⚠️ Posteriores al cierre: la migración a **Gutendex**, el catálogo de **27
-  voces** y la copia externa de crashes no se han re-probado en dispositivo ni
-  con APK reconstruido; al retomar, re-ejecutar las suites o al menos las clases
-  afectadas (ver la nota de corrida rápida en §E).
-- Modo avión: todo funciona salvo las pantallas de descarga (Gutenberg, voces
-  y muestras), que muestran «Sin conexión».
-- Queda pendiente el cierre del dueño: los cuatro flujos de arriba,
+- ⚠️ Posteriores al cierre: el catálogo de **27 voces**, la captura externa de
+  crashes y el retiro de Gutenberg (2026-11-28) no se han re-probado en
+  dispositivo ni con APK reconstruido; al retomar, re-ejecutar las suites o al
+  menos las clases afectadas (ver la nota de corrida rápida en §E).
+- Modo avión: todo funciona salvo el catálogo de voces (descarga y muestras),
+  que muestra «Sin conexión».
+- Queda pendiente el cierre del dueño: los flujos de carpeta, voces y lector,
   `07 - Legion.epub` completo y 30 min con la pantalla apagada.
 
 ---

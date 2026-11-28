@@ -22,17 +22,16 @@ lee esto primero y después `PLAN.md` (el qué) y `ARQUITECTURA.md` (el cómo).
 | 4 — Biblioteca | ✅ implementada: Room v2 + migración, importación SAF múltiple con portadas, biblioteca/orden/búsqueda en SQL, detalle/metadatos/etiquetas y voces |
 | 5 — Reproductor + read-along | ✅ implementado: Media3 1.11.0 `MediaSessionService`, cola y restauración, 0,5×–3×, temporizador, resaltado con tap-to-seek y auto-scroll, marcadores, «Continuar escuchando» real y mini-player. ⚠️ 30 min con pantalla apagada pendiente |
 | 6 — Pulido | ✅ implementado: estadísticas, diccionario (se aplica al reconvertir), saltar silencios + EQ/Bass con degradación, caché LRU 4 GB + anclar, cola multilibro. **M4B = v2** |
-| 7 — Carpeta, Gutenberg, voces y lectura | ✅ implementada: importación por carpeta (SAF recursivo `.epub`/`.pdf`), **Gutenberg vía Gutendex** con descarga de dominio público (copia en `Download/Audilibros/`), **27 voces en línea** con búsqueda/filtros, checksum y muestra, **modo lectura** con salto al audio por párrafo, **captura de cierres** (interna y externa) y fix del FGS `mediaProcessing`. Red **solo manual** (0 llamadas en conversión/reproducción). ⚠️ Aceptación manual de los cuatro flujos pendiente; los cambios posteriores (Gutendex/voces/captura externa) no se han vuelto a probar en dispositivo |
+| 7 — Carpeta, voces y lectura | ✅ implementada: importación por carpeta (SAF recursivo `.epub`/`.pdf`), **3 voces Kokoro en línea** (un paquete compartido) con búsqueda/filtros y checksum, **modo lectura** con salto al audio por párrafo, **captura de cierres** (interna y externa) y fix del FGS `mediaProcessing`. **Buscador de libros online retirado (2026-11-28):** la biblioteca solo ingiere archivos locales. Red **solo manual** (0 llamadas en conversión/reproducción). ⚠️ Aceptación manual de los flujos de carpeta, voces y lector pendiente |
 
-**Verificación documentada (2026-09-13):** dispositivo S23 `:tts` **17/17** · `:data` **60/60** · `:app` **104/104** (ola de captura de cierres), 0 *skipped*; el fix FGS posterior se validó con la clase aislada (RED→GREEN) y manual. **JVM:** `:core` **217** (1 *skipped* de corpus) · `:tts` **35** · `:data` **72** · `:app` **374**, 0 fallos (698 acumulados; los XML son anteriores a las fuentes de Gutendex).
+**Verificación documentada:** dispositivo S23 `:tts` **17/17** · `:data` **60/60** · `:app` **104/104** (ola de captura de cierres, 2026-09-13), 0 *skipped*. **JVM (2026-11-28, tras retirar Gutenberg):** `:core` **205** (1 *skipped* de corpus) · `:tts` **35** · `:data` **72** · `:app` **340**, 0 fallos (652 acumulados).
 
 **Pendiente visible ⚠️:**
 
 1. `07 - Legion.epub` completo (**36 capítulos**, horas de cómputo) convertido desde la app en el teléfono, con interrupción a mitad y reanudación.
 2. **30 minutos de escucha con la pantalla apagada** y frase resaltada ±300 ms.
-3. **Aceptación manual de la fase 7:** escanear una carpeta, buscar/descargar un libro de **Gutenberg (Gutendex)** y verlo en `Download/Audilibros/`, probar la búsqueda/filtros de voces y descargar una con checksum verde, y abrir un libro en modo lectura con salto por párrafo. **Re-ejecutar las suites de dispositivo y reconstruir el APK** tras Gutendex/voces/captura externa (hoy sin teléfono) ⚠️.
-4. **Arreglar los 2 fallos JVM preexistentes de `descargas/`/`gutendex/`** que deja la corrida diaria del rediseño UI (2026-09-14, `:app`), ajenos al rediseño ⚠️.
-5. **Revisión y commit del árbol de trabajo por Luis** (las fases 3–7 completas sin commitear; el último commit es documentación de la fase 1).
+3. **Aceptación manual de la fase 7:** escanear una carpeta, probar la búsqueda/filtros de voces y descargar una con checksum verde, y abrir un libro en modo lectura con salto por párrafo. **Re-ejecutar las suites de dispositivo y reconstruir el APK** (hoy sin teléfono) ⚠️.
+4. **Revisión y commit de los cambios por Luis** (el árbol de fases 3–7 ya está en `760ed2d`; quedan sin commitear el retiro de Gutenberg y el pulido de UI de 2026-11-28).
 
 La fase 0 quedó cerrada con el emulador verificado; el S23 ya no está pendiente para la fase 2.
 
@@ -106,7 +105,7 @@ Después ya se puede abrir la **fase 1** (núcleo puro en el PC, sin dispositivo
 | 4 | Biblioteca (Room + importación + ajustes) | Implementada y verde en S23 (`:data` 59/59, `:app` 69/69); ⚠️ falta la importación real de los 42 desde el teléfono |
 | 5 | Reproductor + read-along | Implementado y verde en S23; ⚠️ faltan los 30 min con pantalla apagada y la comprobación ±300 ms |
 | 6 | Pulido (silencios, EQ, estadísticas, diccionario) | Implementado y verde en S23; M4B con capítulos = v2 |
-| 7 | Carpeta, Gutenberg, voces en línea y modo lectura | ✅ implementado y verde en S23 (importación por carpeta, descarga de dominio público a `Download/Audilibros/`, voces con búsqueda/checksum/muestra, lector con salto por párrafo); ⚠️ falta la aceptación manual de los cuatro flujos |
+| 7 | Carpeta, voces en línea y modo lectura | ✅ implementado y verde en S23 (importación por carpeta, voces con búsqueda/checksum/muestra, lector con salto por párrafo); buscador de libros online retirado el 2026-11-28; ⚠️ falta la aceptación manual de carpeta/voces/lector |
 
 Regla: **ninguna fase se abre hasta que la anterior cumple su criterio.**
 
@@ -133,8 +132,11 @@ Stack: Kotlin **2.4.20**, AGP **9.4.0**, Gradle **9.7.1**, Compose BOM
 
 ## 5. Reglas del proyecto (no negociables)
 
-- **Banco de pruebas: el emulador** (`medium_phone`, API 36) gestionado con el
-  `android` CLI. El S23 se reserva para las pruebas de audio/voz de la fase 2.
+- **Banco de pruebas: CLI + AVD liviano.** La CLI `android` se usa para probar
+  funcionalidades (instalar, lanzar, `input`, `layout`); el AVD liviano
+  `lite_phone_36` (API 36, Google APIs sin Play, GPU software) solo para ver
+  rápido cómo va quedando la UI con `screen capture`. Detalles en AGENTS.md
+  «Banco de pruebas». El S23 se reserva para audio/voz, read-along y aceptación.
 - **`:core` no toca Android.** Si algo necesita `android.*`, va en `:app`, `:data` o `:tts`.
 - **Test primero en lo que se pueda medir.** El segmentador, los lectores y la
   normalización se prueban en el PC. Los tests no se borran.
@@ -146,10 +148,10 @@ Stack: Kotlin **2.4.20**, AGP **9.4.0**, Gradle **9.7.1**, Compose BOM
 - **Prohibido `ffmpeg-kit`** (retirado): se usan `MediaCodec` + `MediaMuxer` + `mp4parser`.
 - **Sin OCR en v1** (Q8): un PDF sin capa de texto se avisa, no se convierte.
 - **Sin `MANAGE_EXTERNAL_STORAGE`:** importación por SAF y audio en almacenamiento propio.
-- **Cero red** durante conversión y reproducción; la red solo existe en las
-  descargas manuales en primer plano (Gutenberg, voces y muestras). Los
-  EPUB/PDF descargados van a `Download/Audilibros/` (restricción de MediaStore);
-  el audio convertido se exporta a `Audiobooks/`.
+- **Cero red** durante conversión y reproducción; la red solo existe en el
+  catálogo manual de voces (descarga y muestras). **No hay buscador de libros
+  online**: la biblioteca solo ingiere archivos locales. El audio convertido se
+  exporta a `Audiobooks/`.
 - Al empezar sesión: leer `PLAN.md`. Al terminar: anotar qué quedó hecho y qué a medias.
 
 ---

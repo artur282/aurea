@@ -61,6 +61,7 @@ import com.artur282.audilibros.data.BookmarkEntity
 import com.artur282.audilibros.data.JobState
 import com.artur282.audilibros.data.ProgressEntity
 import com.artur282.audilibros.data.VoiceEntity
+import com.artur282.audilibros.voz.etiquetaHablante
 import com.artur282.audilibros.player.ListaMarcadores
 import com.artur282.audilibros.player.formatearTiempo
 import com.artur282.audilibros.ui.kit.AccionIcono
@@ -1162,7 +1163,7 @@ private fun FilaVoz(
 private fun detalleDe(voice: VoiceEntity): String = listOfNotNull(
     voice.language,
     voice.sizeBytes.takeIf { it > 0 }?.let { "${it / (1024 * 1024)} MB" },
-    voice.speakerId?.let { "Hablante $it" },
+    etiquetaHablante(voice.speakerId),
 ).joinToString(" · ").ifEmpty { "Instalada" }
 
 @Composable

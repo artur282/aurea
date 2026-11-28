@@ -1,6 +1,18 @@
-# Plan de implementación — Fase 7 (importar por carpeta, Gutenberg, voces en línea y modo lectura)
+> **Actualizacion 2026-11-28:** el proyecto reemplazo Piper por **Kokoro 82M multi-lang v1.0 int8**. El contenido historico se conserva como evidencia de la fase anterior; el estado vigente esta en README.md e inicio.md.
 
-> **Nota (2026-09-14):** la tarea 2 se implementó con Open Library y después se **sustituyó por Gutendex (Project Gutenberg)**; donde este plan diga «Open Library», léase «Gutenberg (Gutendex)». Evidencia y números en la sección «Cierre».
+# Plan de implementación — Fase 7 (importar por carpeta, voces en línea y modo lectura)
+
+> **Nota (2026-11-28):** el buscador y la descarga de libros online
+> (Open Library primero, **Gutendex/Project Gutenberg** después) se **retiraron
+> del producto** a pedido del dueño: pantalla, ViewModel, cliente, parser de
+> `:core`, `BookDownloader`, sus tests y todos los accesos de UI. Lo que sigue
+> sobre T2/Gutendex en este documento es **histórico** y no describe el árbol
+> actual; el resto de la fase 7 (carpeta, voces y lector) sigue vigente.
+>
+> **Nota (2026-09-14):** la tarea 2 se implementó con Open Library y después se
+> **sustituyó por Gutendex (Project Gutenberg)**; donde este plan diga «Open
+> Library», léase «Gutenberg (Gutendex)». Evidencia y números en la sección
+> «Cierre».
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

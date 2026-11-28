@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.artur282.audilibros.R
+import com.artur282.audilibros.tts.KokoroSpanishVoices
 import com.artur282.audilibros.ui.kit.BadgeEstado
 import com.artur282.audilibros.ui.kit.BarraProgreso
 import com.artur282.audilibros.ui.kit.BotonContorno
@@ -53,6 +54,7 @@ import com.artur282.audilibros.ui.kit.TarjetaSeccion
 import com.artur282.audilibros.ui.theme.AudilibrosTheme
 import com.artur282.audilibros.ui.theme.coloresAudilibros
 import com.artur282.audilibros.voz.catalogo.GeneroDeVoz
+import com.artur282.audilibros.voz.catalogo.VocesRemotas
 import com.artur282.audilibros.voz.catalogo.MuestraDeVoz
 import com.artur282.audilibros.voz.catalogo.OrigenDeVoz
 import com.artur282.audilibros.voz.catalogo.VozRemota
@@ -229,7 +231,7 @@ private fun CabeceraVoces(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Voces Piper · ONNX",
+                    text = "Voces Kokoro · ONNX",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
@@ -835,9 +837,9 @@ private fun DialogoBorradoVoz(
         title = { Text("Borrar «${voz.name}»") },
         text = {
             Text(
-                text = "Se borrarán ${formatVoiceSize(voz.sizeBytes)} del dispositivo " +
-                    "y la voz saldrá del catálogo. Tus libros y su audio convertido " +
-                    "no se tocan.",
+                text = "Se borrará el paquete Kokoro compartido (${formatVoiceSize(voz.sizeBytes)}) " +
+                    "y las 3 voces saldrán del catálogo. Tus libros y su audio " +
+                    "convertido no se tocan.",
             )
         },
         confirmButton = {
@@ -852,7 +854,7 @@ private fun DialogoBorradoVoz(
 private fun detalleDe(voz: VoiceInfo): String = listOfNotNull(
     voz.language ?: "Idioma sin identificar",
     formatVoiceSize(voz.sizeBytes),
-    voz.speakerId?.let { "Hablante $it" },
+    etiquetaHablante(voz.speakerId),
     if (voz.installed) "Instalada" else "Incompleta",
 ).joinToString(" · ")
 
@@ -899,85 +901,25 @@ internal fun inicialesDe(nombre: String): String {
 @Composable
 private fun PreviewVoces() {
     AudilibrosTheme {
+        val paquete = KokoroSpanishVoices.PACKAGE_ID
+        val instaladas = KokoroSpanishVoices.ALL.map { voz ->
+            VoiceInfo(
+                id = KokoroSpanishVoices.idFor(paquete, voz.speakerId),
+                name = "Kokoro · " + voz.name,
+                language = "es",
+                sizeBytes = 181_000_000,
+                speakerId = voz.speakerId,
+                installed = true,
+            )
+        }
         ContenidoVoces(
             state = VocesUiState(
                 cargando = false,
-                predeterminada = "es_ES-davefx-medium",
-                voces = listOf(
-                    VoiceInfo(
-                        id = "es_ES-davefx-medium",
-                        name = "es_ES-davefx-medium",
-                        language = "es-ES",
-                        sizeBytes = 152_043_520,
-                        speakerId = null,
-                        installed = true,
-                    ),
-                    VoiceInfo(
-                        id = "es_ES-sharvard-medium",
-                        name = "es_ES-sharvard-medium",
-                        language = "es-ES",
-                        sizeBytes = 76_546_048,
-                        speakerId = 1,
-                        installed = true,
-                    ),
-                ),
-                catalogoRemoto = listOf(
-                    EstadoVozRemota(
-                        voz = VozRemota(
-                            id = "es_ES-davefx-medium",
-                            nombre = "DaveFX · medium",
-                            idioma = "es-ES",
-                            speakerId = null,
-                            sizeBytes = 67_184_952,
-                            muestras = listOf(
-                                MuestraDeVoz(
-                                    titulo = "Muestra",
-                                    url = "https://huggingface.co/rhasspy/piper-voices/" +
-                                        "resolve/main/es/es_ES/davefx/medium/samples/" +
-                                        "speaker_0.mp3",
-                                    speakerId = 0,
-                                ),
-                                MuestraDeVoz(
-                                    titulo = "Hablante 2",
-                                    url = "https://huggingface.co/rhasspy/piper-voices/" +
-                                        "resolve/main/es/es_ES/davefx/medium/samples/" +
-                                        "speaker_1.mp3",
-                                    speakerId = 1,
-                                ),
-                            ),
-                            fuentes = listOf(
-                                com.artur282.audilibros.voz.catalogo.FuenteDeVoz(
-                                    origen = OrigenDeVoz.GITHUB_TARBZ2,
-                                    url = "https://github.com/k2-fsa/sherpa-onnx/releases/" +
-                                        "download/tts-models/vits-piper-es_ES-davefx-medium.tar.bz2",
-                                    sha256 = "a".repeat(64),
-                                    sizeBytes = 67_184_952,
-                                ),
-                            ),
-                        ),
-                        instalada = true,
-                    ),
-                    EstadoVozRemota(
-                        voz = VozRemota(
-                            id = "es_MX-claude-high",
-                            nombre = "Claude · high",
-                            idioma = "es-MX",
-                            speakerId = null,
-                            sizeBytes = 67_207_890,
-                            muestras = emptyList(),
-                            fuentes = emptyList(),
-                        ),
-                        descarga = ProgresoDeDescarga(
-                            vozId = "es_MX-claude-high",
-                            fuente = OrigenDeVoz.GITHUB_TARBZ2,
-                            fase = FaseDeDescarga.DESCARGANDO,
-                            bytes = 32_000_000,
-                            totalBytes = 67_207_890,
-                            archivosHechos = 0,
-                            archivosTotales = 1,
-                        ),
-                    ),
-                ),
+                predeterminada = instaladas.first().id,
+                voces = instaladas,
+                catalogoRemoto = VocesRemotas.TODAS.map { voz ->
+                    EstadoVozRemota(voz = voz, instalada = true)
+                },
             ),
             onOrden = {},
             onImportar = {},

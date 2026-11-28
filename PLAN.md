@@ -44,9 +44,9 @@ Concretado en números, para que no sea una frase bonita:
 |---|---|
 | Fases 0–1 | ✅ cerradas: emulador verificado (2026-09-11) y `:core` con corpus **42/42** EPUB y **9/9** PDF |
 | Fase 2 | ✅ **cerrada en el S23 (2026-09-12/13):** `:tts` **17/17**, pipeline de 20 frases `max_gap_ms=0`, `underruns=0`, RTF de síntesis **0,111–0,118**; voz escuchada y aprobada por Luis |
-| Fases 3–7 | ✅ **implementadas y verdes en el S23:** `:tts` **17/17** · `:data` **60/60** · `:app` **104/104** (última ola completa documentada, captura de cierres), 0 *skipped*; JVM **698 tests** (`:core` 217 · `:tts` 35 · `:data` 72 · `:app` 374; 1 *skipped* de corpus) |
-| Fase 7 (features nuevas) | ✅ importación por carpeta (SAF recursivo), **Gutenberg vía Gutendex** + descarga de dominio público, **27 voces en línea** con búsqueda/filtros, checksum y muestra, **modo lectura** con salto al audio por párrafo, **captura global de cierres** (interna y externa) y fix del **FGS `mediaProcessing`**; red **solo manual** (auditoría: 0 red en `:core`/`:tts`/conversión/reproducción) |
-| Aceptación manual pendiente | ⚠️ **`07 - Legion.epub` completo (36 capítulos) desde la app**, **30 min con la pantalla apagada**, la **aceptación manual de los flujos de la fase 7** (carpeta, Gutenberg, voces, lector), **re-ejecutar las suites de dispositivo y reconstruir el APK** tras Gutendex/voces/captura externa (hoy sin teléfono) y **revisión + commit** del árbol de trabajo por Luis |
+| Fases 3–7 | ✅ **implementadas y verdes en el S23:** `:tts` **17/17** · `:data` **60/60** · `:app` **104/104** (última ola completa documentada, captura de cierres), 0 *skipped*; JVM **652 tests** tras retirar Gutenberg (2026-11-28): `:core` 205 · `:tts` 35 · `:data` 72 · `:app` 340; 1 *skipped* de corpus |
+| Fase 7 (features nuevas) | ✅ importación por carpeta (SAF recursivo), voces en línea (hoy **3 Kokoro ES**; antes 27 Piper) con búsqueda/filtros, checksum y muestra, **modo lectura** con salto al audio por párrafo, **captura global de cierres** (interna y externa) y fix del **FGS `mediaProcessing`**; red **solo manual** (auditoría: 0 red en `:core`/`:tts`/conversión/reproducción). El **buscador de libros online (Gutenberg/Gutendex) se retiró el 2026-11-28** |
+| Aceptación manual pendiente | ⚠️ **`07 - Legion.epub` completo (36 capítulos) desde la app**, **30 min con la pantalla apagada**, la **aceptación manual de los flujos de la fase 7** (carpeta, voces, lector) y **re-ejecutar las suites de dispositivo y reconstruir el APK** (hoy sin teléfono). El árbol de fases 3–7 ya está commiteado (`760ed2d`); el retiro de Gutenberg y el pulido de UI de 2026-11-28 quedan a revisión de Luis |
 
 ---
 
@@ -223,22 +223,22 @@ Saltar silencios, ecualizador, estadísticas e historial de escucha, diccionario
 
 ---
 
-### Fase 7 — Importar por carpeta, Gutenberg (Gutendex), voces en línea y modo lectura
+### Fase 7 — Importar por carpeta, voces en línea y modo lectura
 
-**Entregable.** Importar una carpeta entera por SAF (no solo ficheros sueltos), buscar y descargar libros de dominio público de **Project Gutenberg (Gutendex)** con copia visible en el dispositivo, descargar y previsualizar voces sherpa-onnx desde sus fuentes oficiales con checksum, y leer el texto de EPUB/PDF en una pantalla de lectura con salto al audio por párrafo.
+**Entregable.** Importar una carpeta entera por SAF (no solo ficheros sueltos), descargar y previsualizar voces sherpa-onnx desde sus fuentes oficiales con checksum, y leer el texto de EPUB/PDF en una pantalla de lectura con salto al audio por párrafo.
 
-**Estado real (2026-09-13/14) — implementada y verde en el S23 en su cierre original; los cambios posteriores (Gutendex, voces ampliadas, captura externa) aún no se han vuelto a probar en dispositivo ⚠️.**
+**Estado real (2026-09-13/14) — implementada y verde en el S23 en su cierre original; los cambios posteriores (voces ampliadas, captura externa) aún no se han vuelto a probar en dispositivo ⚠️. El buscador de libros online se retiró el 2026-11-28.**
 
 - **Importación por carpeta:** `OPEN_DOCUMENT_TREE` → barrido recursivo de `.epub`/`.pdf` (sin ciclos, ignora ocultos), dedupe SHA-256 y un fallo por fichero no detiene el resto; la UI muestra «Buscando EPUB y PDF…» y se puede cancelar. `CarpetaScanner` se prueba en JVM con un listador falso y el adaptador SAF `DocumentFile` tiene instrumentado escrito.
-- **Gutenberg (Gutendex) + descarga de dominio público:** búsqueda en `https://gutendex.com/books/` **sin API key** (JSON): `search=`, `languages=` (chips con **español por defecto**), `topic=`, `sort=popular|ascending|descending|random` y paginación con `page=` / `next` del catálogo («Cargar más»). El resultado trae **URLs directas** de EPUB/HTML/TXT; la tarjeta muestra autores/temas/descargas y ofrece «Descargar EPUB» o «Sin EPUB» (deshabilitado). La descarga reutiliza `BookDownloader` (URL directa, `Range`, tamaño, espacio) → alta en la biblioteca + copia en **`Download/Audilibros/`** + «Guardar en…». Verificado en vivo: `?languages=es` → **920 libros** (2026-09-14). El código y los tests de Open Library **se eliminaron**; se conserva la infraestructura compartida (`DescargadorHttp`, `BookImporter`, `BibliotecaPublica`, `EspacioEnDisco`, `MensajeDeRed`, ritmo de peticiones).
-- **Voces en línea:** catálogo ampliado a **27 voces en español** (25 assets `vits-piper-es*` del release `tts-models` de k2-fsa con `sha256`/tamaño del asset + 2 `mls_*` que solo publica el mirror HuggingFace), con **búsqueda por texto y filtros de país y género** (país derivado del id; género solo cuando es evidente, resto «sin dato»); **muestra MP3** en streaming desde `rhasspy/piper-voices` (**20 con muestra verificada, 7 sin** → «sin vista previa», sin inventar audio) y descarga con progreso/cancelación/checksum y extracción tar.bz2 con **commons-compress 1.28.0**. `User-Agent` propio `Audilibros/0.1 (Android; https://github.com/artur282)`.
+- **Buscador de libros online (retirado el 2026-11-28):** la fase 7 llegó a tener búsqueda y descarga en `gutendex.com` (Project Gutenberg) con `BookDownloader` y copia en `Download/Audilibros/`. A pedido del dueño se **eliminaron** la pantalla, el ViewModel, el cliente Gutendex, el parser de `:core` (`GutendexJson`), `BookDownloader` y sus tests; también la opción del menú ⋮ y los accesos de la hoja de importación y del estado vacío. La infraestructura compartida que sigue viva es `DescargadorHttp` (voces), `BookImporter` (almacenamiento), `EspacioEnDisco` y `MensajeDeRed`. También se retiró `BibliotecaPublica` (solo servía para copiar los EPUB descargados).
+- **Voces en línea (histórico Piper):** catálogo ampliado a **27 voces en español** (25 assets `vits-piper-es*` del release `tts-models` de k2-fsa con `sha256`/tamaño del asset + 2 `mls_*` que solo publica el mirror HuggingFace), con **búsqueda por texto y filtros de país y género** (país derivado del id; género solo cuando es evidente, resto «sin dato»); **muestra MP3** en streaming desde `rhasspy/piper-voices` (**20 con muestra verificada, 7 sin** → «sin vista previa», sin inventar audio) y descarga con progreso/cancelación/checksum y extracción tar.bz2 con **commons-compress 1.28.0**. `User-Agent` propio `Audilibros/0.1 (Android; https://github.com/artur282)`.
 - **Modo lectura:** `PantallaLector` extrae el texto del origen (EPUB/PDF) una vez y lo cachea en `filesDir/read/<bookId>/<cap>.json`; tipografía persistida en DataStore (`lectura_tamano_sp`, `lectura_interlineado`) y «Escuchar desde aquí» por párrafo con `playFrom` y el `startMs` del sidecar.
 - **Captura global de cierres:** el manejador escribe `filesDir/crashes/crash-<timestamp>.txt` **y** una copia en `getExternalFilesDir("crashes")` (extraíble con `adb` aunque el APK sea un release no depurable); escritura síncrona (`fd.sync()`), cola de logcat best-effort y delegación en el manejador anterior.
 - **Fix FGS (causa raíz real de un cierre):** `InvalidForegroundServiceTypeException: Starting FGS with type none … targetSDK=36` en el `SystemForegroundService` de WorkManager; el `ForegroundInfo` se construye **siempre con `FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING` desde API 29** (constructor de 2 argumentos en 26–28) en las tres llamadas del worker, con tests de regresión; reproducido en el S23 (RED) y verificado (GREEN) + manifiesto fusionado con tipo `0x2000`.
-- **Red:** `INTERNET` **solo** para descargas manuales (libros, voces y muestras); auditoría de fase 7 con **0 llamadas de red** en `:core`, `:tts`, conversión y reproducción. Sin analytics.
+- **Red:** `INTERNET` **solo** para el catálogo manual de voces (descarga y muestras); auditoría de fase 7 con **0 llamadas de red** en `:core`, `:tts`, conversión y reproducción. Sin analytics. Desde el 2026-11-28 no existe búsqueda de libros online.
 - **Bugfixes del dueño (resueltos):** fallos tipados «sin texto»/cero samples + refresco de cola al convertir (los capítulos recién convertidos ya reproducen; el 0:00 era una portadilla válida de ~893 ms) y el «duplicado» de biblioteca (era el mismo libro en carrusel y rejilla), con infraestructura de identidad/merge.
 - **Verificación:** última ola completa de dispositivo documentada `:tts` **17/17** · `:data` **60/60** · `:app` **104/104** (captura de cierres), 0 *skipped*; el fix FGS posterior se validó con la clase aislada (RED→GREEN) y manual en el S23. JVM: `:data` **72** + `:app` **374** = **446** en la verificación del fix (0 fallos), con `:core` **217** (1 *skipped* de corpus) y `:tts` **35** del mismo día. ⚠️ Los XML de JVM son anteriores a las fuentes de Gutendex y no hay corrida de dispositivo tras la ampliación de voces ni la captura externa; los **2 fallos JVM de `descargas/`/`gutendex/`** detectados el 2026-09-14 quedaron **corregidos** (la fase `DESCARGANDO` se emitía dos veces; tests verdes).
-- ⚠️ **Pendiente:** aceptación manual con el dueño de los cuatro flujos (carpeta, Gutenberg, voces, lector), `07 - Legion.epub` completo, 30 min con la pantalla apagada, **re-correr las suites/APK con los últimos cambios (sin teléfono ahora)** y commit.
+- ⚠️ **Pendiente:** aceptación manual con el dueño de los flujos de carpeta, voces y lector, `07 - Legion.epub` completo, 30 min con la pantalla apagada y **re-correr las suites/APK con los últimos cambios (sin teléfono ahora)**.
 
 ---
 
@@ -255,8 +255,8 @@ reproductor, marca (logo e iconos) y notificaciones con identidad.
   DESIGN.md; 158 iconos Material Symbols Rounded generados por script; Coil
   3.6.2 y Palette 1.0.0 (versiones verificadas en sus repos).
 - 28 láminas cubiertas: Biblioteca, Detalle, Reproductor, Read-along, hojas,
-  Voces/conversión, Estadísticas, Ajustes, Diccionario, Lector, Gutenberg,
-  MiniPlayer y notificaciones.
+  Voces/conversión, Estadísticas, Ajustes, Diccionario, Lector, MiniPlayer y
+  notificaciones.
 - Pantallas nuevas: **Colecciones y etiquetas** y **Primer arranque**
   (bienvenida + permiso de notificaciones con flag en DataStore).
 - Marca: logo de cabecera, iconos adaptativos (incluido monocromo) y el icono
@@ -279,7 +279,7 @@ reproductor, marca (logo e iconos) y notificaciones con identidad.
 
 ## 5. Licencia y reglas de honestidad
 
-- **Licencia del repo: GPL-3.0 (Q21).** Razón técnica, no ideológica: Piper arrastra `espeak-ng` (GPL-3) dentro de sherpa-onnx. Como esto no se distribuye, no habría obligación legal — pero licenciar GPL-3 desde el principio es gratis y evita bloqueos si algún día quieres publicarlo.
+- **Licencia del repo: GPL-3.0 (Q21).** Razón técnica, no ideológica: el stack sherpa-onnx arrastra `espeak-ng` (GPL-3) dentro de sherpa-onnx. Como esto no se distribuye, no habría obligación legal — pero licenciar GPL-3 desde el principio es gratis y evita bloqueos si algún día quieres publicarlo.
 - La app de referencia `techempower-org/candela` es GPL-3: **se lee para aprender y se cita; no se copia código**.
 - Cada decisión técnica en `INVESTIGACION.md` lleva fuente o medición. Lo no verificado se marca como ⚠️ inferencia.
 - Nada de datos inventados en los informes: si una cifra no está medida, se dice "no medido".

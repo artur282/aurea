@@ -1,30 +1,33 @@
 package com.artur282.audilibros.voz
 
 import android.content.Context
+import com.artur282.audilibros.tts.KokoroSpanishVoices
 import com.artur282.audilibros.tts.TtsConfig
 import com.artur282.audilibros.tts.VoiceFiles
 import java.io.File
 
 /**
- * Raíces y resolución de la voz provisionada, compartidas por la pantalla de
- * voz, el catálogo y la cola de conversión.
+ * Raices y resolucion de la voz provisionada, compartidas por la pantalla de
+ * voz, el catalogo y la cola de conversion.
  *
- * El orden de búsqueda es `filesDir/voices` y después cada
- * `getExternalMediaDirs()/voices`: el media dir propio no pide permisos y es
- * donde provisiona el `adb push` de desarrollo, mientras que `filesDir` es
- * donde deja la voz la importación SAF. [VoiceFiles.findIn] elige dentro de cada
- * raíz la voz válida más reciente.
+ * El orden de busqueda es filesDir/voices y despues cada
+ * getExternalMediaDirs()/voices: el media dir propio no pide permisos y es
+ * donde provisiona el adb push de desarrollo, mientras que filesDir es donde
+ * deja la voz la importacion SAF. VoiceFiles.findIn elige dentro de cada
+ * raiz el paquete Kokoro valido mas reciente.
  *
- * [select] aplica la precedencia del producto: la voz asignada al libro (si
- * sigue instalada y completa), después la voz por defecto de Ajustes y, por
- * último, la primera voz válida. Es JVM puro para poder probar el orden con
- * carpetas temporales.
+ * Los ids de voz son paquete:sid (p. ej. kokoro-int8-multi-lang-v1_0:28):
+ * las 3 voces espanolas comparten un paquete en disco y se distinguen por el
+ * indice de hablante dentro de voices.bin.
+ *
+ * select aplica la precedencia libro > predeterminada > primera valida.
+ * Es JVM puro para poder probar el orden con carpetas temporales.
  */
 object VoiceResolver {
 
     const val VOICES_DIR = "voices"
 
-    /** Raíces de voces de la app, en orden de preferencia. */
+    /** Raices de voces de la app, en orden de preferencia. */
     fun roots(context: Context): List<File> = buildList {
         add(File(context.filesDir, VOICES_DIR))
         context.getExternalMediaDirs().forEach { mediaDir ->
@@ -32,14 +35,10 @@ object VoiceResolver {
         }
     }
 
-    /** Configuración de la primera voz válida, o `null` si no hay ninguna. */
+    /** Configuracion de la primera voz valida, o null si no hay ninguna. */
     fun resolve(context: Context): TtsConfig? = select(roots(context), null, null)
 
-    /**
-     * Voz efectiva con la precedencia del producto: [bookVoiceId] si está
-     * instalada, después [defaultVoiceId] si sigue instalada y, si ninguna
-     * sirve, la primera voz válida de [roots].
-     */
+    /** Voz efectiva con la precedencia libro > predeterminada > primera valida. */
     fun select(
         roots: List<File>,
         bookVoiceId: String?,
@@ -51,14 +50,13 @@ object VoiceResolver {
         return roots.firstNotNullOfOrNull { root -> VoiceFiles.findIn(root) }
     }
 
-    /**
-     * Voz [id] instalada en la primera raíz que la tenga, o `null` si no existe
-     * o le falta alguna de las 3 piezas. Rechaza ids que no sean un nombre de
-     * carpeta simple para no salir de las raíces.
-     */
+    /** Voz [id] instalada, o null si el id es desconocido o el paquete incompleto. */
     fun findInstalled(roots: List<File>, id: String): TtsConfig? {
-        if (!isSafeVoiceId(id)) return null
-        return roots.firstNotNullOfOrNull { root -> VoiceFiles.configIn(File(root, id)) }
+        val (packageId, speakerId) = KokoroSpanishVoices.parse(id) ?: return null
+        if (!isSafeVoiceId(packageId)) return null
+        return roots.firstNotNullOfOrNull { root ->
+            VoiceFiles.configIn(File(root, packageId), speakerId)
+        }
     }
 
     private fun isSafeVoiceId(id: String): Boolean =

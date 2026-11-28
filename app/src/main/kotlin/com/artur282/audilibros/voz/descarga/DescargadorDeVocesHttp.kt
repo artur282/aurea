@@ -62,7 +62,7 @@ class DescargadorDeVocesHttp(
                 OrigenDeVoz.HUGGINGFACE_ARCHIVOS ->
                     descargarRepositorio(voz, fuente, staging, onProgress)
             }
-            val destino = File(voicesRoot, voz.id)
+            val destino = File(voicesRoot, voz.packageId)
             replaceDirectory(staging, destino)
             return destino
         } finally {
@@ -76,7 +76,7 @@ class DescargadorDeVocesHttp(
         staging: File,
         onProgress: (ProgresoDeDescarga) -> Unit,
     ) {
-        val parte = File(File(voicesRoot, DESCARGAS_DIR), "${voz.id}.tar.bz2.part")
+        val parte = File(File(voicesRoot, DESCARGAS_DIR), "${voz.packageId}.tar.bz2.part")
         if (!verificaSha256(parte, fuente.sha256)) {
             exigirEspacio(fuente.sizeBytes)
             parte.parentFile?.mkdirs()

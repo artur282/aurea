@@ -35,8 +35,8 @@ data class VoiceImportProgress(
  * voz sobrevive a reinicios sin volver a pedir permiso.
  *
  * **Validación previa:** antes de copiar nada se comprueba que la raíz elegida
- * o uno de sus subdirectorios directos contiene las 3 piezas (`.onnx`,
- * `tokens.txt`, `espeak-ng-data/`); si faltan, falla con un mensaje que las
+ * o uno de sus subdirectorios directos contiene las 4 piezas de Kokoro
+ * (`.onnx`, `voices.bin`, `tokens.txt`, `espeak-ng-data/`); si faltan, falla con un mensaje que las
  * nombra en vez de copiar una carpeta enorme y equivocada. Si la voz está un
  * nivel más abajo (p. ej. se eligió `Download/`), se importa esa subcarpeta
  * para que el destino sea directamente una voz resoluble por
@@ -108,7 +108,7 @@ class VoiceImporter(
     }
 
     /**
-     * Carpeta que contiene las 3 piezas: la raíz elegida o, si la voz está un
+     * Carpeta que contiene las 4 piezas: la raíz elegida o, si la voz está un
      * nivel más abajo, la primera subcarpeta directa que las tiene.
      */
     private fun locateVoiceDirectory(tree: DocumentFile): DocumentFile? {
@@ -230,9 +230,11 @@ private val INVALID_NAME_CHARS = Regex("[\\\\/:*?\"<>|]")
 
 /** Piezas de la voz y sus etiquetas en los mensajes de error. */
 private const val MODEL_EXTENSION = ".onnx"
+private const val VOICES_FILE_NAME = "voices.bin"
 private const val TOKENS_FILE_NAME = "tokens.txt"
 private const val ESPEAK_DIR_NAME = "espeak-ng-data"
 private const val MODEL_PIECE_LABEL = "el modelo .onnx"
+private const val VOICES_PIECE_LABEL = "voices.bin"
 private const val TOKENS_PIECE_LABEL = "tokens.txt"
 private const val ESPEAK_PIECE_LABEL = "espeak-ng-data/"
 
@@ -261,8 +263,8 @@ internal fun isSafePathSegment(segment: String): Boolean =
 internal data class VoiceEntry(val name: String, val isDirectory: Boolean)
 
 /**
- * Piezas que le faltan a [entries] para ser una voz Piper completa; lista vacía
- * si están las 3. Los nombres deben coincidir en tipo (`tokens.txt` como
+ * Piezas que le faltan a [entries] para ser un paquete Kokoro completo; lista
+ * vacía si están las 4. Los nombres deben coincidir en tipo (`tokens.txt` como
  * directorio no cuenta) y las entradas ocultas se ignoran, igual que en
  * `VoiceFiles`.
  */
@@ -271,6 +273,9 @@ internal fun missingVoicePieces(entries: List<VoiceEntry>): List<String> {
     return buildList {
         if (visible.none { !it.isDirectory && it.name.endsWith(MODEL_EXTENSION, true) }) {
             add(MODEL_PIECE_LABEL)
+        }
+        if (visible.none { !it.isDirectory && it.name == VOICES_FILE_NAME }) {
+            add(VOICES_PIECE_LABEL)
         }
         if (visible.none { !it.isDirectory && it.name == TOKENS_FILE_NAME }) {
             add(TOKENS_PIECE_LABEL)
