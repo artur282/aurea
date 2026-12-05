@@ -1,6 +1,7 @@
 package com.artur282.aurea.player
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -63,10 +66,12 @@ import com.artur282.aurea.data.BookmarkEntity
 import com.artur282.aurea.data.JobState
 import com.artur282.aurea.ui.kit.PaletaPortada
 import com.artur282.aurea.ui.kit.PortadaLibro
+import com.artur282.aurea.ui.kit.TrazoTinta
 import com.artur282.aurea.ui.kit.calcularPaletaPortada
 import com.artur282.aurea.ui.theme.AureaTheme
 import com.artur282.aurea.ui.theme.EstiloTiempo
 import com.artur282.aurea.ui.theme.coloresAurea
+import com.artur282.aurea.ui.theme.sombraDura
 import kotlin.math.roundToInt
 
 /** Tag de la pantalla para los tests instrumentados. */
@@ -297,8 +302,8 @@ private fun FondoPaleta(paleta: PaletaPortada?) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to vibrante.copy(alpha = 0.34f),
-                    0.45f to dominante.copy(alpha = 0.20f),
+                    0f to vibrante.copy(alpha = 0.12f),
+                    0.45f to dominante.copy(alpha = 0.06f),
                     1f to esquema.background,
                 ),
             ),
@@ -374,45 +379,44 @@ private fun Pestana(
  */
 @Composable
 private fun CaratulaHero(state: ReproductorUiState, paleta: PaletaPortada?) {
-    val vibrante = paleta?.vibrante ?: MaterialTheme.colorScheme.primary
     Box(
-        modifier = Modifier
-            .sizeIn(maxWidth = LADO_PORTADA, maxHeight = LADO_PORTADA)
-            .aspectRatio(1f)
-            .background(
-                brush = Brush.radialGradient(
-                    colors = listOf(vibrante.copy(alpha = 0.35f), Color.Transparent),
-                ),
-                shape = RoundedCornerShape(32.dp),
-            ),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
-                .clip(RoundedCornerShape(24.dp)),
+                .width(236.dp)
+                .aspectRatio(3f / 4f)
+                .rotate(-2f)
+                .sombraDura(
+                    color = MaterialTheme.coloresAurea.sombra,
+                    desplazamiento = 6.dp,
+                    radio = 10.dp,
+                ),
         ) {
             PortadaLibro(
                 coverPath = state.coverPath,
                 titulo = state.bookTitle.orEmpty(),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                recorte = 24,
+                recorte = 10,
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+                    .size(width = 62.dp, height = 16.dp)
+                    .background(
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.72f),
+                        RoundedCornerShape(1.dp),
+                    ),
             )
             ChapaPortada(
-                texto = "En dispositivo · ${formatearVelocidad(state.speed)}",
+                texto = "EN DISPOSITIVO",
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(10.dp),
+                    .align(Alignment.BottomStart)
+                    .padding(8.dp),
                 puntoColor = MaterialTheme.coloresAurea.exito,
-            )
-            ChapaPortada(
-                texto = "Audio local",
-                icono = R.drawable.ic_memory,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp),
             )
         }
     }
@@ -480,12 +484,13 @@ private fun ChapaPortada(
     puntoColor: Color? = null,
 ) {
     Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.8f),
+        shape = RoundedCornerShape(3.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
+        border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -500,8 +505,8 @@ private fun ChapaPortada(
                 Icon(
                     painter = painterResource(it),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(13.dp),
                 )
             }
             Text(
@@ -715,29 +720,37 @@ private fun Transporte(
         BotonTransporte(
             icono = R.drawable.ic_skip_previous,
             descripcion = "Capítulo anterior",
-            tamanoIcono = 30,
+            tamanoIcono = 26,
             onClick = onAnterior,
         )
-        FilledIconButton(
+        Surface(
             onClick = onPlayPause,
-            modifier = Modifier.size(64.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-        ) {
-            Icon(
-                painter = painterResource(
-                    if (isPlaying) R.drawable.ic_pause_fill1 else R.drawable.ic_play_arrow_fill1,
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
+            modifier = Modifier
+                .size(64.dp)
+                .sombraDura(
+                    color = MaterialTheme.coloresAurea.sombra,
+                    desplazamiento = 3.dp,
+                    radio = 14.dp,
                 ),
-                contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                modifier = Modifier.size(32.dp),
-            )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(
+                        if (isPlaying) R.drawable.ic_pause_fill1 else R.drawable.ic_play_arrow_fill1,
+                    ),
+                    contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                    modifier = Modifier.size(30.dp),
+                )
+            }
         }
         BotonTransporte(
             icono = R.drawable.ic_skip_next,
             descripcion = "Capítulo siguiente",
-            tamanoIcono = 30,
+            tamanoIcono = 26,
             onClick = onSiguiente,
         )
         BotonTransporte(
@@ -753,14 +766,23 @@ private fun BotonTransporte(
     icono: Int,
     descripcion: String,
     onClick: () -> Unit,
-    tamanoIcono: Int = 28,
+    tamanoIcono: Int = 24,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-        Icon(
-            painter = painterResource(icono),
-            contentDescription = descripcion,
-            modifier = Modifier.size(tamanoIcono.dp),
-        )
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
+        modifier = Modifier.size(44.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(icono),
+                contentDescription = descripcion,
+                modifier = Modifier.size(tamanoIcono.dp),
+            )
+        }
     }
 }
 
@@ -840,8 +862,9 @@ private fun AccionRapida(
             Surface(
                 onClick = onClick,
                 enabled = enabled,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
                 contentColor = when {
                     !enabled -> MaterialTheme.colorScheme.outline
                     icono != null -> if (activa) {

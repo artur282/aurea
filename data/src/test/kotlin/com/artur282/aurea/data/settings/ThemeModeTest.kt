@@ -10,9 +10,9 @@ import org.junit.Test
 class ThemeModeTest {
 
     @Test
-    fun sinValorGuardadoElTemaPorDefectoEsOscuro() {
-        assertEquals(ThemeMode.OSCURO, ThemeMode.fromStored(null))
-        assertEquals(ThemeMode.OSCURO, ThemeMode.POR_DEFECTO)
+    fun sinValorGuardadoElTemaPorDefectoEsPapel() {
+        assertEquals(ThemeMode.CLARO, ThemeMode.fromStored(null))
+        assertEquals(ThemeMode.CLARO, ThemeMode.POR_DEFECTO)
     }
 
     @Test
@@ -24,7 +24,7 @@ class ThemeModeTest {
 
     @Test
     fun unValorDesconocidoCaeAlTemaPorDefecto() {
-        assertEquals(ThemeMode.OSCURO, ThemeMode.fromStored("MORADO"))
-        assertEquals(ThemeMode.OSCURO, ThemeMode.fromStored(""))
+        assertEquals(ThemeMode.CLARO, ThemeMode.fromStored("MORADO"))
+        assertEquals(ThemeMode.CLARO, ThemeMode.fromStored(""))
     }
 }

@@ -2,6 +2,7 @@ package com.artur282.aurea.ui.kit
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +20,7 @@ import androidx.palette.graphics.Palette
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.artur282.aurea.ui.theme.coloresAurea
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,7 +45,8 @@ fun PortadaLibro(
     }
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, esquinas),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, esquinas)
+            .border(1.5.dp, MaterialTheme.coloresAurea.borde, esquinas),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -71,7 +74,9 @@ private fun InicialDeTitulo(
     esquinas: RoundedCornerShape,
 ) {
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, esquinas),
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, esquinas)
+            .border(1.5.dp, MaterialTheme.coloresAurea.borde, esquinas),
         contentAlignment = Alignment.Center,
     ) {
         Text(

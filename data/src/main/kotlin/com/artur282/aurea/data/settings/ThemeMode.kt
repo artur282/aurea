@@ -11,8 +11,8 @@ enum class ThemeMode {
     ;
 
     companion object {
-        /** Tema con el que arranca la app la primera vez. */
-        val POR_DEFECTO = OSCURO
+        /** Tema con el que arranca la app la primera vez: Papel (claro). */
+        val POR_DEFECTO = CLARO
 
         /** Modo guardado, o [POR_DEFECTO] si falta o no se reconoce. */
         fun fromStored(value: String?): ThemeMode =

@@ -1,5 +1,6 @@
 package com.artur282.aurea.player
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
@@ -44,6 +45,8 @@ import com.artur282.aurea.R
 import com.artur282.aurea.core.readalong.ReadAlongParagraph
 import com.artur282.aurea.ui.kit.BloqueShimmer
 import com.artur282.aurea.ui.kit.EstadoVacio
+import com.artur282.aurea.ui.kit.TrazoTinta
+import com.artur282.aurea.ui.theme.coloresAurea
 import kotlinx.coroutines.flow.collect
 
 /** Tag de la lista de párrafos para los tests instrumentados. */
@@ -170,11 +173,11 @@ private fun ParrafoReadAlong(
                     styles = TextLinkStyles(
                         style = SpanStyle(
                             background = if (resaltada) {
-                                colorScheme.primaryContainer
+                                colorScheme.tertiaryContainer
                             } else {
                                 Color.Transparent
                             },
-                            color = if (resaltada) colorScheme.onPrimaryContainer else Color.Unspecified,
+                            color = if (resaltada) colorScheme.onTertiaryContainer else Color.Unspecified,
                             fontWeight = if (resaltada) FontWeight.Medium else null,
                         ),
                     ),
@@ -206,7 +209,11 @@ private fun ParrafoReadAlong(
 private fun ChipAutoScroll(autoScroll: Boolean, onAutoScroll: (Boolean) -> Unit) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            TrazoTinta,
+            MaterialTheme.coloresAurea.borde.copy(alpha = 0.4f),
+        ),
         modifier = Modifier
             .padding(bottom = 8.dp)
             .clickable(enabled = !autoScroll) { onAutoScroll(true) }
