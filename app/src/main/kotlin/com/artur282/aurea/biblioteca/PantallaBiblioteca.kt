@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
 import com.artur282.aurea.data.BookEntity
@@ -362,9 +361,9 @@ private fun CabeceraDeSesion(minutosHoyMs: Long, modifier: Modifier = Modifier) 
     Column(modifier = modifier) {
         Text(
             text = if (minutosHoyMs > 0L) {
-                "SESIÓN NOCTURNA · " + (minutosHoyMs / 60_000) + " MIN HOY"
+                "SESIÓN DE HOY · " + (minutosHoyMs / 60_000) + " MIN"
             } else {
-                "SESIÓN NOCTURNA"
+                "SESIÓN DE HOY"
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.secondary,

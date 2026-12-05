@@ -19,15 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -76,9 +72,6 @@ import kotlin.math.roundToInt
 
 /** Tag de la pantalla para los tests instrumentados. */
 const val TAG_REPRODUCTOR = "reproductor"
-
-/** Lado máximo de la carátula del modo Portada (lámina: 320 dp). */
-private val LADO_PORTADA = 320.dp
 
 /** Hojas que la pantalla puede enseñar por encima del contenido. */
 private enum class HojaReproductor { NINGUNA, VELOCIDAD, SUENO, CAPITULOS, COLA, MARCADORES }
@@ -183,7 +176,7 @@ fun ContenidoReproductor(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CaratulaHero(state = state, paleta = paleta)
+                        CaratulaHero(state = state)
                     }
                     MetadatosPortada(state)
                 }
@@ -378,7 +371,7 @@ private fun Pestana(
  * disponible para que los metadatos nunca queden fuera de pantalla.
  */
 @Composable
-private fun CaratulaHero(state: ReproductorUiState, paleta: PaletaPortada?) {
+private fun CaratulaHero(state: ReproductorUiState) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

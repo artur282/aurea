@@ -63,3 +63,8 @@ del prototipo `docs/prototipos-rediseno/prototipo-b-papel.html`. Rama
 - **L4** (2026-12-05) `./gradlew test` verde en los 4 módulos (se actualizó
   `ThemeModeTest` al nuevo defecto claro). `:app:assembleDebug` OK. Documentación
   de diseño actualizada y capturas en `docs/rediseno-papel/`.
+- **L5** (2026-12-05) Revisión previa al merge. Se corrigió el mini-player: la
+  conexión se leía una sola vez fuera del slot que `Scaffold` subcompone y
+  quedaba en null; ahora se lee dentro de `bottomBar`. Se eliminó Roboto Flex
+  sin uso (1,8 MB), imports muertos y restos del tema anterior en la doc;
+  «SESIÓN NOCTURNA» pasó a «SESIÓN DE HOY». Verificado en claro y oscuro.

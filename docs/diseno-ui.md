@@ -227,9 +227,10 @@ ecualizador de voz · "palabra por palabra" · export M4B.
 ## 9. Estado de implementación (fase 8 — 2026-09-14)
 
 **Fundaciones**
-- Tipografía: **Roboto Flex variable** empaquetada (`res/font/roboto_flex.ttf`, OFL en
-  `docs/licencias/OFL-RobotoFlex.txt`) y la escala del DESIGN.md token a token en
-  `ui/theme/Type.kt`; tiempos con cifras tabulares (`EstiloTiempo`).
+- Tipografía: **Bricolage Grotesque** (display/títulos), **Literata** (cuerpo y
+  lectura) y **JetBrains Mono** (labels, tiempos y sellos), variables y OFL en
+  `docs/licencias/`; escala token a token en `ui/theme/Type.kt`; tiempos con
+  cifras tabulares (`EstiloTiempo`).
 - Kit de UI en `ui/kit/`: `ChipFiltro`, `BadgeEstado`, `BarraProgreso`, botones
   primario/tonal/contorno, `CabeceraSeccion`, `EstadoVacio`, `HojaBase` (radio 24 dp
   y asa 32×4), `TarjetaSeccion`, `AccionIcono`, shimmer propio (sin Accompanist).
@@ -242,11 +243,16 @@ ecualizador de voz · "palabra por palabra" · export M4B.
   (fondo `#12100D`, monocromo), respaldos por densidad y el icono pequeño de la
   notificación de Media3.
 
-**Pantallas**: Biblioteca (cabecera de sesión + carrusel 270 dp + chips + rejilla 2:3
-con píldoras de estado), Detalle, Reproductor (degradado Palette, scrubber con
-buffer), Read-along, hojas de velocidad/temporizador/capítulos/cola/marcadores/voz,
-Voces y conversión, Estadísticas, Ajustes, Diccionario, Lector y Open Library.
-Mini-player según lámina (línea de progreso, carátula, tiempo y abrir reproductor).
+**Pantallas**: Biblioteca (cabecera de sesión + tarjeta «Seguir leyendo» con ondas +
+chips + rejilla de 2 columnas con sellos de estado), Detalle, Reproductor (tinte
+sutil de Palette, scrubber con buffer), Read-along, hojas de
+velocidad/temporizador/capítulos/cola/marcadores/voz, Voces y conversión,
+Estadísticas, Ajustes, Diccionario, Lector y Open Library. Mini-player verde con
+borde de tinta y sombra dura.
+
+**Rediseño Papel (2026-12-05)**: se reemplazó el tema ámbar oscuro por la
+dirección Papel del prototipo B; el modo claro es el defecto y el oscuro es
+«papel nocturno». Capturas reales en `docs/rediseno-papel/`.
 
 **Pantallas nuevas**: `colecciones` (colecciones/etiquetas/series con crear y
 borrar; `ConteoPorColeccion` en `:data`) y `primer_arranque` (bienvenida de dos

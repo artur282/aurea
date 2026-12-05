@@ -1,7 +1,6 @@
 package com.artur282.aurea.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +17,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -141,22 +137,6 @@ fun AureaAppShell(
     val app = LocalContext.current.applicationContext as AureaApp
     var buscandoBiblioteca by rememberSaveable { mutableStateOf(false) }
 
-    // La conexión sólo existe si el reproductor se abrió alguna vez; el shell
-    // no la crea por pintar el mini-player (la reproducción sigue en el
-    // servicio aunque la pantalla se haya cerrado).
-    val conexion = app.playbackConnectionIfStarted
-    val estadoReproductor: PlayerUiState = if (conexion != null) {
-        conexion.state.collectAsState().value
-    } else {
-        PlayerUiState()
-    }
-    val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
-        value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
-    }
-    val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
-        value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
-    }
-
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -177,6 +157,22 @@ fun AureaAppShell(
         },
         bottomBar = {
             if (entradaActual?.destination?.route != Rutas.REPRODUCTOR) {
+                // Scaffold subcompone este slot: la conexión se lee acá para que
+                // reaccione al abrirse el reproductor sin recomponer todo el shell.
+                // Sólo existe si el reproductor se abrió alguna vez; el shell no
+                // la crea por pintar el mini-player.
+                val conexion = app.playbackConnectionIfStarted
+                val estadoReproductor: PlayerUiState = if (conexion != null) {
+                    conexion.state.collectAsState().value
+                } else {
+                    PlayerUiState()
+                }
+                val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
+                    value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
+                }
+                val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
+                    value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
+                }
                 MiniPlayer(
                     state = estadoReproductor,
                     bookTitle = tituloLibro,
