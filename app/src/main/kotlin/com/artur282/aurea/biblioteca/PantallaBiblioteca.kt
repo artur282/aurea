@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -36,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
 import com.artur282.aurea.data.BookEntity
@@ -47,6 +47,7 @@ import com.artur282.aurea.ui.kit.BloqueShimmer
 import com.artur282.aurea.ui.kit.CabeceraSeccion
 import com.artur282.aurea.ui.kit.EstadoVacio
 import com.artur282.aurea.ui.theme.AureaTheme
+import com.artur282.aurea.ui.theme.coloresAurea
 
 /**
  * Tipos que acepta el picker multiple de SAF (v1: EPUB y PDF).
@@ -65,8 +66,8 @@ const val TAG_REJILLA = "rejilla-biblioteca"
 /** Tag de la barra de selección para los tests instrumentados. */
 const val TAG_BARRA_SELECCION = "barra-seleccion"
 
-/** Columnas de la rejilla (3 fijas según `docs/diseno-ui.md` §2). */
-private const val COLUMNAS = 3
+/** Columnas de la rejilla de la dirección Papel. */
+private const val COLUMNAS = 2
 
 /**
  * Pantalla principal según `biblioteca_audilibros`: cabecera de sesión con el
@@ -220,15 +221,21 @@ internal fun ContenidoBiblioteca(
         if (state.importing == null) {
             ExtendedFloatingActionButton(
                 onClick = abrirHojaImportar,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(8.dp),
                 icon = {
                     Icon(painterResource(R.drawable.ic_add), contentDescription = null)
                 },
-                text = { Text("Importar", fontWeight = FontWeight.SemiBold) },
+                text = { Text("Importar", style = MaterialTheme.typography.labelLarge) },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp),
+                    .padding(20.dp)
+                    .border(
+                        width = com.artur282.aurea.ui.kit.TrazoTinta,
+                        color = MaterialTheme.coloresAurea.borde,
+                        shape = RoundedCornerShape(8.dp),
+                    ),
             )
         }
         if (hojaImportarAbierta) {
@@ -301,9 +308,9 @@ private fun RejillaBiblioteca(
         modifier = Modifier
             .fillMaxSize()
             .testTag(TAG_REJILLA),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 104.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (state.continuarEscuchando.isNotEmpty()) {
             item(key = "continuar", span = { GridItemSpan(maxLineSpan) }) {
@@ -353,48 +360,22 @@ private fun RejillaBiblioteca(
 private fun CabeceraDeSesion(minutosHoyMs: Long, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
-            text = "SESIÓN NOCTURNA",
+            text = if (minutosHoyMs > 0L) {
+                "SESIÓN DE HOY · " + (minutosHoyMs / 60_000) + " MIN"
+            } else {
+                "SESIÓN DE HOY"
+            },
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.secondary,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = "Continuar escuchando",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
-            if (minutosHoyMs > 0L) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_schedule),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = "${minutosHoyMs / 60_000} m hoy",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-            }
-        }
+        Text(
+            text = "Seguir leyendo",
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
-
 @Composable
 private fun AvisoDeImportacion(
     state: BibliotecaUiState,

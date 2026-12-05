@@ -8,9 +8,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import com.artur282.aurea.data.settings.ThemeMode
 
 /**
- * Tema de la app: M3 con la marca ámbar (`docs/diseno-ui.md` §2). El color
- * dinámico de Android queda fuera a propósito: la identidad es el ámbar.
- * [ThemeMode.SISTEMA] delega en el modo oscuro/claro del teléfono.
+ * Tema de la app: dirección "Papel" (docs/prototipos-rediseno/). El modo claro
+ * es papel cálido; el oscuro es papel nocturno. El color dinámico de Android
+ * queda fuera a propósito: la identidad es la tinta y el verde bosque.
  */
 @Composable
 fun AureaTheme(
@@ -24,12 +24,13 @@ fun AureaTheme(
         MaterialTheme(
             colorScheme = if (oscuro) EsquemaOscuro else EsquemaClaro,
             typography = TipografiaAurea,
+            shapes = FormasAurea,
             content = content,
         )
     }
 }
 
-/** Tokens que M3 no cubre (éxito/info), resueltos por el tema activo. */
+/** Tokens que M3 no cubre (éxito/info, borde y sombra de Papel). */
 val MaterialTheme.coloresAurea: ColoresAurea
     @Composable
     @ReadOnlyComposable

@@ -3,41 +3,39 @@ package com.artur282.aurea.biblioteca
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
 import com.artur282.aurea.data.LibraryRow
+import com.artur282.aurea.ui.kit.BadgeEstado
 import com.artur282.aurea.ui.kit.BarraProgreso
 import com.artur282.aurea.ui.kit.PortadaLibro
+import com.artur282.aurea.ui.theme.EstiloItalica
 import com.artur282.aurea.ui.theme.coloresAurea
+import com.artur282.aurea.ui.theme.sombraDura
 
 /**
- * Tarjeta de la rejilla según la lámina `biblioteca_audilibros`: carátula 2:3
- * plana con degradado inferior y píldora de estado, título y autor debajo. La
- * portada la carga Coil; la selección la decide la pantalla ([selected]).
+ * Tarjeta de la rejilla de la dirección Papel: carátula 2:3 con borde de tinta
+ * y sombra dura, sello de estado arriba a la derecha, título en Bricolage y
+ * autor en cursiva.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -56,45 +54,44 @@ fun TarjetaLibro(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp)),
+                .sombraDura(
+                    color = MaterialTheme.coloresAurea.sombra,
+                    desplazamiento = 3.dp,
+                    radio = 8.dp,
+                ),
         ) {
-            PortadaLibro(
-                coverPath = row.book.coverPath,
-                titulo = row.book.title,
-                modifier = Modifier.fillMaxSize(),
-                recorte = 8,
-            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.9f),
-                            ),
-                        ),
-                    ),
-            )
-            if (row.book.favorite) {
-                EstrellaFavorito(Modifier.align(Alignment.TopEnd).padding(6.dp))
+                    .clip(RoundedCornerShape(8.dp)),
+            ) {
+                PortadaLibro(
+                    coverPath = row.book.coverPath,
+                    titulo = row.book.title,
+                    modifier = Modifier.fillMaxSize(),
+                    recorte = 8,
+                )
             }
             if (selected) {
                 MarcaSeleccion(Modifier.align(Alignment.TopStart).padding(6.dp))
+            } else if (row.book.favorite) {
+                EstrellaFavorito(Modifier.align(Alignment.TopStart).padding(6.dp))
             }
             PildoraDeEstado(
                 estado = estado,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
+                    .align(Alignment.TopEnd)
                     .padding(6.dp),
             )
             if (estado is EstadoLibro.Convirtiendo) {
                 BarraProgreso(
                     progreso = estado.progreso / 100f,
                     altura = 4.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    pista = MaterialTheme.colorScheme.scrim,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    color = MaterialTheme.colorScheme.secondary,
+                    pista = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                 )
             }
         }
@@ -104,11 +101,11 @@ fun TarjetaLibro(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             text = row.book.author ?: "Autor desconocido",
-            style = MaterialTheme.typography.bodySmall,
+            style = EstiloItalica.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -116,69 +113,38 @@ fun TarjetaLibro(
     }
 }
 
-/** Píldora de estado pegada al pie de la carátula. */
 @Composable
 private fun PildoraDeEstado(estado: EstadoLibro, modifier: Modifier = Modifier) {
     val estilo = estiloDe(estado) ?: return
-    Surface(
-        shape = CircleShape,
-        color = estilo.fondo,
+    BadgeEstado(
+        texto = estilo.textoEtiqueta,
+        color = estilo.color,
         modifier = modifier,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-        ) {
-            if (estilo.icono != null) {
-                Icon(
-                    painter = painterResource(estilo.icono),
-                    contentDescription = null,
-                    tint = estilo.texto,
-                    modifier = Modifier.size(12.dp),
-                )
-            }
-            Text(
-                text = estilo.textoEtiqueta,
-                style = MaterialTheme.typography.labelSmall,
-                color = estilo.texto,
-            )
-        }
-    }
+    )
 }
 
 private data class EstiloEstado(
     val textoEtiqueta: String,
-    val fondo: Color,
-    val texto: Color,
-    val icono: Int?,
+    val color: Color,
 )
 
 @Composable
 private fun estiloDe(estado: EstadoLibro): EstiloEstado? = when (estado) {
     is EstadoLibro.Convirtiendo -> EstiloEstado(
-        textoEtiqueta = "${estado.progreso}%",
-        fondo = MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f),
-        texto = MaterialTheme.colorScheme.primary,
-        icono = R.drawable.ic_progress_activity,
+        textoEtiqueta = estado.progreso.toString() + "%",
+        color = MaterialTheme.coloresAurea.info,
     )
     EstadoLibro.RequiereOcr -> EstiloEstado(
-        textoEtiqueta = "Aviso OCR",
-        fondo = MaterialTheme.colorScheme.errorContainer,
-        texto = MaterialTheme.colorScheme.onErrorContainer,
-        icono = R.drawable.ic_warning,
+        textoEtiqueta = "OCR",
+        color = MaterialTheme.colorScheme.error,
     )
     EstadoLibro.Listo -> EstiloEstado(
         textoEtiqueta = "Listo",
-        fondo = MaterialTheme.colorScheme.tertiaryContainer,
-        texto = MaterialTheme.colorScheme.onTertiaryContainer,
-        icono = R.drawable.ic_check,
+        color = MaterialTheme.coloresAurea.exito,
     )
     EstadoLibro.Escuchado -> EstiloEstado(
         textoEtiqueta = "Escuchado",
-        fondo = MaterialTheme.colorScheme.surfaceContainerHigh,
-        texto = MaterialTheme.colorScheme.onSurfaceVariant,
-        icono = R.drawable.ic_done_all,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     EstadoLibro.SinConvertir, EstadoLibro.SinCapitulos -> null
     EstadoLibro.Continuar -> null
@@ -189,11 +155,11 @@ internal fun EstrellaFavorito(modifier: Modifier = Modifier) {
     Icon(
         painter = painterResource(R.drawable.ic_star_fill1),
         contentDescription = "Favorito",
-        tint = MaterialTheme.colorScheme.primary,
+        tint = MaterialTheme.colorScheme.tertiary,
         modifier = modifier
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f), CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f), CircleShape)
             .padding(3.dp)
-            .size(16.dp),
+            .size(15.dp),
     )
 }
 

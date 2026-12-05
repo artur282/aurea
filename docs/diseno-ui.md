@@ -5,6 +5,8 @@
 > Fecha: 2026-09-11. Cuando una corrección se aplique en Figma, se marca aquí.
 > **2026-09-14 — implementado (fase 8):** las pantallas ya siguen las láminas;
 > el estado real está en §9.
+> **2026-12-05 — rediseño «Papel»:** se reemplaza el tema ámbar oscuro por la
+> dirección elegida del prototipo B (papel cálido, tinta, verde bosque).
 
 ---
 
@@ -12,10 +14,11 @@
 
 | Tema | Decisión |
 |---|---|
+| Dirección visual | **Papel** (`docs/prototipos-rediseno/prototipo-b-papel.html`): papel cálido, tinta, verde bosque y terracota; bordes de tinta y sombras duras de riso |
+| Tema | **Claro por defecto** (`ThemeMode.CLARO`); oscuro «papel nocturno» y «seguir al sistema» en Ajustes |
 | Navegación | **Biblioteca + mini-player, sin pestañas.** Voces, Estadísticas, Colecciones y Ajustes viven en el menú ⋮ de la barra superior |
-| Tema | **M3 oscuro por defecto** + acento cálido ámbar, con opción claro/sistema en Ajustes |
 | Alcance | **v1 completa (A+B+C)**: 14 frames base + hojas y notificaciones |
-| Biblioteca | **Híbrido:** carrusel "Continuar escuchando" + rejilla de 3 columnas |
+| Biblioteca | **Híbrido:** carrusel «Seguir leyendo» + rejilla de 2 columnas |
 | Read-along | **El reproductor se transforma** (pestañas Portada ⇄ Read-along en la misma pantalla) |
 | Idioma de la UI | Español |
 
@@ -24,28 +27,29 @@
 ## 2. Fundamentos (tokens)
 
 - **Frame:** 360 × 780 dp, solo vertical, *edge-to-edge* (status bar 24 + gesture bar 24).
-- **Paleta** (fuente: `pantallas/audilibros_dark_material/DESIGN.md`):
+- **Paleta clara (defecto):**
 
 | Rol | Valor |
 |---|---|
-| Primary | `#F5BE58` (ámbar tostado) |
-| On primary | `#432C00` |
-| Primary container | `#594100` |
-| On primary container | `#FFDEA6` |
-| Background | `#12100D` |
-| Surface | `#1C1813` |
-| Surface container | `#26211A` |
-| Surface container high | `#312A22` |
-| Texto | `#E9E2D8` |
-| Texto variante | `#CFC3B5` |
-| Éxito / listo | `#85D78C` |
-| Info / convirtiendo | `#6DBBFF` |
-| Error | `#FFB4AB` |
+| Fondo (papel) | `#EFE6D6` |
+| Superficie / tarjeta | `#FBF6EA` |
+| Tinta (texto y bordes) | `#1B1712` |
+| Texto secundario | `#6F6352` |
+| Verde bosque (primario) | `#26453A` |
+| Terracota (secundario) | `#C0502E` |
+| Arena (variante) | `#D8CEB6` |
+| Mostaza (acento) | `#E8C170` |
 
-- **Tipografía:** Roboto Flex. Read-along 18 sp / interlineado 1.6; tiempos con figuras tabulares; títulos de libro `headline-md`.
-- **Grid:** 8 dp (micro-paso 4), márgenes 16 dp, carátulas **2:3**, rejilla de **3 columnas**, targets ≥ 48 dp.
-- **Hojas:** radio superior 24 dp, drag handle 32×4, scrim `rgba(18,16,13,0.65)`.
-- **Corrección al `DESIGN.md`:** dice "Compact: 4 columnas" y carátulas "1:1"; las láminas usan 3 columnas y 2:3. Manda la lámina → corregir el texto.
+- **Paleta oscura «papel nocturno»:** fondo `#17130F`, tarjeta `#211B15`,
+  texto `#F1E7D8`, primario `#B7D3AE`, secundario `#E8A08A`, terciario `#E8C170`.
+- **Tipografía:** Bricolage Grotesque (display/headline/title), Literata
+  (body y lectura, interlineado 1.6), JetBrains Mono (labels, tiempos y sellos).
+  Fuentes variables OFL en `app/src/main/res/font`; licencias en `docs/licencias/`.
+- **Bordes y sombras:** trazo de tinta 1.5 dp; sombra dura desplazada 3 dp sin
+  blur; radios 6–14 dp; hojas con radio 24 dp arriba.
+- **Grid:** 8 dp (micro-paso 4), márgenes 20 dp en biblioteca, carátulas **2:3**,
+  rejilla de **2 columnas**, targets ≥ 48 dp.
+- **Hojas:** radio superior 24 dp, asa 32×3 en tinta, scrim cálido.
 
 ---
 
@@ -223,9 +227,10 @@ ecualizador de voz · "palabra por palabra" · export M4B.
 ## 9. Estado de implementación (fase 8 — 2026-09-14)
 
 **Fundaciones**
-- Tipografía: **Roboto Flex variable** empaquetada (`res/font/roboto_flex.ttf`, OFL en
-  `docs/licencias/OFL-RobotoFlex.txt`) y la escala del DESIGN.md token a token en
-  `ui/theme/Type.kt`; tiempos con cifras tabulares (`EstiloTiempo`).
+- Tipografía: **Bricolage Grotesque** (display/títulos), **Literata** (cuerpo y
+  lectura) y **JetBrains Mono** (labels, tiempos y sellos), variables y OFL en
+  `docs/licencias/`; escala token a token en `ui/theme/Type.kt`; tiempos con
+  cifras tabulares (`EstiloTiempo`).
 - Kit de UI en `ui/kit/`: `ChipFiltro`, `BadgeEstado`, `BarraProgreso`, botones
   primario/tonal/contorno, `CabeceraSeccion`, `EstadoVacio`, `HojaBase` (radio 24 dp
   y asa 32×4), `TarjetaSeccion`, `AccionIcono`, shimmer propio (sin Accompanist).
@@ -238,11 +243,16 @@ ecualizador de voz · "palabra por palabra" · export M4B.
   (fondo `#12100D`, monocromo), respaldos por densidad y el icono pequeño de la
   notificación de Media3.
 
-**Pantallas**: Biblioteca (cabecera de sesión + carrusel 270 dp + chips + rejilla 2:3
-con píldoras de estado), Detalle, Reproductor (degradado Palette, scrubber con
-buffer), Read-along, hojas de velocidad/temporizador/capítulos/cola/marcadores/voz,
-Voces y conversión, Estadísticas, Ajustes, Diccionario, Lector y Open Library.
-Mini-player según lámina (línea de progreso, carátula, tiempo y abrir reproductor).
+**Pantallas**: Biblioteca (cabecera de sesión + tarjeta «Seguir leyendo» con ondas +
+chips + rejilla de 2 columnas con sellos de estado), Detalle, Reproductor (tinte
+sutil de Palette, scrubber con buffer), Read-along, hojas de
+velocidad/temporizador/capítulos/cola/marcadores/voz, Voces y conversión,
+Estadísticas, Ajustes, Diccionario, Lector y Open Library. Mini-player verde con
+borde de tinta y sombra dura.
+
+**Rediseño Papel (2026-12-05)**: se reemplazó el tema ámbar oscuro por la
+dirección Papel del prototipo B; el modo claro es el defecto y el oscuro es
+«papel nocturno». Capturas reales en `docs/rediseno-papel/`.
 
 **Pantallas nuevas**: `colecciones` (colecciones/etiquetas/series con crear y
 borrar; `ConteoPorColeccion` en `:data`) y `primer_arranque` (bienvenida de dos

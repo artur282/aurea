@@ -1,19 +1,26 @@
 package com.artur282.aurea.ui
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -58,6 +66,9 @@ import com.artur282.aurea.data.settings.AjustesDeReproduccion
 import com.artur282.aurea.data.settings.ThemeMode
 import com.artur282.aurea.estadisticas.EstadisticasViewModel
 import com.artur282.aurea.estadisticas.PantallaEstadisticas
+import com.artur282.aurea.ui.kit.FileteTinta
+import com.artur282.aurea.ui.kit.TrazoTinta
+import com.artur282.aurea.ui.theme.coloresAurea
 import com.artur282.aurea.lector.LectorViewModel
 import com.artur282.aurea.lector.PantallaLector
 import com.artur282.aurea.playback.PlayerUiState
@@ -126,22 +137,6 @@ fun AureaAppShell(
     val app = LocalContext.current.applicationContext as AureaApp
     var buscandoBiblioteca by rememberSaveable { mutableStateOf(false) }
 
-    // La conexión sólo existe si el reproductor se abrió alguna vez; el shell
-    // no la crea por pintar el mini-player (la reproducción sigue en el
-    // servicio aunque la pantalla se haya cerrado).
-    val conexion = app.playbackConnectionIfStarted
-    val estadoReproductor: PlayerUiState = if (conexion != null) {
-        conexion.state.collectAsState().value
-    } else {
-        PlayerUiState()
-    }
-    val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
-        value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
-    }
-    val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
-        value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
-    }
-
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -162,6 +157,22 @@ fun AureaAppShell(
         },
         bottomBar = {
             if (entradaActual?.destination?.route != Rutas.REPRODUCTOR) {
+                // Scaffold subcompone este slot: la conexión se lee acá para que
+                // reaccione al abrirse el reproductor sin recomponer todo el shell.
+                // Sólo existe si el reproductor se abrió alguna vez; el shell no
+                // la crea por pintar el mini-player.
+                val conexion = app.playbackConnectionIfStarted
+                val estadoReproductor: PlayerUiState = if (conexion != null) {
+                    conexion.state.collectAsState().value
+                } else {
+                    PlayerUiState()
+                }
+                val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
+                    value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
+                }
+                val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
+                    value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
+                }
                 MiniPlayer(
                     state = estadoReproductor,
                     bookTitle = tituloLibro,
@@ -399,66 +410,102 @@ private fun BarraSuperior(
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
 
-    TopAppBar(
-        title = {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .statusBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (hayAtras) {
+                BotonDeBarra(
+                    icono = R.drawable.ic_arrow_back,
+                    descripcion = "Volver",
+                    onClick = onAtras,
+                )
+                Spacer(Modifier.width(10.dp))
+            }
             if (esBiblioteca) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(R.drawable.logo_aurea),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        text = "áurea",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Áurea",
+                        text = ".",
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 10.dp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.secondary,
                     )
                 }
+                BotonDeBarra(
+                    icono = if (buscando) R.drawable.ic_close else R.drawable.ic_search,
+                    descripcion = if (buscando) "Cerrar búsqueda" else "Buscar",
+                    onClick = onAlternarBusqueda,
+                )
+                Spacer(Modifier.width(8.dp))
             } else {
-                Text(titulo)
-            }
-        },
-        navigationIcon = {
-            if (hayAtras) {
-                IconButton(onClick = onAtras) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = "Volver",
-                    )
-                }
-            }
-        },
-        actions = {
-            if (esBiblioteca) {
-                IconButton(onClick = onAlternarBusqueda) {
-                    Icon(
-                        painter = painterResource(
-                            if (buscando) R.drawable.ic_close else R.drawable.ic_search,
-                        ),
-                        contentDescription = if (buscando) "Cerrar búsqueda" else "Buscar",
-                    )
-                }
-            }
-            IconButton(onClick = { menuAbierto = true }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_more_vert),
-                    contentDescription = "Más opciones",
+                Text(
+                    text = titulo,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
             }
-            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                OpcionDeMenu("Voces", onVoces) { menuAbierto = false }
-                OpcionDeMenu("Cola de conversión", onCola) { menuAbierto = false }
-                OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
-                OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
-                OpcionDeMenu("Ajustes", onAjustes) { menuAbierto = false }
+            Box {
+                BotonDeBarra(
+                    icono = R.drawable.ic_more_vert,
+                    descripcion = "Más opciones",
+                    onClick = { menuAbierto = true },
+                )
+                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                    OpcionDeMenu("Voces", onVoces) { menuAbierto = false }
+                    OpcionDeMenu("Cola de conversión", onCola) { menuAbierto = false }
+                    OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
+                    OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
+                    OpcionDeMenu("Ajustes", onAjustes) { menuAbierto = false }
+                }
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        ),
-    )
+        }
+        FileteTinta()
+    }
+}
+
+@Composable
+private fun BotonDeBarra(
+    icono: Int,
+    descripcion: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
+        modifier = Modifier.size(38.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(icono),
+                contentDescription = descripcion,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+    }
 }
 
 @Composable

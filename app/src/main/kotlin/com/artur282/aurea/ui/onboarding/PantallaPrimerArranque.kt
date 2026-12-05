@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
 import com.artur282.aurea.ui.kit.BotonPrimario
+import com.artur282.aurea.ui.kit.TrazoTinta
+import com.artur282.aurea.ui.theme.coloresAurea
 import com.artur282.aurea.ui.kit.BotonTonal
 
 /** Tag de la pantalla de primer arranque para los tests instrumentados. */
@@ -98,7 +100,8 @@ private fun PasoBienvenida(onContinuar: () -> Unit) {
         modifier = Modifier
             .padding(top = 8.dp)
             .size(120.dp)
-            .clip(CircleShape),
+            .clip(RoundedCornerShape(20.dp))
+            .border(TrazoTinta, MaterialTheme.coloresAurea.borde, RoundedCornerShape(20.dp)),
     )
     Text(
         text = "MOTOR NEURONAL AUTÓNOMO",
@@ -152,8 +155,12 @@ private fun PasoPermisos(
     onEmpezar: () -> Unit,
 ) {
     Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(
+            TrazoTinta,
+            MaterialTheme.coloresAurea.borde,
+        ),
         modifier = Modifier.padding(top = 8.dp),
     ) {
         Icon(

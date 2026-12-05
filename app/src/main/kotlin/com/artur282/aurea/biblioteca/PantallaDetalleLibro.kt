@@ -2,6 +2,7 @@ package com.artur282.aurea.biblioteca
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,8 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.artur282.aurea.R
 import com.artur282.aurea.data.BookEntity
 import com.artur282.aurea.data.BookFormat
@@ -76,9 +76,13 @@ import com.artur282.aurea.ui.kit.EstadoVacio
 import com.artur282.aurea.ui.kit.HojaBase
 import com.artur282.aurea.ui.kit.PortadaLibro
 import com.artur282.aurea.ui.kit.RadioTarjeta
+import com.artur282.aurea.ui.kit.Sello
 import com.artur282.aurea.ui.kit.TarjetaSeccion
+import com.artur282.aurea.ui.kit.TrazoTinta
 import com.artur282.aurea.ui.theme.AureaTheme
+import com.artur282.aurea.ui.theme.EstiloItalica
 import com.artur282.aurea.ui.theme.coloresAurea
+import com.artur282.aurea.ui.theme.sombraDura
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -439,75 +443,44 @@ private fun EsqueletoDetalle(modifier: Modifier = Modifier) {
 
 @Composable
 private fun CabeceraDelLibro(book: BookEntity) {
-    Box(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.TopCenter,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
+        PortadaLibro(
+            coverPath = book.coverPath,
+            titulo = book.title,
             modifier = Modifier
-                .offset(y = (-24).dp)
-                .size(240.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
+                .width(ANCHO_PORTADA)
+                .aspectRatio(2f / 3f)
+                .sombraDura(
+                    color = MaterialTheme.coloresAurea.sombra,
+                    desplazamiento = 5.dp,
+                    radio = 10.dp,
                 ),
+            recorte = 10,
         )
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PortadaLibro(
-                coverPath = book.coverPath,
-                titulo = book.title,
-                modifier = Modifier
-                    .width(ANCHO_PORTADA)
-                    .aspectRatio(2f / 3f)
-                    .shadow(16.dp, RoundedCornerShape(12.dp), clip = false),
-                recorte = 12,
-            )
-            book.series?.let { serie ->
-                val indice = book.seriesIndex?.let { " · Vol. $it" }.orEmpty()
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_menu_book),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = "$serie$indice",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Text(
-                text = book.title,
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = book.author ?: "Autor desconocido",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
+        book.series?.let { serie ->
+            val indice = book.seriesIndex?.let { " · VOL. " + it }.orEmpty()
+            Sello(
+                texto = serie + indice,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                rotacion = 0f,
             )
         }
+        Text(
+            text = book.title,
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = book.author ?: "Autor desconocido",
+            style = EstiloItalica.copy(fontSize = 15.sp),
+            color = MaterialTheme.colorScheme.secondary,
+        )
     }
 }
 
@@ -530,22 +503,26 @@ private fun ChipDeDato(icono: Int, texto: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            TrazoTinta,
+            MaterialTheme.coloresAurea.borde.copy(alpha = 0.45f),
+        ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
         ) {
             Icon(
                 painter = painterResource(icono),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(14.dp),
             )
             Text(
                 text = texto,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }

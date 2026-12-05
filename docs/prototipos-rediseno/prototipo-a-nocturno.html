@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>A — Nocturno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Instrument+Sans:ital,wght@0,400..700;1,400..600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0C0A08;--surface2:#1E1915;--surface3:#271F19;--ink:#F4ECE0;--muted:#A2947F;--dim:#6E6354;--gold:#DFA94F;--line:rgba(223,169,79,.22);}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#0A0A0B;}
+  body{font-family:'Instrument Sans',system-ui,sans-serif;color:#E9E2D8;-webkit-font-smoothing:antialiased;padding:56px 48px 72px;}
+  .sheet{max-width:1360px;margin:0 auto;}
+  .sheet-head{display:flex;gap:36px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid #232323;padding-bottom:28px;margin-bottom:40px;flex-wrap:wrap;}
+  .kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#8b8b8b;margin-bottom:14px}
+  h1{font-family:'Fraunces',serif;font-weight:400;font-size:52px;line-height:1;letter-spacing:-.02em;color:#F4ECE0;margin-bottom:12px}
+  h1 em{font-style:italic;color:#DFA94F;font-size:26px;letter-spacing:0}
+  .premise{max-width:560px;font-size:15px;line-height:1.6;color:#9a958d}
+  .meta{display:flex;gap:34px;flex-wrap:wrap}
+  .meta-block h4{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#6f6f6f;margin-bottom:10px;font-weight:600}
+  .swatches{display:flex;gap:6px}
+  .sw{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+  .typepair{font-family:'Fraunces',serif;font-size:20px;color:#F4ECE0;line-height:1.2}
+  .typepair small{display:block;font-family:'Instrument Sans',sans-serif;font-size:12px;color:#8b8b8b;margin-top:4px;letter-spacing:.02em}
+  .row{display:flex;gap:34px;justify-content:center;flex-wrap:wrap}
+  .frame-wrap{display:flex;flex-direction:column;gap:14px;align-items:center}
+  .frame-wrap figcaption{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#77726a}
+  .phone{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 30px 70px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.03);color:var(--ink);display:flex;flex-direction:column}
+  .status{height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink)}
+  .status .icons{display:flex;gap:5px;align-items:center;opacity:.9}.status svg{width:15px;height:15px}
+  .caps{text-transform:uppercase;letter-spacing:.22em;font-size:10px;font-weight:600}
+  .body{flex:1;overflow:hidden;position:relative}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:6px 22px 14px}
+  .brand{font-family:'Fraunces',serif;font-size:19px;letter-spacing:.34em;color:var(--gold);font-weight:500;padding-left:2px}
+  .tb-icons{display:flex;gap:2px;color:var(--muted)}
+  .ib{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}.ib svg{width:20px;height:20px}
+  .lib{padding:0 22px;height:100%;display:flex;flex-direction:column}
+  .greet{padding:6px 0 18px}.greet .caps{color:var(--gold);margin-bottom:9px}
+  .greet h2{font-family:'Fraunces',serif;font-weight:400;font-size:35px;letter-spacing:-.015em;line-height:1.02}
+  .continue{display:flex;gap:16px;padding:16px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(135deg,#1B1611,#121010);position:relative}
+  .continue:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;background:var(--gold)}
+  .cover{position:relative;flex:0 0 auto;border-radius:2px;overflow:hidden;box-shadow:0 10px 24px -8px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.07)}
+  .cover .ct{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-50%);font-family:'Fraunces',serif;color:#EDE2CF;text-align:center;line-height:1.12;font-size:10px;letter-spacing:.04em}
+  .cover .ca{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:6.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(237,226,207,.65)}
+  .cover .art{position:absolute;inset:0}
+  .c-quijote{background:linear-gradient(160deg,#33210F,#160D06)}
+  .c-quijote .art{background:radial-gradient(circle at 62% 30%,rgba(223,169,79,.35),transparent 46%)}
+  .c-quijote .art:before{content:"";position:absolute;width:78%;aspect-ratio:1;border:1px solid rgba(223,169,79,.55);border-radius:50%;left:11%;top:14%}
+  .c-quijote .art:after{content:"";position:absolute;width:52%;aspect-ratio:1;border:1px solid rgba(223,169,79,.28);border-radius:50%;left:24%;top:27%}
+  .c-odisea{background:linear-gradient(160deg,#132430,#0A1117)}
+  .c-odisea .art{background:repeating-linear-gradient(180deg,transparent 0 12px,rgba(160,200,220,.22) 12px 13px);mask:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent)}
+  .c-cid{background:linear-gradient(160deg,#331515,#180909)}
+  .c-cid .art:before,.c-cid .art:after{content:"";position:absolute;left:14%;right:14%;top:50%;height:1px;background:rgba(223,169,79,.5)}
+  .c-cid .art:after{transform:rotate(90deg);left:50%;right:auto;width:72%;top:14%;bottom:14%;height:auto}
+  .c-divina{background:linear-gradient(160deg,#221A2A,#0E0A12)}
+  .c-divina .art{background:repeating-radial-gradient(circle at 50% 42%,transparent 0 9px,rgba(200,170,230,.2) 9px 10px)}
+  .c-dracula{background:linear-gradient(160deg,#200F12,#0C0607)}
+  .c-dracula .art:before{content:"";position:absolute;left:50%;top:12%;bottom:12%;width:1px;background:rgba(197,106,90,.7)}
+  .c-moby{background:linear-gradient(160deg,#0F1E20,#071011)}
+  .c-moby .art{background-image:radial-gradient(rgba(180,220,220,.35) 1px,transparent 1px);background-size:9px 9px;opacity:.6}
+  .cont-info{flex:1;min-width:0;display:flex;flex-direction:column}
+  .cont-info .caps{color:var(--muted);font-size:9px;letter-spacing:.18em}
+  .cont-info h3{font-family:'Fraunces',serif;font-weight:500;font-size:25px;letter-spacing:-.01em;margin:7px 0 2px;line-height:1.05}
+  .cont-info .au{font-style:italic;font-family:'Fraunces',serif;font-size:13px;color:var(--muted)}
+  .prog{margin-top:auto;padding-top:14px}.prog .rule{position:relative;height:1px;background:var(--surface3)}
+  .prog .rule i{position:absolute;left:0;top:-1px;height:3px;background:var(--gold);width:42%}
+  .prog .rule b{position:absolute;top:-4px;left:42%;width:9px;height:9px;background:var(--gold);transform:rotate(45deg) translateX(-4px)}
+  .prog .times{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .shelf-head{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 4px}
+  .shelf-head .caps{color:var(--gold)}.shelf-head span{font-size:11px;color:var(--dim)}
+  .rows{flex:1;overflow:hidden}
+  .brow{display:flex;gap:14px;align-items:center;padding:11px 0;border-top:1px solid rgba(223,169,79,.1)}.brow:first-child{border-top:none}
+  .brow .cover{width:44px;height:66px}.brow .bi{flex:1;min-width:0}
+  .brow h4{font-family:'Fraunces',serif;font-weight:500;font-size:16px;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brow .ba{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brow .bm{font-size:10px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;line-height:1.5;flex:0 0 auto}
+  .brow .bm b{display:block;color:var(--gold);font-weight:600}
+  .mini{flex:0 0 auto;border-top:1px solid var(--line);background:rgba(21,18,16,.96);padding:10px 18px 26px;display:flex;align-items:center;gap:12px;position:relative}
+  .mini .cover{width:34px;height:50px}.mini .mt{flex:1;min-width:0}
+  .mini .mt h5{font-family:'Fraunces',serif;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini .mt p{font-size:10.5px;color:var(--muted);margin-top:1px}
+  .mini .bar{position:absolute;left:0;right:0;top:0;height:2px;background:var(--surface3)}.mini .bar i{display:block;height:100%;width:42%;background:var(--gold)}
+  .fab{position:absolute;right:20px;bottom:96px;width:56px;height:56px;border-radius:50%;background:var(--gold);color:#2A1D00;display:grid;place-items:center;box-shadow:0 12px 28px -8px rgba(223,169,79,.55)}.fab svg{width:24px;height:24px}
+  .player{padding:0 22px;height:100%;display:flex;flex-direction:column}
+  .ptop{display:flex;align-items:center;justify-content:space-between;padding:4px 0 10px;color:var(--muted)}.ptop .caps{color:var(--dim)}
+  .hero-cover{width:236px;height:350px;margin:6px auto 0;border-radius:2px;position:relative;box-shadow:0 34px 60px -22px rgba(0,0,0,.95),0 0 0 1px rgba(223,169,79,.22)}
+  .hero-cover:after{content:"";position:absolute;inset:9px;border:1px solid rgba(223,169,79,.28);pointer-events:none}
+  .hero-cover .ct{font-size:17px;letter-spacing:.03em}.hero-cover .ca{font-size:8.5px;bottom:16px}
+  .pmeta{text-align:center;margin-top:22px}
+  .pmeta h2{font-family:'Fraunces',serif;font-weight:400;font-size:30px;letter-spacing:-.015em;line-height:1.02}
+  .pmeta p{font-family:'Fraunces',serif;font-style:italic;font-size:13px;color:var(--muted);margin-top:6px}
+  .readalong{margin-top:20px;padding:16px 16px 14px;background:var(--surface2);border-left:2px solid var(--gold);border-radius:0 4px 4px 0}
+  .readalong .caps{color:var(--gold);font-size:8.5px;margin-bottom:9px;display:block}
+  .readalong p{font-family:'Fraunces',serif;font-size:16.5px;line-height:1.62;color:var(--dim)}
+  .readalong p .cur{color:var(--ink);background:linear-gradient(180deg,transparent 62%,rgba(223,169,79,.32) 62%)}
+  .seek{margin-top:auto;padding-top:16px}.seek .rule{position:relative;height:2px;background:var(--surface3);border-radius:2px}
+  .seek .rule i{position:absolute;left:0;top:0;height:100%;width:37%;background:var(--gold);border-radius:2px}
+  .seek .rule b{position:absolute;top:50%;left:37%;width:10px;height:10px;border-radius:50%;background:var(--gold);transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(223,169,79,.18)}
+  .seek .times{display:flex;justify-content:space-between;margin-top:10px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  .controls{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:18px}
+  .ctl{width:46px;height:46px;display:grid;place-items:center;color:var(--ink);border-radius:50%}.ctl svg{width:26px;height:26px}
+  .ctl.sm svg{width:20px;height:20px;opacity:.8}
+  .playbig{width:72px;height:72px;border-radius:50%;background:var(--gold);color:#2A1D00;display:grid;place-items:center;box-shadow:0 14px 34px -10px rgba(223,169,79,.6)}.playbig svg{width:30px;height:30px;margin-left:3px}
+  .pfoot{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-bottom:26px;border-top:1px solid rgba(223,169,79,.12);padding-top:14px}
+  .pfoot .pc{display:flex;flex-direction:column;gap:2px}
+  .pfoot .pc span:first-child{font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  .pfoot .pc span:last-child{font-family:'Fraunces',serif;font-size:14px;color:var(--ink)}
+  .chip{font-size:11px;color:var(--gold);border:1px solid var(--line);padding:6px 11px;border-radius:100px;font-variant-numeric:tabular-nums}
+  .detail{height:100%;overflow:hidden;position:relative}
+  .dhero{position:relative;height:330px;display:flex;align-items:flex-end;padding:0 22px 20px}
+  .dhero .art-wrap{position:absolute;inset:0;overflow:hidden}
+  .dhero .bigcover{position:absolute;right:-40px;top:-30px;width:300px;height:444px;opacity:.55;transform:rotate(6deg);border-radius:4px}
+  .dhero .fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,8,.35),rgba(12,10,8,.2) 40%,var(--bg) 96%)}
+  .dhero .top{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;color:var(--ink)}
+  .dhero .info{position:relative;display:flex;gap:18px;align-items:flex-end;width:100%}
+  .dhero .info .txt{flex:1;min-width:0;padding-bottom:2px}
+  .dhero .info .caps{color:var(--gold);margin-bottom:8px;font-size:9px}
+  .dhero .info h2{font-family:'Fraunces',serif;font-weight:400;font-size:31px;letter-spacing:-.02em;line-height:1.0}
+  .dhero .info .au{font-family:'Fraunces',serif;font-style:italic;font-size:14px;color:var(--muted);margin-top:6px}
+  .dbody{padding:0 22px}
+  .facts{display:flex;margin-top:2px;border-top:1px solid rgba(223,169,79,.14);border-bottom:1px solid rgba(223,169,79,.14);padding:12px 0}
+  .facts div{flex:1;text-align:center;border-left:1px solid rgba(223,169,79,.1)}.facts div:first-child{border-left:none}
+  .facts b{display:block;font-family:'Fraunces',serif;font-size:15px;font-weight:500;color:var(--ink)}
+  .facts span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:3px;display:block}
+  .actions{display:flex;gap:10px;margin-top:16px}
+  .btn-main{flex:1;height:50px;background:var(--gold);color:#2A1D00;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;font-weight:600;letter-spacing:.02em}.btn-main svg{width:18px;height:18px}
+  .btn-ghost{width:50px;height:50px;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;color:var(--gold)}.btn-ghost svg{width:20px;height:20px}
+  .sec-label{display:flex;align-items:center;gap:10px;margin:20px 0 10px}.sec-label .caps{color:var(--gold);font-size:9px}.sec-label .ln{flex:1;height:1px;background:rgba(223,169,79,.14)}
+  .synopsis{font-family:'Fraunces',serif;font-size:14px;line-height:1.65;color:var(--muted)}
+  .chap{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid rgba(223,169,79,.08)}
+  .chap .n{font-family:'Fraunces',serif;font-size:13px;color:var(--gold);width:20px;font-variant-numeric:tabular-nums}
+  .chap .tt{flex:1;font-size:13.5px;color:var(--ink)}
+  .chap .dd{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .chap.now .tt{color:var(--gold)}
+.body{display:flex;flex-direction:column}
+.lib{flex:1;min-height:0;height:auto}
+.rows{min-height:0}
+.hero-cover .ct{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);text-align:center;font-family:'Fraunces',serif;color:#EDE2CF;line-height:1.14;font-size:18px;letter-spacing:.05em}
+.hero-cover .ca{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(237,226,207,.7)}
+.brow .cover .ct{font-size:8px;letter-spacing:0;line-height:1.1}
+.brow .cover .ca{display:none}
+.mini .cover .ct,.mini .cover .ca{display:none}
+.rows .brow:last-child{display:none}
+.readalong{padding-bottom:18px}
+</style></head>
+<body><div class="sheet"><header class="sheet-head"><div><div class="kicker">Prototipo A / 03</div>
+<h1>Nocturno <em>— biblioteca editorial</em></h1>
+<p class="premise">La identidad ámbar llevada al terreno de una editorial literaria: serif de alto contraste, filetes dorados de un píxel, mayúsculas espaciadas y mucho aire. Oscuro, pero de biblioteca privada, no de dashboard.</p></div>
+<div class="meta"><div class="meta-block"><h4>Paleta</h4><div class="swatches">
+<div class="sw" style="background:#0C0A08"></div><div class="sw" style="background:#1E1915"></div><div class="sw" style="background:#DFA94F"></div><div class="sw" style="background:#F4ECE0"></div><div class="sw" style="background:#8FAC8C"></div>
+</div></div><div class="meta-block"><h4>Tipografía</h4><div class="typepair">Fraunces<small>Instrument Sans · 10–35 pt</small></div></div></div></header>
+<div class="row"><figure class="frame-wrap"><div class="phone"><div class="status"><span>9:41</span><span class="icons">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8.5C6.5 5 17.5 5 22 8.5M5 12c3.5-2.5 10.5-2.5 14 0M8.5 15.5c2-1.4 5-1.4 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="16" height="10" rx="2"/><rect x="19" y="10" width="2.5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>
+</span></div><div class="body"><div class="lib">
+<div class="topbar"><div class="brand">ÁUREA</div><div class="tb-icons">
+<span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span>
+<span class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></span></div></div>
+<div class="greet"><div class="caps">Sesión nocturna · 32 min hoy</div><h2>Tu biblioteca</h2></div>
+<div class="continue">
+<div class="cover c-quijote" style="width:96px;height:144px"><div class="art"></div><div class="ct">DON<br>QUIJOTE</div><div class="ca">Cervantes</div></div>
+<div class="cont-info"><div class="caps">Capítulo 4 de 12</div><h3>Don Quijote<br>de la Mancha</h3><div class="au">Miguel de Cervantes</div>
+<div class="prog"><div class="rule"><i></i><b></b></div><div class="times"><span>2:14:08</span><span>5:20:44</span></div></div></div></div>
+<div class="shelf-head"><span class="caps">Estantería</span><span>12 libros</span></div>
+<div class="rows">
+<div class="brow"><div class="cover c-odisea"><div class="art"></div><div class="ct">LA<br>ODISEA</div></div><div class="bi"><h4>La Odisea</h4><div class="ba">Homero</div></div><div class="bm"><b>68%</b>6:40 rest.</div></div>
+<div class="brow"><div class="cover c-cid"><div class="art"></div><div class="ct">MIO<br>CID</div></div><div class="bi"><h4>Cantar de Mio Cid</h4><div class="ba">Anónimo</div></div><div class="bm"><b>Listo</b>4:05:00</div></div>
+<div class="brow"><div class="cover c-divina"><div class="art"></div><div class="ct">DIVINA<br>COMEDIA</div></div><div class="bi"><h4>La Divina Comedia</h4><div class="ba">Dante Alighieri</div></div><div class="bm"><b>21%</b>9:12 rest.</div></div>
+<div class="brow"><div class="cover c-dracula"><div class="art"></div><div class="ct">DRÁCULA</div></div><div class="bi"><h4>Drácula</h4><div class="ba">Bram Stoker</div></div><div class="bm"><b>Conv.</b>82%</div></div>
+<div class="brow"><div class="cover c-moby"><div class="art"></div><div class="ct">MOBY<br>DICK</div></div><div class="bi"><h4>Moby Dick</h4><div class="ba">Herman Melville</div></div><div class="bm"><b>—</b>sin empezar</div></div>
+</div></div>
+<div class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></div>
+<div class="mini"><div class="bar"><i></i></div>
+<div class="cover c-quijote"><div class="art"></div></div>
+<div class="mt"><h5>Don Quijote de la Mancha</h5><p>Cap. 4 · Voz Dora</p></div>
+<span class="ctl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+<span class="ctl sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 5v14M18 5v14"/></svg></span></div></div></div><figcaption>Biblioteca</figcaption></figure><figure class="frame-wrap"><div class="phone"><div class="status"><span>9:41</span><span class="icons">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8.5C6.5 5 17.5 5 22 8.5M5 12c3.5-2.5 10.5-2.5 14 0M8.5 15.5c2-1.4 5-1.4 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="16" height="10" rx="2"/><rect x="19" y="10" width="2.5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>
+</span></div><div class="body"><div class="player">
+<div class="ptop">
+<span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg></span>
+<span class="caps">Reproduciendo</span>
+<span class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></span></div>
+<div class="hero-cover c-quijote"><div class="art"></div><div class="ct">DON<br>QUIJOTE<br><span style="font-size:9px;letter-spacing:.3em">DE LA MANCHA</span></div><div class="ca">Miguel de Cervantes</div></div>
+<div class="pmeta"><h2>Don Quijote de la Mancha</h2><p>Capítulo 4 · De lo que le sucedió a nuestro caballero</p></div>
+<div class="readalong"><span class="caps">Read-along</span><p><span class="cur">En un lugar de la Mancha, de cuyo nombre no quiero acordarme,</span> no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor.</p></div>
+<div class="seek"><div class="rule"><i></i><b></b></div><div class="times"><span>2:14:08</span><span>−3:06:36</span></div></div>
+<div class="controls">
+<span class="ctl sm"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L2 12zM22 6v12l-9-6z"/></svg></span>
+<span class="ctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg></span>
+<span class="playbig"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></span>
+<span class="ctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4h-4"/></svg></span>
+<span class="ctl sm"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 6v12l9-6zM2 6v12l9-6z"/></svg></span></div>
+<div class="pfoot"><div class="pc"><span>Capítulo</span><span>4 · La Mancha</span></div><div style="display:flex;gap:8px"><span class="chip">1.0×</span><span class="chip">30 min</span></div></div></div></div></div><figcaption>Reproductor · Read-along</figcaption></figure><figure class="frame-wrap"><div class="phone"><div class="status"><span>9:41</span><span class="icons">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8.5C6.5 5 17.5 5 22 8.5M5 12c3.5-2.5 10.5-2.5 14 0M8.5 15.5c2-1.4 5-1.4 7 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="16" height="10" rx="2"/><rect x="19" y="10" width="2.5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>
+</span></div><div class="body"><div class="detail">
+<div class="dhero"><div class="art-wrap"><div class="bigcover c-quijote"><div class="art"></div></div><div class="fade"></div></div>
+<div class="top"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg></span>
+<div style="display:flex"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h12v17l-6-4-6 4z"/></svg></span><span class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></span></div></div>
+<div class="info"><div class="cover c-quijote" style="width:96px;height:144px"><div class="art"></div><div class="ct" style="font-size:10px">DON<br>QUIJOTE</div><div class="ca">Cervantes</div></div>
+<div class="txt"><div class="caps">Audio · Español</div><h2>Don Quijote de la Mancha</h2><div class="au">Miguel de Cervantes</div></div></div></div>
+<div class="dbody"><div class="facts"><div><b>7 h 12</b><span>Duración</span></div><div><b>12</b><span>Capítulos</span></div><div><b>42%</b><span>Escuchado</span></div></div>
+<div class="actions"><div class="btn-main"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Continuar</div>
+<div class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+<div class="btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4h12v17l-6-4-6 4z"/></svg></div></div>
+<div class="sec-label"><span class="caps">Sinopsis</span><span class="ln"></span></div>
+<p class="synopsis">Alonso Quijano, un hidalgo manchego, pierde el juicio leyendo libros de caballerías y decide salir al mundo como caballero andante, con Sancho Panza como escudero.</p>
+<div class="sec-label"><span class="caps">Capítulos</span><span class="ln"></span></div>
+<div class="chap now"><span class="n">4</span><span class="tt">De lo que le sucedió en la venta</span><span class="dd">38:12</span></div>
+<div class="chap"><span class="n">5</span><span class="tt">Donde se cuenta la batalla</span><span class="dd">41:07</span></div>
+<div class="chap"><span class="n">6</span><span class="tt">Del curioso impertinente</span><span class="dd">36:55</span></div></div></div></div></div><figcaption>Detalle del libro</figcaption></figure></div>
+</div></body></html>
