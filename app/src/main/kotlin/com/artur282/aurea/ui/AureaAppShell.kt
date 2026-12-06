@@ -157,7 +157,10 @@ fun AureaAppShell(
                 titulo = tituloDe(entradaActual?.destination?.route),
                 esBiblioteca = esBiblioteca,
                 buscando = buscandoBiblioteca,
-                hayAtras = navController.previousBackStackEntry != null,
+                hayAtras = mostrarBotonAtras(
+                    ruta = entradaActual?.destination?.route,
+                    hayPila = navController.previousBackStackEntry != null,
+                ),
                 onAlternarBusqueda = { buscandoBiblioteca = !buscandoBiblioteca },
                 onAtras = { navController.navigateUp() },
                 onEstadisticas = { navController.ir(Ruta.Estadisticas) },
@@ -578,6 +581,14 @@ const val TAG_BARRA_NAVEGACION = "barra-navegacion"
  */
 internal fun mostrarBarraNavegacion(ruta: String?): Boolean =
     DestinoBarra.entries.any { destino -> Rutas.cadenaDe(destino.destino) == ruta }
+
+/**
+ * En las pestañas de nivel superior el «atrás» del sistema vuelve a la
+ * Biblioteca, pero la barra no debe mostrar una flecha que compita con la
+ * barra inferior. Sí se muestra en detalle, reproductor, lector y secundarias.
+ */
+internal fun mostrarBotonAtras(ruta: String?, hayPila: Boolean): Boolean =
+    hayPila && !mostrarBarraNavegacion(ruta)
 
 /** Destinos de la barra inferior y la ruta de nivel superior que activan cada uno. */
 private enum class DestinoBarra(

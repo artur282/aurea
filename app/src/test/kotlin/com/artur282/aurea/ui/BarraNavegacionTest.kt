@@ -49,6 +49,17 @@ class BarraNavegacionTest {
     }
 
     @Test
+    fun `las pestanas principales no muestran el atras aunque haya pila`() {
+        assertFalse(mostrarBotonAtras(Rutas.BIBLIOTECA, true))
+        assertFalse(mostrarBotonAtras(Rutas.COLA, true))
+        assertFalse(mostrarBotonAtras(Rutas.VOCES, true))
+        assertFalse(mostrarBotonAtras(Rutas.AJUSTES, true))
+        assertTrue(mostrarBotonAtras(Rutas.DETALLE, true))
+        assertTrue(mostrarBotonAtras(Rutas.REPRODUCTOR, true))
+        assertFalse(mostrarBotonAtras(Rutas.DETALLE, false))
+    }
+
+    @Test
     fun `una ruta desconocida oculta la barra`() {
         assertFalse(mostrarBarraNavegacion(""))
         assertFalse(mostrarBarraNavegacion("otra"))
