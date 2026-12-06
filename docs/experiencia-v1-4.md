@@ -51,7 +51,7 @@ continuidad pedida el 2026-12-06.
 - `./gradlew test`: **848 tests** JVM verdes (core 238 · tts 37 · data 78 ·
   app 495; 1 skipped de corpus).
 - `./gradlew :app:assembleDebug`: OK.
-- Issue #10. Rama `experiencia-v1-4` (sin merge ni release).
+- Issue #10. Mergeada a `main` y publicada como `v1.4.0`.
 - Limitaciones: el preview usa su propio AudioTrack y no pide audio focus (puede
   solaparse con el reproductor global); el motor tarda varios segundos en
   arrancar en emulador; la fila del reproductor pasa a 6 acciones (52 dp mínimo);
