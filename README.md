@@ -15,6 +15,9 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 - **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros, portadas, marcadores y estadísticas.
 - **Reproducción** Media3 `ExoPlayer` + `MediaSessionService`: sigue sonando con la pantalla apagada; cola multilibro.
 - **Controles de escucha**: sueño por minutos, fin de capítulo o **fin de frase**, saltar silencios, velocidad 0,5×–3× sin distorsión y **exportación Markdown de citas** de marcadores.
+- **Voz en segundo plano**: la voz por defecto se descarga sola con `WorkManager` (trabajo único, red obligatoria, progreso) y sobrevive a la muerte del proceso; la conversión queda bloqueada hasta que esté lista.
+- **Auriculares**: doble toque configurable: un toque cambia de capítulo, dos retroceden 15 s o avanzan 30 s (`MediaSession`).
+- **Exportación M4B**: un único archivo AAC con capítulos `chpl` y portada `covr` cuando el EPUB la trae, guardable con SAF.
 - **Lectura**: `PantallaLector` con el texto original cacheado por capítulo y «Escuchar desde aquí» por párrafo; read-along resaltando la frase exacta.
 - **Sin buscador de libros online**: la biblioteca se alimenta solo de archivos locales (EPUB/PDF) elegidos por el usuario. La red se usa únicamente para el catálogo manual de voces; conversión y reproducción siguen 100 % offline.
 - **Diagnóstico**: captura global de cierres en `filesDir/crashes` y `getExternalFilesDir("crashes")` (extraíble por `adb` incluso en un APK release).
@@ -22,9 +25,21 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Estado
 
-Fases **0–7 implementadas** y verificadas en un S23 (SM-S911U, Android 16); falta la aceptación manual en dispositivo. Última ola documentada: `:tts` **17/17** (pipeline de 20 frases, `max_gap_ms=0`, `underruns=0`; RTF de síntesis **0,111–0,118**), `:data` **60/60**, `:app` **104/104** (0 *skipped*); **720 tests JVM** (`:core` 238 · `:tts` 37 · `:data` 72 · `:app` 373; 1 *skipped* de corpus); corpus **42/42** EPUB y **9/9** PDF.
+**v1.3.0** (rama `main`): fases **0–7** + mejoras de ingeniería/UX. Suites JVM:
+**779 tests** (`:core` 238 · `:tts` 37 · `:data` 74 · `:app` 430; 1
+*skipped* de corpus), 0 fallos; `:app:assembleDebug` OK. Corpus **42/42** EPUB
+y **9/9** PDF. Conversión y reproducción siguen 100 % offline.
 
-Pendiente: `07 - Legion.epub` completo desde la app, 30 min de escucha con pantalla apagada, aceptación manual de los flujos de fase 7 (carpeta, voces, lector) y re-ejecución de las suites de dispositivo/APK.
+Verificado en AVD API 37: PDF por geometría, RTF/memoria, sueño al fin de
+frase, citas Markdown, import/export del diccionario, WorkManager de la voz
+(instalación limpia: descarga y extracción `SUCCESS`), doble toque Bluetooth
+(detector puro) y exportación M4B real (AAC LC + capítulos `chpl` +
+título/autor; portada `covr` cuando el EPUB la trae).
+
+Pendiente de aceptación manual en S23: `07 - Legion.epub` completo, 30 min con
+pantalla apagada, flujos de carpeta/voces/lector y validación del doble toque
+con los KZ ZVX. La portada del M4B se validó por tests de caja; los EPUB de
+prueba no tenían portada.
 
 ## Documentación
 
@@ -60,7 +75,7 @@ Núcleo testeable sin teléfono ni emulador:
 
 ## Licencia
 
-**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Kokoro vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0 (ver [`INVESTIGACION.md`](INVESTIGACION.md) §3).
+**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Kokoro vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0 (ver [`INVESTIGACION.md`](INVESTIGACION.md) `3).
 
 ## Créditos y referencias
 

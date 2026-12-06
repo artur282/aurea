@@ -16,8 +16,8 @@ android {
         applicationId = "com.artur282.aurea"
         minSdk = 26          // Android 8: techo real de candela y suelo razonable
         targetSdk = 36       // compilamos contra 37, pero declaramos comportamiento de Android 16
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

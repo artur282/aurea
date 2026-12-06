@@ -5,6 +5,7 @@ import android.content.pm.PackageInfo
 import android.os.Build
 import android.util.Log
 import androidx.work.Configuration
+import androidx.work.DelegatingWorkerFactory
 import androidx.work.WorkManager
 import com.artur282.aurea.almacenamiento.CacheManager
 import com.artur282.aurea.almacenamiento.ExportadorDeAudio
@@ -30,7 +31,6 @@ import com.artur282.aurea.crash.CrashRecorder
 import com.artur282.aurea.crash.LogcatTail
 import com.artur282.aurea.voz.ProvisionamientoDeVoz
 import com.artur282.aurea.voz.VoiceResolver
-import com.artur282.aurea.voz.descarga.DescargadorDeVocesHttp
 import com.artur282.aurea.crash.crashDestinations
 import com.artur282.aurea.data.AureaDatabase
 import com.artur282.aurea.data.BookRepository
@@ -62,9 +62,10 @@ import kotlinx.coroutines.flow.first
  * Contenedor de la app: base de datos, repositorios, cola de conversión e
  * importador de biblioteca.
  *
- * Implementa [Configuration.Provider] para entregar a WorkManager el
- * [ChapterWorkerFactory] que construye el Worker con sus dependencias. Por eso
- * el manifiesto elimina el arranque automático de WorkManager
+ * Implementa [Configuration.Provider] para entregar a WorkManager las
+ * factorías que construyen sus Workers (conversión y provisión de voz) con
+ * sus dependencias. Por eso el manifiesto elimina el arranque automático de
+ * WorkManager
  * (`WorkManagerInitializer`): la configuración con factoría propia se aplica en
  * la inicialización bajo demanda.
  *
@@ -148,16 +149,13 @@ class AureaApp : Application(), Configuration.Provider {
     val voices: VoiceRepository by lazy { VoiceRepository(db.voiceDao()) }
 
     /**
-     * Voz por defecto: si al arrancar no hay ninguna provisionada, descarga el
-     * paquete Kokoro español en segundo plano y publica el progreso.
+     * Voz por defecto: si al arrancar no hay ninguna provisionada, encola en
+     * WorkManager la descarga del paquete Kokoro español y publica el progreso.
      */
     val provisionamientoDeVoz: ProvisionamientoDeVoz by lazy {
         ProvisionamientoDeVoz(
             context = this,
-            descargador = DescargadorDeVocesHttp(
-                red = descargadorHttp,
-                voicesRoot = File(filesDir, VoiceResolver.VOICES_DIR),
-            ),
+            workManager = WorkManager.getInstance(this),
             scope = applicationScope,
         )
     }
@@ -225,7 +223,11 @@ class AureaApp : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(ChapterWorkerFactory(conversionDependencies))
+            .setWorkerFactory(
+                DelegatingWorkerFactory().apply {
+                    addFactory(ChapterWorkerFactory(conversionDependencies))
+                },
+            )
             .build()
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

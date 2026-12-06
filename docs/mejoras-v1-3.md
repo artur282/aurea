@@ -1,7 +1,7 @@
 # Mejoras v1.3 — PDF, métricas y reproducción
 
 Ola de mejoras de ingeniería y UX de audiolibro sobre la base 1.2.0. Todo el
-código vive en la rama `mejoras-v1-3` (issue #7) y la suite JVM queda en **720
+código vive en la rama `mejoras-v1-3` (issue #7) y la suite JVM queda en **779
 tests**.
 
 ## Entregado
@@ -70,17 +70,50 @@ un capítulo.
 - **Descarga de voces**: SHA-256, reanudación y `filesDir/voices`; la voz por
   defecto se descarga sola al primer arranque desde v1.2.0.
 
-## Deuda documentada
+## Deuda cerrada en 1.3.0
 
-- **WorkManager para modelos**: la descarga ya verifica SHA-256 y persiste en
-  `filesDir`; falta envolverla en un `CoroutineWorker` con trabajo único y
-  restricciones de red para sobrevivir a la muerte del proceso.
-- **M4B**: requiere decodificar Ogg/Opus, codificar AAC con `MediaCodec` y
-  multiplexar un track de capítulos en MP4 sin ffmpeg. Es un proyecto aparte;
-  no se entrega a medias.
-- **Bluetooth**: el doble toque de un auricular llega como
-  `KEYCODE_MEDIA_NEXT/PREVIOUS`; mapearlo a ±15 s o «saltar frase» necesita
-  validación con hardware (KZ ZVX) y una preferencia de usuario.
+### WorkManager de la voz (S1)
+
+- La provisión automática corre en `VozWorker` (CoroutineWorker) con trabajo
+  único `descarga-voz-automatica`, `ExistingWorkPolicy.KEEP` y
+  `NetworkType.CONNECTED`. Publica progreso throttleado por fase/porcentaje y
+  `ProvisionamientoDeVoz` reconstruye `Comprobando/Descargando/Instalada/Error`
+  desde `getWorkInfosForUniqueWorkFlow`, así que sobrevive a la muerte del
+  proceso y no duplica la descarga.
+- La descarga sigue siendo `DescargadorDeVocesHttp`: SHA-256, reanudación del
+  `.part` e instalación atómica en `filesDir/voices`. El flujo manual del
+  catálogo sigue directo y comparte el mutex del descargador.
+- **Validado en instalación limpia del AVD**: `VozWorker` arrancó a las
+  21:35:50 y terminó `SUCCESS` a las 21:38:11; quedó
+  `filesDir/voices/kokoro-int8-multi-lang-v1_0` con 184 MB.
+
+### Exportación M4B (S3)
+
+- `M4bExporter` decodifica Ogg/Opus a PCM con `MediaExtractor`/`MediaCodec`,
+  recodifica a AAC-LC 40 kbps 48 kHz con `AudioEncoder` y concatena las
+  muestras en un único `MediaMuxer` MP4.
+- `Mp4BoxEditor` inserta `chpl` (capítulos Nero, inicios en 100 ns) y
+  `udta/meta/ilst` con `©nam`, `©ART` y `covr` (JPEG/PNG) sin librerías
+  externas ni ffmpeg. `M4bPaths` sanea el nombre del archivo.
+- **Validado con `La Odisea.m4b`** (101 KiB): AAC LC, 48 kHz, mono, 40 kbps,
+  3 capítulos con tiempos y títulos, título y autor; `ffprobe` y `mediainfo`
+  lo leen correctamente.
+- **Portada**: se embebe si el libro tiene `coverPath`. Los EPUB de prueba no
+  tenían portada, así que el archivo validado salió sin `covr`; los tests de
+  caja cubren `covr` y el resultado informa `coverRequested/coverEmbedded`.
+- **Límite honesto**: los capítulos usan `chpl` (VLC, mpv, ffmpeg,
+  foobar2000). No se escribe la pista de texto QuickTime de Apple; un
+  reproductor que ignore `chpl` mostrará el audio sin capítulos.
+
+### Doble toque Bluetooth (S2)
+
+- Preferencia `dobleToqueBluetooth` (activa por defecto) en Ajustes.
+  `DoubleTapDetector` (ventana 350 ms) distingue un toque de dos: un toque
+  conserva el salto de capítulo; dos retroceden 15 s o avanzan 30 s con
+  `MediaSession.Callback.onMediaButtonEvent`.
+- Tests JVM del detector, el límite de 350 ms y el clamp a 0.
+- **Pendiente**: validación física con los auriculares KZ ZVX; el entorno no
+  tiene hardware Bluetooth.
 
 ## Cómo verlo
 

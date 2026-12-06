@@ -322,6 +322,8 @@ fun AureaAppShell(
                     .collectAsState(initial = AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO)
                 val rebobinadoSegundos by app.settings.rebobinadoSegundos
                     .collectAsState(initial = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO)
+                val dobleToqueBluetooth by app.settings.dobleToqueBluetooth
+                    .collectAsState(initial = AjustesDeReproduccion.DOBLE_TOQUE_POR_DEFECTO)
                 PantallaAjustes(
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
@@ -356,6 +358,10 @@ fun AureaAppShell(
                     rebobinadoSegundos = rebobinadoSegundos,
                     onRebobinadoSegundosChange = { segundos ->
                         alcance.launch { app.settings.setRebobinadoSegundos(segundos) }
+                    },
+                    dobleToqueBluetooth = dobleToqueBluetooth,
+                    onDobleToqueBluetoothChange = { activo ->
+                        alcance.launch { app.settings.setDobleToqueBluetooth(activo) }
                     },
                     onAbrirDiccionario = { navController.ir(Ruta.Diccionario) },
                     onAbrirVoz = { navController.ir(Ruta.VozAvanzado) },
