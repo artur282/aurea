@@ -150,4 +150,17 @@ class LibraryQueryTest {
         assertTrue(LibraryQuery.sql(BookSort.SERIES, LibraryFilter.TODOS, null).contains("ORDER BY b.series"))
         assertTrue(LibraryQuery.sql(BookSort.TITLE, LibraryFilter.TODOS, null).contains("ORDER BY b.title"))
     }
+
+    @Test
+    fun elOrdenPorSerieUsaElNumeroYDesempataPorTituloEId() {
+        val sql = LibraryQuery.sql(BookSort.SERIES, LibraryFilter.TODOS, null)
+            .replace(Regex("\\s+"), " ")
+
+        assertTrue(
+            sql.contains(
+                "ORDER BY b.series COLLATE NOCASE ASC, b.seriesIndex ASC, " +
+                    "b.title COLLATE NOCASE ASC, b.id ASC",
+            ),
+        )
+    }
 }

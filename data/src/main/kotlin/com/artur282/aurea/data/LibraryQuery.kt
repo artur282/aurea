@@ -27,6 +27,15 @@ enum class LibraryFilter {
     /** Hay progreso completado: el libro se terminó de escuchar. */
     ESCUCHADOS,
 
+    /** Empezado y sin terminar: tiene progreso y no está completado. */
+    EN_CURSO,
+
+    /** Tiene audio listo y nunca se abrió: no hay fila de progreso. */
+    POR_EMPEZAR,
+
+    /** El libro se terminó de escuchar (la misma verdad que [ESCUCHADOS]). */
+    TERMINADOS,
+
     /** Marcados como favoritos. */
     FAVORITOS,
 }
@@ -45,8 +54,10 @@ enum class LibraryFilter {
  *   posición y `updatedAt`), embebida con prefijo para que una fila sin
  *   `progress` quede en `null` en vez de con campos inventados.
  * @property progressChapterDurationMs duración del capítulo del progreso, si
- *   ya se conoce; permite mostrar el porcentaje del capítulo en el carrusel sin
- *   una segunda consulta.
+ *   ya se conoce; permite calcular el tiempo restante en el carrusel sin una
+ *   segunda consulta.
+ * @property progressChapterTitle título del capítulo del progreso, si el libro
+ *   lo tiene; el carrusel lo usa como nombre del capítulo.
  */
 data class LibraryRow(
     @Embedded val book: BookEntity,
@@ -55,6 +66,7 @@ data class LibraryRow(
     val totalChapters: Int,
     @Embedded(prefix = "progress_") val progress: ProgressEntity? = null,
     val progressChapterDurationMs: Long? = null,
+    val progressChapterTitle: String? = null,
 )
 
 /**
@@ -96,9 +108,11 @@ object LibraryQuery {
   p.updatedAt AS progress_updatedAt,
   p.completed AS progress_completed,
   (SELECT c.durationMs FROM chapters c
-    WHERE c.bookId = b.id AND c."index" = p.chapterIndex) AS progressChapterDurationMs
+    WHERE c.bookId = b.id AND c."index" = p.chapterIndex) AS progressChapterDurationMs,
+  pc.title AS progressChapterTitle
 FROM books b
-LEFT JOIN progress p ON p.bookId = b.id"""
+LEFT JOIN progress p ON p.bookId = b.id
+LEFT JOIN chapters pc ON pc.bookId = b.id AND pc."index" = p.chapterIndex"""
 
     private fun LibraryFilter.condition(): String? = when (this) {
         LibraryFilter.TODOS -> null
@@ -114,6 +128,16 @@ LEFT JOIN progress p ON p.bookId = b.id"""
                 "NOT EXISTS (SELECT 1 FROM conversion_jobs j " +
                 "WHERE j.bookId = b.id AND j.state <> 'DONE')"
         LibraryFilter.ESCUCHADOS ->
+            "EXISTS (SELECT 1 FROM progress p " +
+                "WHERE p.bookId = b.id AND p.completed = 1)"
+        LibraryFilter.EN_CURSO ->
+            "EXISTS (SELECT 1 FROM progress p " +
+                "WHERE p.bookId = b.id AND p.completed = 0)"
+        LibraryFilter.POR_EMPEZAR ->
+            "NOT EXISTS (SELECT 1 FROM progress p WHERE p.bookId = b.id) AND " +
+                "EXISTS (SELECT 1 FROM conversion_jobs j " +
+                "WHERE j.bookId = b.id AND j.state = 'DONE')"
+        LibraryFilter.TERMINADOS ->
             "EXISTS (SELECT 1 FROM progress p " +
                 "WHERE p.bookId = b.id AND p.completed = 1)"
         LibraryFilter.FAVORITOS -> "b.favorite = 1"

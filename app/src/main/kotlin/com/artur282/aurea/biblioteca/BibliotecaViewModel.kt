@@ -16,16 +16,19 @@ import com.artur282.aurea.voz.MENSAJE_VOZ_EN_PREPARACION
 import com.artur282.aurea.voz.VoiceResolver
 import com.artur282.aurea.data.LibraryRow
 import com.artur282.aurea.data.ListeningSessionRepository
+import com.artur282.aurea.data.settings.AjustesDeReproduccion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,7 @@ data class BibliotecaUiState(
     val error: String? = null,
     val seleccion: Set<String> = emptySet(),
     val minutosHoyMs: Long = 0L,
+    val velocidad: Float = AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO,
 ) {
 
     /**
@@ -99,6 +103,8 @@ class BibliotecaViewModel(
     private val queue: ConversionQueue,
     private val chapters: ChapterRepository,
     private val sesiones: ListeningSessionRepository,
+    private val velocidadPorDefecto: Flow<Float> =
+        flowOf(AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO),
     private val vozDisponible: () -> Boolean = { true },
     private val retardoBusquedaMs: Long = RETARDO_BUSQUEDA_MS,
 ) : ViewModel() {
@@ -117,6 +123,7 @@ class BibliotecaViewModel(
     init {
         observarBiblioteca()
         observarMinutosDeHoy()
+        observarVelocidad()
     }
 
     fun onSort(nuevo: BookSort) {
@@ -249,6 +256,15 @@ class BibliotecaViewModel(
         }
     }
 
+    /** Velocidad por defecto de los ajustes: el hero ajusta el restante. */
+    private fun observarVelocidad() {
+        viewModelScope.launch {
+            velocidadPorDefecto.collect { velocidad ->
+                _uiState.update { it.copy(velocidad = velocidad) }
+            }
+        }
+    }
+
     /** Minutos escuchados hoy para la píldora de la cabecera (fase 8). */
     private fun observarMinutosDeHoy() {
         viewModelScope.launch {
@@ -309,6 +325,7 @@ class BibliotecaViewModel(
                     queue = app.conversionQueue,
                     chapters = app.chapters,
                     sesiones = app.listeningSessions,
+                    velocidadPorDefecto = app.settings.velocidadPorDefecto,
                     vozDisponible = { VoiceResolver.resolve(app) != null },
                 )
             }

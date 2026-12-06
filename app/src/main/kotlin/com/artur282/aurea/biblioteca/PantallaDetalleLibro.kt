@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -94,10 +95,18 @@ import com.artur282.aurea.ui.theme.EstiloItalica
 import com.artur282.aurea.ui.theme.coloresAurea
 import com.artur282.aurea.ui.theme.sombraDura
 import com.artur282.aurea.voz.EstadoProvisionalVoz
+import com.artur282.aurea.voz.VoiceResolver
+import com.artur282.aurea.voz.preview.EstadoDeMuestra
+import com.artur282.aurea.voz.preview.SeleccionDeMuestra
+import com.artur282.aurea.voz.preview.VoicePreview
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -142,6 +151,19 @@ fun PantallaDetalleLibro(
     val app = LocalContext.current.applicationContext as com.artur282.aurea.AureaApp
     val estadoVoz by app.provisionamientoDeVoz.estado.collectAsState()
     val estadoEdicion by editar.uiState.collectAsState()
+    val muestraDeVoz = remember { VoicePreview() }
+    val estadoDeMuestra by muestraDeVoz.estado.collectAsState()
+    var preparandoMuestra by remember { mutableStateOf(false) }
+    var trabajoDeMuestra by remember { mutableStateOf<Job?>(null) }
+    var mensajeDeMuestra by remember { mutableStateOf<String?>(null) }
+    val vozLista = estadoVoz is EstadoProvisionalVoz.Instalada
+    val hayVozParaMuestra = remember(app, vozLista) { VoiceResolver.resolve(app) != null }
+    DisposableEffect(muestraDeVoz) {
+        onDispose {
+            trabajoDeMuestra?.cancel()
+            muestraDeVoz.close()
+        }
+    }
     var editando by rememberSaveable { mutableStateOf(false) }
     var eligiendoVoz by rememberSaveable { mutableStateOf(false) }
     var confirmandoBorrado by rememberSaveable { mutableStateOf(false) }
@@ -234,6 +256,17 @@ fun PantallaDetalleLibro(
         }
     }
 
+    val muestraMostrada = if (preparandoMuestra) {
+        EstadoDeMuestra.Preparando
+    } else {
+        estadoDeMuestra
+    }
+    val motivoSinMuestra = when {
+        !hayVozParaMuestra -> "Sin voz instalada"
+        !state.puedeLeer -> "Sin texto para la muestra"
+        else -> null
+    }
+
     ContenidoDetalleLibro(
         state = state,
         vozEstado = estadoVoz,
@@ -249,6 +282,64 @@ fun PantallaDetalleLibro(
         onVolver = onVolver,
         onReproducir = onReproducir,
         onLeer = onLeer,
+        estadoMuestra = muestraMostrada,
+        mensajeMuestra = if (preparandoMuestra) {
+            null
+        } else {
+            mensajeDeMuestra ?: (estadoDeMuestra as? EstadoDeMuestra.Error)?.mensaje
+        },
+        motivoSinMuestra = motivoSinMuestra,
+        onEscucharMuestra = {
+            val activa = preparandoMuestra ||
+                estadoDeMuestra is EstadoDeMuestra.Preparando ||
+                estadoDeMuestra is EstadoDeMuestra.Sonando
+            if (activa) {
+                trabajoDeMuestra?.cancel()
+                trabajoDeMuestra = null
+                preparandoMuestra = false
+                muestraDeVoz.detener()
+            } else {
+                val book = state.book
+                if (book != null) {
+                    trabajoDeMuestra?.cancel()
+                    mensajeDeMuestra = null
+                    preparandoMuestra = true
+                    trabajoDeMuestra = alcance.launch {
+                        try {
+                            val config = withContext(Dispatchers.IO) {
+                                VoiceResolver.select(
+                                    roots = VoiceResolver.roots(app),
+                                    bookVoiceId = book.voiceId,
+                                    defaultVoiceId = app.settings.vozPorDefecto.first(),
+                                )
+                            }
+                            if (config == null) {
+                                mensajeDeMuestra = "No hay una voz instalada para la muestra"
+                                return@launch
+                            }
+                            val velocidad = app.settings.velocidadPorDefecto.first()
+                            val textos = withContext(Dispatchers.IO) {
+                                SeleccionDeMuestra.frases(
+                                    app.fuenteDeTextoDeLibro.capitulosDe(book).firstOrNull(),
+                                )
+                            }
+                            if (textos.isEmpty()) {
+                                mensajeDeMuestra = "Este libro no tiene texto para la muestra"
+                                return@launch
+                            }
+                            muestraDeVoz.iniciar(book, config, velocidad, textos)
+                        } catch (cancelada: CancellationException) {
+                            throw cancelada
+                        } catch (error: Exception) {
+                            mensajeDeMuestra = "No se pudo preparar la muestra: " +
+                                (error.message ?: error::class.java.simpleName)
+                        } finally {
+                            if (currentCoroutineContext().isActive) preparandoMuestra = false
+                        }
+                    }
+                }
+            }
+        },
         onExportarAudio = viewModel::onExportarAudio,
         onInformeExportacionVisto = viewModel::onInformeExportacionVisto,
         onGuardarCopia = {
@@ -350,6 +441,10 @@ internal fun ContenidoDetalleLibro(
     onVolver: () -> Unit,
     onReproducir: () -> Unit,
     onLeer: () -> Unit = {},
+    estadoMuestra: EstadoDeMuestra = EstadoDeMuestra.Inactivo,
+    mensajeMuestra: String? = null,
+    motivoSinMuestra: String? = null,
+    onEscucharMuestra: () -> Unit = {},
     onExportarAudio: () -> Unit = {},
     onInformeExportacionVisto: () -> Unit = {},
     onGuardarCopia: () -> Unit = {},
@@ -385,6 +480,10 @@ internal fun ContenidoDetalleLibro(
                 onDescartarError = onDescartarError,
                 onReproducir = onReproducir,
                 onLeer = onLeer,
+                estadoMuestra = estadoMuestra,
+                mensajeMuestra = mensajeMuestra,
+                motivoSinMuestra = motivoSinMuestra,
+                onEscucharMuestra = onEscucharMuestra,
                 onExportarAudio = onExportarAudio,
                 onInformeExportacionVisto = onInformeExportacionVisto,
                 onGuardarCopia = onGuardarCopia,
@@ -428,6 +527,10 @@ private fun ListaDetalle(
     onDescartarError: () -> Unit,
     onReproducir: () -> Unit,
     onLeer: () -> Unit = {},
+    estadoMuestra: EstadoDeMuestra = EstadoDeMuestra.Inactivo,
+    mensajeMuestra: String? = null,
+    motivoSinMuestra: String? = null,
+    onEscucharMuestra: () -> Unit = {},
     onExportarAudio: () -> Unit = {},
     onInformeExportacionVisto: () -> Unit = {},
     onGuardarCopia: () -> Unit = {},
@@ -513,6 +616,14 @@ private fun ListaDetalle(
                     onExportar = onExportarM4b,
                 )
             }
+        }
+        item(key = "muestra") {
+            BotonEscucharMuestra(
+                estado = estadoMuestra,
+                mensaje = mensajeMuestra,
+                motivoDeshabilitado = motivoSinMuestra,
+                onEscuchar = onEscucharMuestra,
+            )
         }
         item(key = "conversion") {
             TarjetaConversion(
@@ -716,6 +827,49 @@ private fun BotonLeer(habilitado: Boolean, onLeer: () -> Unit) {
         habilitado = habilitado,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * «Escuchar muestra»: sintetiza las primeras frases del primer capítulo con la
+ * voz y la velocidad vigentes, sin encolar capítulos ni escribir sidecars. El
+ * mismo botón detiene la muestra mientras prepara o suena.
+ *
+ * Queda deshabilitado sin una voz instalada ([motivoDeshabilitado]) o sin texto
+ * que leer; [mensaje] muestra el error breve de la preparación o del motor.
+ */
+@Composable
+private fun BotonEscucharMuestra(
+    estado: EstadoDeMuestra,
+    mensaje: String?,
+    motivoDeshabilitado: String?,
+    onEscuchar: () -> Unit,
+) {
+    val preparando = estado is EstadoDeMuestra.Preparando
+    val sonando = estado is EstadoDeMuestra.Sonando
+    val activo = preparando || sonando
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BotonContorno(
+            texto = when {
+                preparando -> "Preparando muestra…"
+                sonando -> "Detener muestra"
+                motivoDeshabilitado != null -> motivoDeshabilitado
+                else -> "Escuchar muestra"
+            },
+            onClick = onEscuchar,
+            icono = painterResource(
+                if (sonando) R.drawable.ic_pause_fill1 else R.drawable.ic_play_arrow_fill1,
+            ),
+            habilitado = activo || motivoDeshabilitado == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        mensaje?.let { texto ->
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
 }
 
 /**

@@ -14,8 +14,6 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,24 +47,19 @@ data class ReadAlongUiState(
 )
 
 /**
- * Máquina pura del auto-scroll que cede: un toque lo pausa y vuelve al vencer
- * la pausa; la pausa manual del chip sólo la levanta el propio chip.
+ * Máquina pura del auto-scroll que cede: arrastrar el texto lo pausa **sin
+ * vencimiento**; solo una acción explícita —el chip o «Volver al audio
+ * actual»— lo reanuda.
  */
 internal data class CesionAutoScroll(
     val activo: Boolean = true,
-    val porToque: Boolean = false,
 ) {
 
-    /** Un toque del usuario (arrastre) cede el auto-scroll [PAUSA_MS]. */
-    fun tocar(): CesionAutoScroll =
-        if (activo || porToque) copy(activo = false, porToque = true) else this
+    /** Un arrastre del usuario pausa el seguimiento hasta que se reanude. */
+    fun tocar(): CesionAutoScroll = copy(activo = false)
 
-    /** Venció la pausa del último toque sin más gestos: vuelve a seguir. */
-    fun vencerPausa(): CesionAutoScroll =
-        if (porToque) copy(activo = true, porToque = false) else this
-
-    /** El chip fija el auto-scroll a mano: ni vence ni lo pisa un toque. */
-    fun fijar(activar: Boolean): CesionAutoScroll = copy(activo = activar, porToque = false)
+    /** Una acción explícita fija el auto-scroll a mano (reanudar o pausar). */
+    fun fijar(activar: Boolean): CesionAutoScroll = copy(activo = activar)
 }
 
 /**
@@ -77,8 +70,8 @@ internal data class CesionAutoScroll(
  * El texto sale del sidecar —frases normalizadas, que es exactamente lo que
  * suena— y nunca se inventa: si falta o no parsea, el estado lleva un
  * [AvisoReadAlong] sin resaltado. El auto-scroll cede con los gestos del
- * usuario ([onInteraccionUsuario]) y vuelve solo tras [PAUSA_AUTO_SCROLL_MS] o
- * al pulsar el chip ([onAutoScroll]).
+ * usuario ([onInteraccionUsuario]) y **no vuelve por tiempo**: solo lo reanudan
+ * el chip o «Volver al audio actual» ([onAutoScroll], [onVolverAlAudio]).
  */
 class ReadAlongViewModel(
     private val bookId: String,
@@ -94,7 +87,6 @@ class ReadAlongViewModel(
     private var indice: ReadAlongIndex? = null
     private var parrafoDeFrase: IntArray = IntArray(0)
     private var cesion = CesionAutoScroll()
-    private var reanudarAutoScroll: Job? = null
 
     init {
         observarCapitulo()
@@ -105,29 +97,29 @@ class ReadAlongViewModel(
     fun onFraseTap(startMs: Long) = playback.seekTo(startMs.coerceAtLeast(0))
 
     /**
-     * Un gesto del usuario en la lista: el auto-scroll cede y vuelve solo
-     * [PAUSA_AUTO_SCROLL_MS] después del último toque.
+     * Un gesto del usuario en la lista: el auto-scroll cede y queda pausado
+     * indefinidamente. No hay vencimiento por tiempo; lo reanudan el chip o
+     * «Volver al audio actual».
      */
     fun onInteraccionUsuario() {
-        cesion = cesion.tocar()
+        val cedido = cesion.tocar()
+        if (cedido == cesion) return
+        cesion = cedido
         publicarAutoScroll()
-        reanudarAutoScroll?.cancel()
-        reanudarAutoScroll = null
-        if (!cesion.porToque) return
-        reanudarAutoScroll = viewModelScope.launch {
-            delay(PAUSA_AUTO_SCROLL_MS)
-            cesion = cesion.vencerPausa()
-            publicarAutoScroll()
-        }
     }
 
     /** El chip: fija el auto-scroll a mano (reanudar o pausar). */
     fun onAutoScroll(activar: Boolean) {
-        reanudarAutoScroll?.cancel()
-        reanudarAutoScroll = null
         cesion = cesion.fijar(activar)
         publicarAutoScroll()
     }
+
+    /**
+     * «Volver al audio actual»: reanuda el seguimiento; con
+     * [ReadAlongUiState.autoScroll] de vuelta en `true`, la lista vuelve al
+     * párrafo activo.
+     */
+    fun onVolverAlAudio() = onAutoScroll(true)
 
     private fun observarCapitulo() {
         viewModelScope.launch {
@@ -208,9 +200,6 @@ class ReadAlongViewModel(
     }
 
     companion object {
-
-        /** Tiempo que el auto-scroll cede tras un gesto del usuario. */
-        const val PAUSA_AUTO_SCROLL_MS = 4_000L
 
         /** Cablea la pantalla con el contenedor de la app (producción). */
         fun factory(app: AureaApp, bookId: String): ViewModelProvider.Factory =

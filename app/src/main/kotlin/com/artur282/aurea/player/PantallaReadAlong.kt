@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,6 +57,9 @@ const val TAG_READ_ALONG = "read_along"
 /** Tag del chip de auto-scroll para los tests instrumentados. */
 const val TAG_CHIP_AUTO_SCROLL = "read_along_chip"
 
+/** Tag del botón «Volver al audio actual» para los tests instrumentados. */
+const val TAG_VOLVER_AL_AUDIO = "read_along_volver_al_audio"
+
 /** Tag del párrafo [posicion] para los tests instrumentados. */
 fun tagParrafoReadAlong(posicion: Int): String = "read_along_parrafo_$posicion"
 
@@ -73,6 +78,7 @@ fun PantallaReadAlong(
         onFraseTap = viewModel::onFraseTap,
         onUsuarioToca = viewModel::onInteraccionUsuario,
         onAutoScroll = viewModel::onAutoScroll,
+        onVolverAlAudio = viewModel::onVolverAlAudio,
         modifier = modifier,
     )
 }
@@ -87,6 +93,7 @@ fun ReadAlongView(
     onFraseTap: (Long) -> Unit,
     onUsuarioToca: () -> Unit,
     onAutoScroll: (Boolean) -> Unit,
+    onVolverAlAudio: () -> Unit = { onAutoScroll(true) },
     modifier: Modifier = Modifier,
 ) {
     when {
@@ -97,6 +104,7 @@ fun ReadAlongView(
             onFraseTap = onFraseTap,
             onUsuarioToca = onUsuarioToca,
             onAutoScroll = onAutoScroll,
+            onVolverAlAudio = onVolverAlAudio,
             modifier = modifier,
         )
     }
@@ -108,13 +116,16 @@ private fun LectorReadAlong(
     onFraseTap: (Long) -> Unit,
     onUsuarioToca: () -> Unit,
     onAutoScroll: (Boolean) -> Unit,
+    onVolverAlAudio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val usuarioTocaActual = rememberUpdatedState(onUsuarioToca)
+    val mostrarVolver = !state.autoScroll && state.activeParagraph != null
 
-    LaunchedEffect(listState, onUsuarioToca) {
+    LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaccion ->
-            if (interaccion is DragInteraction.Start) onUsuarioToca()
+            if (interaccion is DragInteraction.Start) usuarioTocaActual.value()
         }
     }
     LaunchedEffect(state.autoScroll, state.activeParagraph, state.paragraphs) {
@@ -125,25 +136,77 @@ private fun LectorReadAlong(
 
     Column(modifier = modifier) {
         ChipAutoScroll(autoScroll = state.autoScroll, onAutoScroll = onAutoScroll)
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .testTag(TAG_READ_ALONG),
-            contentPadding = PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxWidth(),
         ) {
-            itemsIndexed(state.paragraphs, key = { _, parrafo -> parrafo.index }) { posicion, parrafo ->
-                ParrafoReadAlong(
-                    parrafo = parrafo,
-                    activo = posicion == state.activeParagraph,
-                    posterior = state.activeParagraph?.let { posicion > it } ?: false,
-                    activeIndex = state.activeIndex,
-                    onFraseTap = onFraseTap,
-                    modifier = Modifier.testTag(tagParrafoReadAlong(posicion)),
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(TAG_READ_ALONG),
+                contentPadding = PaddingValues(
+                    top = 8.dp,
+                    bottom = if (mostrarVolver) 76.dp else 8.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(
+                    state.paragraphs,
+                    key = { _, parrafo -> parrafo.index },
+                ) { posicion, parrafo ->
+                    ParrafoReadAlong(
+                        parrafo = parrafo,
+                        activo = posicion == state.activeParagraph,
+                        posterior = state.activeParagraph?.let { posicion > it } ?: false,
+                        activeIndex = state.activeIndex,
+                        onFraseTap = onFraseTap,
+                        modifier = Modifier.testTag(tagParrafoReadAlong(posicion)),
+                    )
+                }
+            }
+            if (mostrarVolver) {
+                BotonVolverAlAudio(
+                    onClick = onVolverAlAudio,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 16.dp),
                 )
             }
+        }
+    }
+}
+
+/** Botón flotante que reanuda el seguimiento y vuelve al párrafo que suena. */
+@Composable
+private fun BotonVolverAlAudio(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = BorderStroke(
+            TrazoTinta,
+            MaterialTheme.coloresAurea.borde.copy(alpha = 0.4f),
+        ),
+        shadowElevation = 6.dp,
+        modifier = modifier.testTag(TAG_VOLVER_AL_AUDIO),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_play_arrow_fill1),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = "Volver al audio actual",
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }

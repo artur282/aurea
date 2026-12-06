@@ -171,52 +171,7 @@ class ReadAlongViewModelTest {
         assertEquals(0L, playback.seeks.last())
     }
 
-    @Test
-    fun `el auto-scroll cede al tocar y vuelve a los cuatro segundos`() = runTest(dispatcher) {
-        val sidecar = temporal.newFile("cap0.json")
-        sidecar.writeText(
-            sidecarDe(frase(0, parrafo = 0, startMs = 0, endMs = 1_000, texto = "Frase")),
-        )
-        seedJob(chapterIndex = 0, sidecarPath = sidecar.absolutePath)
-        val viewModel = viewModel()
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.autoScroll)
 
-        viewModel.onInteraccionUsuario()
-        assertFalse(viewModel.uiState.value.autoScroll)
-
-        advanceTimeBy(3_999)
-        runCurrent()
-        assertFalse(viewModel.uiState.value.autoScroll)
-
-        advanceTimeBy(1)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.autoScroll)
-    }
-
-    @Test
-    fun `cada toque reinicia la cuenta atras del auto-scroll`() = runTest(dispatcher) {
-        val sidecar = temporal.newFile("cap0.json")
-        sidecar.writeText(
-            sidecarDe(frase(0, parrafo = 0, startMs = 0, endMs = 1_000, texto = "Frase")),
-        )
-        seedJob(chapterIndex = 0, sidecarPath = sidecar.absolutePath)
-        val viewModel = viewModel()
-        advanceUntilIdle()
-
-        viewModel.onInteraccionUsuario()
-        advanceTimeBy(3_000)
-        runCurrent()
-        viewModel.onInteraccionUsuario()
-
-        advanceTimeBy(3_999)
-        runCurrent()
-        assertFalse(viewModel.uiState.value.autoScroll)
-
-        advanceTimeBy(1)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.autoScroll)
-    }
 
     @Test
     fun `la pausa manual del chip no vence con el tiempo`() = runTest(dispatcher) {
@@ -238,24 +193,6 @@ class ReadAlongViewModelTest {
         assertTrue(viewModel.uiState.value.autoScroll)
     }
 
-    @Test
-    fun `la cesion por toque vence sola y la manual no`() {
-        val inicial = CesionAutoScroll()
-        assertTrue(inicial.activo)
-        assertFalse(inicial.porToque)
-
-        val cedido = inicial.tocar()
-        assertFalse(cedido.activo)
-        assertTrue(cedido.porToque)
-        assertTrue(cedido.vencerPausa().activo)
-        assertFalse(cedido.vencerPausa().porToque)
-
-        val manual = inicial.fijar(false)
-        assertFalse(manual.activo)
-        assertFalse(manual.tocar().activo)
-        assertFalse(manual.tocar().vencerPausa().activo)
-        assertTrue(manual.fijar(true).activo)
-    }
 
     private fun viewModel(): ReadAlongViewModel = ReadAlongViewModel(
         bookId = BOOK_ID,

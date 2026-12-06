@@ -43,8 +43,9 @@ fun tagCapituloFila(index: Int): String = "capitulo-$index"
 
 /**
  * Hoja con el índice completo del libro. Todos los capítulos muestran su
- * estado; sólo los `DONE` navegan (`seekToChapter`), el capítulo en curso se
- * resalta y los pendientes/en curso avisan de su estado sin saltar.
+ * estado y un indicador discreto (check para listo, círculo tenue para
+ * pendiente); sólo los `DONE` navegan (`seekToChapter`), el capítulo en curso
+ * se resalta y los pendientes/en curso avisan de su estado sin saltar.
  */
 @Composable
 fun HojaCapitulos(
@@ -287,7 +288,31 @@ internal fun FilaCapituloNavegable(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        IndicadorEstadoCapitulo(indicadorDeCapitulo(capitulo))
         if (actual) EtiquetaCapitulo(capitulo = capitulo, actual = true)
+    }
+}
+
+/**
+ * Indicador visual de una fila del índice: check sólo cuando el capítulo está
+ * listo para reproducir; el resto queda pendiente. El estado textual y la
+ * navegación no cambian.
+ */
+@Composable
+private fun IndicadorEstadoCapitulo(indicador: IndicadorCapitulo) {
+    when (indicador) {
+        IndicadorCapitulo.LISTO -> Icon(
+            painter = painterResource(R.drawable.ic_check_circle),
+            contentDescription = "Listo para reproducir",
+            tint = MaterialTheme.coloresAurea.exito,
+            modifier = Modifier.size(18.dp),
+        )
+        IndicadorCapitulo.PENDIENTE -> Icon(
+            painter = painterResource(R.drawable.ic_radio_button_unchecked),
+            contentDescription = "Capítulo pendiente",
+            tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 
@@ -312,6 +337,23 @@ private fun colorDeEstado(capitulo: ChapterItem, actual: Boolean = false): Color
     capitulo.state == JobState.FAILED -> MaterialTheme.colorScheme.error
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
+
+/** Indicador del índice: listo para reproducir o todavía pendiente. */
+internal enum class IndicadorCapitulo {
+    LISTO,
+    PENDIENTE,
+}
+
+/** Mapea el estado de conversión al indicador discreto de la fila. */
+internal fun indicadorDeCapitulo(capitulo: ChapterItem): IndicadorCapitulo =
+    when (capitulo.state) {
+        JobState.DONE -> IndicadorCapitulo.LISTO
+        JobState.PENDING,
+        JobState.RUNNING,
+        JobState.FAILED,
+        JobState.EVICTED,
+        null -> IndicadorCapitulo.PENDIENTE
+    }
 
 /** Estado honesto del capítulo para las hojas. */
 internal fun estadoDeCapitulo(capitulo: ChapterItem): String = when (capitulo.state) {

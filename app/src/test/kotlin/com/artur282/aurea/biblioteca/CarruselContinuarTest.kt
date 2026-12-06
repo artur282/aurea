@@ -6,9 +6,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Etiqueta de la tarjeta del carrusel: capítulo y porcentaje del capítulo
- * cuando se conoce su duración (lámina `biblioteca_audilibros`), tiempo exacto
- * como respaldo y «Terminado» para un libro escuchado del todo.
+ * Etiqueta de la tarjeta del carrusel: capítulo y tiempo restante ajustado a la
+ * velocidad de escucha (S7), tiempo exacto como respaldo cuando no se conoce la
+ * duración y «Terminado» para un libro escuchado del todo.
  */
 class CarruselContinuarTest {
 
@@ -18,10 +18,39 @@ class CarruselContinuarTest {
     }
 
     @Test
-    fun `con duracion muestra capitulo y porcentaje`() {
+    fun `el tiempo restante se ajusta a la velocidad actual`() {
+        // Quedan 17,5 min de audio real: a 1.25× se escuchan en 14 min.
         assertEquals(
-            "Cap. 2 · 13 %",
-            etiquetaContinuar(progreso(positionMs = 65_000), chapterDurationMs = 500_000),
+            "14 min a 1.25×",
+            etiquetaContinuar(
+                progreso(positionMs = 2_550_000),
+                chapterDurationMs = 3_600_000,
+                velocidad = 1.25f,
+            ),
+        )
+    }
+
+    @Test
+    fun `a media velocidad el restante se alarga`() {
+        assertEquals(
+            "20 min a 0.5×",
+            etiquetaContinuar(
+                progreso(positionMs = 0),
+                chapterDurationMs = 600_000,
+                velocidad = 0.5f,
+            ),
+        )
+    }
+
+    @Test
+    fun `el restante se redondea hacia arriba al minuto`() {
+        assertEquals(
+            "3 min a 2×",
+            etiquetaContinuar(
+                progreso(positionMs = 0),
+                chapterDurationMs = 300_000,
+                velocidad = 2f,
+            ),
         )
     }
 
@@ -40,15 +69,8 @@ class CarruselContinuarTest {
             etiquetaContinuar(
                 progreso(positionMs = 500_000, completed = true),
                 chapterDurationMs = 500_000,
+                velocidad = 2f,
             ),
-        )
-    }
-
-    @Test
-    fun `el porcentaje se recorta a cien`() {
-        assertEquals(
-            "Cap. 2 · 100 %",
-            etiquetaContinuar(progreso(positionMs = 900_000), chapterDurationMs = 500_000),
         )
     }
 

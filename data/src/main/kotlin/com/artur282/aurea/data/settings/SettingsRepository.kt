@@ -154,10 +154,33 @@ interface AjustesDeCache {
 }
 
 /**
- * Ajustes de tipografía del modo lectura: tamaño en sp (14–30, por defecto 18)
- * e interlineado como múltiplo del tamaño (1,2–2,0; por defecto 1,6). El
- * contrato existe para que el ViewModel del lector y sus tests JVM inyecten un
- * doble sin montar un DataStore.
+ * Paleta del modo lectura: el fondo y la tinta con la que se pinta el texto.
+ *
+ * `PAPEL` es la dirección cálida de la app; `OLED` usa negro puro para gastar
+ * menos en paneles OLED; `SEPIA` imita el papel viejo y `ALTO_CONTRASTE` lleva
+ * blanco y negro sin matices. El color concreto de cada paleta lo resuelve la
+ * capa de UI: aquí solo se persiste el nombre.
+ */
+enum class PaletaLectura {
+    PAPEL,
+    OLED,
+    SEPIA,
+    ALTO_CONTRASTE;
+
+    companion object {
+
+        /** El valor guardado si se reconoce; si falta o no, [PAPEL]. */
+        fun desdeGuardado(nombre: String?): PaletaLectura =
+            entries.firstOrNull { it.name == nombre } ?: PAPEL
+    }
+}
+
+/**
+ * Ajustes de tipografía del modo lectura: tamaño en sp (14–30, por defecto 18),
+ * interlineado como múltiplo del tamaño (1,2–2,0; por defecto 1,6), margen
+ * lateral en dp (8–32, por defecto 16) y paleta de lectura (por defecto
+ * [PaletaLectura.PAPEL]). El contrato existe para que el ViewModel del lector y
+ * sus tests JVM inyecten un doble sin montar un DataStore.
  */
 interface AjustesDeLectura {
 
@@ -167,11 +190,31 @@ interface AjustesDeLectura {
     /** Múltiplo del tamaño que usa el lector como alto de línea. */
     val interlineado: Flow<Float>
 
+    /**
+     * Margen lateral del texto en dp. Tiene valor por defecto para que los
+     * dobles JVM que no lo tocan sigan compilando.
+     */
+    val margenLateralDp: Flow<Int>
+        get() = flowOf(MARGEN_POR_DEFECTO)
+
+    /**
+     * Paleta con la que se pinta el texto. Tiene valor por defecto para que los
+     * dobles JVM que no la tocan sigan compilando.
+     */
+    val paletaLectura: Flow<PaletaLectura>
+        get() = flowOf(PALETA_POR_DEFECTO)
+
     /** Persiste el tamaño elegido; debe caer en [TAMANO_MINIMO]..[TAMANO_MAXIMO]. */
     suspend fun setTamanoTextoSp(sp: Int)
 
     /** Persiste el interlineado elegido; debe caer en [INTERLINEADO_MINIMO]..[INTERLINEADO_MAXIMO]. */
     suspend fun setInterlineado(valor: Float)
+
+    /** Persiste el margen elegido; debe caer en [MARGEN_MINIMO]..[MARGEN_MAXIMO]. */
+    suspend fun setMargenLateral(dp: Int) = Unit
+
+    /** Persiste la paleta elegida. */
+    suspend fun setPaletaLectura(paleta: PaletaLectura) = Unit
 
     companion object {
         const val TAMANO_POR_DEFECTO = 18
@@ -187,6 +230,16 @@ interface AjustesDeLectura {
 
         /** Interlineados que ofrece la hoja «Lectura». */
         val INTERLINEADOS_OFRECIDOS = listOf(1.2f, 1.5f, 1.8f)
+
+        const val MARGEN_POR_DEFECTO = 16
+        const val MARGEN_MINIMO = 8
+        const val MARGEN_MAXIMO = 32
+
+        /** Márgenes laterales que ofrece la hoja «Lectura». */
+        val MARGENES_OFRECIDOS = listOf(8, 16, 24, 32)
+
+        /** Paleta con la que arranca el lector. */
+        val PALETA_POR_DEFECTO = PaletaLectura.PAPEL
     }
 }
 
@@ -195,7 +248,7 @@ interface AjustesDeLectura {
  * (ARQUITECTURA.md §10): tema, voz por defecto, velocidad por defecto,
  * rebobinado al reanudar, doble toque del auricular, diccionario de
  * pronunciación, efectos de audio, límite de la caché de audio y tipografía
- * del modo lectura.
+ * (tamaño, interlineado, margen y paleta) del modo lectura.
  *
  * El constructor con [DataStore] existe para los tests instrumentados, que
  * montan su propio fichero temporal sin tocar el singleton de la app.
@@ -435,6 +488,39 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) :
         dataStore.edit { preferencias -> preferencias[CLAVE_LECTURA_INTERLINEADO] = valor }
     }
 
+    /** Margen lateral del lector; sin valor o corrupto cae a los 16 dp por defecto. */
+    override val margenLateralDp: Flow<Int> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { preferencias ->
+            preferencias[CLAVE_LECTURA_MARGEN]
+                ?.takeIf { dp -> dp in AjustesDeLectura.MARGEN_MINIMO..AjustesDeLectura.MARGEN_MAXIMO }
+                ?: AjustesDeLectura.MARGEN_POR_DEFECTO
+        }
+
+    /** Paleta del lector; sin valor o con un nombre desconocido emite Papel. */
+    override val paletaLectura: Flow<PaletaLectura> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { preferencias ->
+            PaletaLectura.desdeGuardado(preferencias[CLAVE_LECTURA_PALETA])
+        }
+
+    override suspend fun setMargenLateral(dp: Int) {
+        val rango = AjustesDeLectura.MARGEN_MINIMO..AjustesDeLectura.MARGEN_MAXIMO
+        require(dp in rango) {
+            "El margen del lector debe estar entre ${AjustesDeLectura.MARGEN_MINIMO} y " +
+                "${AjustesDeLectura.MARGEN_MAXIMO} dp: $dp"
+        }
+        dataStore.edit { preferencias -> preferencias[CLAVE_LECTURA_MARGEN] = dp }
+    }
+
+    override suspend fun setPaletaLectura(paleta: PaletaLectura) {
+        dataStore.edit { preferencias -> preferencias[CLAVE_LECTURA_PALETA] = paleta.name }
+    }
+
     private companion object {
         val CLAVE_TEMA = stringPreferencesKey("tema")
         val CLAVE_VOZ = stringPreferencesKey("voz_por_defecto")
@@ -449,6 +535,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) :
         val CLAVE_CACHE_LIMIT = longPreferencesKey("cache_limit_bytes")
         val CLAVE_LECTURA_TAMANO = intPreferencesKey("lectura_tamano_sp")
         val CLAVE_LECTURA_INTERLINEADO = floatPreferencesKey("lectura_interlineado")
+        val CLAVE_LECTURA_MARGEN = intPreferencesKey("lectura_margen_dp")
+        val CLAVE_LECTURA_PALETA = stringPreferencesKey("lectura_paleta")
         val CLAVE_PRIMER_ARRANQUE = booleanPreferencesKey("primer_arranque_completado")
     }
 }
