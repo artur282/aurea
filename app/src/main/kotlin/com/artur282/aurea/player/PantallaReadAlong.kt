@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
@@ -43,8 +45,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.artur282.aurea.AureaApp
 import com.artur282.aurea.R
 import com.artur282.aurea.core.readalong.ReadAlongParagraph
+import com.artur282.aurea.data.settings.AjustesDeLectura
 import com.artur282.aurea.ui.kit.BloqueShimmer
 import com.artur282.aurea.ui.kit.EstadoVacio
 import com.artur282.aurea.ui.kit.TrazoTinta
@@ -94,8 +98,17 @@ fun ReadAlongView(
     onUsuarioToca: () -> Unit,
     onAutoScroll: (Boolean) -> Unit,
     onVolverAlAudio: () -> Unit = { onAutoScroll(true) },
+    onCapituloAnterior: (() -> Unit)? = null,
+    onCapituloSiguiente: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val app = LocalContext.current.applicationContext as AureaApp
+    val tamanoSp by app.settings.tamanoTextoSp.collectAsState(
+        initial = AjustesDeLectura.TAMANO_POR_DEFECTO,
+    )
+    val interlineado by app.settings.interlineado.collectAsState(
+        initial = AjustesDeLectura.INTERLINEADO_POR_DEFECTO,
+    )
     when {
         state.aviso != null -> AvisoSinTexto(aviso = state.aviso, modifier = modifier)
         state.paragraphs.isEmpty() -> CargandoTexto(modifier)
@@ -105,6 +118,10 @@ fun ReadAlongView(
             onUsuarioToca = onUsuarioToca,
             onAutoScroll = onAutoScroll,
             onVolverAlAudio = onVolverAlAudio,
+            onCapituloAnterior = onCapituloAnterior,
+            onCapituloSiguiente = onCapituloSiguiente,
+            tamanoSp = tamanoSp,
+            interlineado = interlineado,
             modifier = modifier,
         )
     }
@@ -117,6 +134,10 @@ private fun LectorReadAlong(
     onUsuarioToca: () -> Unit,
     onAutoScroll: (Boolean) -> Unit,
     onVolverAlAudio: () -> Unit,
+    onCapituloAnterior: (() -> Unit)?,
+    onCapituloSiguiente: (() -> Unit)?,
+    tamanoSp: Int,
+    interlineado: Float,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -135,7 +156,31 @@ private fun LectorReadAlong(
     }
 
     Column(modifier = modifier) {
-        ChipAutoScroll(autoScroll = state.autoScroll, onAutoScroll = onAutoScroll)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { onCapituloAnterior?.invoke() },
+                enabled = onCapituloAnterior != null,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = "Capítulo anterior",
+                )
+            }
+            ChipAutoScroll(autoScroll = state.autoScroll, onAutoScroll = onAutoScroll)
+            IconButton(
+                onClick = { onCapituloSiguiente?.invoke() },
+                enabled = onCapituloSiguiente != null,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_forward),
+                    contentDescription = "Capítulo siguiente",
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -161,6 +206,8 @@ private fun LectorReadAlong(
                         activo = posicion == state.activeParagraph,
                         posterior = state.activeParagraph?.let { posicion > it } ?: false,
                         activeIndex = state.activeIndex,
+                        tamanoSp = tamanoSp,
+                        interlineado = interlineado,
                         onFraseTap = onFraseTap,
                         modifier = Modifier.testTag(tagParrafoReadAlong(posicion)),
                     )
@@ -222,6 +269,8 @@ private fun ParrafoReadAlong(
     activo: Boolean,
     posterior: Boolean,
     activeIndex: Int?,
+    tamanoSp: Int,
+    interlineado: Float,
     onFraseTap: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -259,7 +308,10 @@ private fun ParrafoReadAlong(
     Text(
         text = texto,
         color = if (activo) colorScheme.onSurface else colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 28.sp),
+        style = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = tamanoSp.sp,
+            lineHeight = (tamanoSp * interlineado).sp,
+        ),
         modifier = modifier
             .fillMaxWidth()
             .alpha(atenuacion)
@@ -279,7 +331,7 @@ private fun ChipAutoScroll(autoScroll: Boolean, onAutoScroll: (Boolean) -> Unit)
         ),
         modifier = Modifier
             .padding(bottom = 8.dp)
-            .clickable(enabled = !autoScroll) { onAutoScroll(true) }
+            .clickable { onAutoScroll(!autoScroll) }
             .testTag(TAG_CHIP_AUTO_SCROLL),
     ) {
         Row(
@@ -300,11 +352,7 @@ private fun ChipAutoScroll(autoScroll: Boolean, onAutoScroll: (Boolean) -> Unit)
                     ),
             )
             Text(
-                text = if (autoScroll) {
-                    "Siguiendo voz · Auto-scroll activo"
-                } else {
-                    "Auto-scroll pausado"
-                },
+                text = if (autoScroll) "Auto-scroll activo" else "Auto-scroll pausado",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

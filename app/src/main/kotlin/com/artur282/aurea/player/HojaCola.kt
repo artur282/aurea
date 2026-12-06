@@ -60,10 +60,8 @@ fun HojaCola(
 ) {
     val cola = capitulos.filter { it.navigable }
     val actual = cola.firstOrNull { it.index == chapterIndex }
-    val posteriores = cola.filter { it.index != chapterIndex }
-    val siguientes = posteriores.count { it.index > chapterIndex }
-    var soloSiguientes by rememberSaveable { mutableStateOf(false) }
-    val visibles = if (soloSiguientes) posteriores.filter { it.index > chapterIndex } else posteriores
+    // La hoja es «lo que viene»: los capítulos anteriores ya no son cola.
+    val visibles = cola.filter { it.index > chapterIndex }
 
     HojaBase(onDismiss = onCerrar) {
         Column(
@@ -84,24 +82,6 @@ fun HojaCola(
                     texto = "No hay capítulos listos: convierte alguno para escucharlo.",
                 )
             } else {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ChipFiltro(
-                        texto = "Todos (${cola.size})",
-                        seleccionado = !soloSiguientes,
-                        onClick = { soloSiguientes = false },
-                    )
-                    ChipFiltro(
-                        texto = "A continuación ($siguientes)",
-                        seleccionado = soloSiguientes,
-                        onClick = { soloSiguientes = true },
-                    )
-                }
                 actual?.let { capitulo ->
                     TarjetaEnCurso(
                         capitulo = capitulo,
@@ -173,7 +153,7 @@ private fun CabeceraCola(total: Int, restanteMs: Long?, onCerrar: () -> Unit) {
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Cola de reproducción",
+                text = "A continuación",
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

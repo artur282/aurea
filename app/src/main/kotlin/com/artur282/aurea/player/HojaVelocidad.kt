@@ -16,6 +16,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,6 +56,8 @@ fun HojaVelocidad(
     onCerrar: () -> Unit,
 ) {
     var velocidad by remember { mutableFloatStateOf(velocidadActual) }
+    val velocidadInicial = velocidadActual
+    val rebobinadoInicial = rebobinadoActual
     val haptics = LocalHapticFeedback.current
     val stepOf: (Float) -> Int = { valor -> (valor * STEPS_PER_UNIT).roundToInt() }
     // La háptica marca cada paso de 0,05×, también cuando el deslizador salta
@@ -150,11 +153,26 @@ fun HojaVelocidad(
                     )
                 }
             }
-            BotonPrimario(
-                texto = "Guardar y continuar",
-                onClick = onCerrar,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-            )
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = {
+                        onSpeed(velocidadInicial)
+                        onRebobinar(rebobinadoInicial)
+                        onCerrar()
+                    },
+                ) {
+                    Text("Cancelar")
+                }
+                BotonPrimario(
+                    texto = "Listo",
+                    onClick = onCerrar,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

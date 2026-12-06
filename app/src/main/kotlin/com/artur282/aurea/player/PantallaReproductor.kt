@@ -66,6 +66,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -262,6 +265,8 @@ fun ContenidoReproductor(
                         onFraseTap = onFraseTap,
                         onUsuarioToca = onUsuarioToca,
                         onAutoScroll = onAutoScroll,
+                        onCapituloAnterior = onAnterior,
+                        onCapituloSiguiente = onSiguiente,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
@@ -451,7 +456,7 @@ private fun Pestana(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
         modifier = Modifier
-            .widthIn(min = 120.dp)
+            .widthIn(min = 96.dp)
             .selectable(
                 selected = activa,
                 role = Role.Tab,
@@ -712,7 +717,15 @@ private fun RielProgreso(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(32.dp)
+                .height(48.dp)
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraccion, 0f..1f)
+                    setProgress { objetivo ->
+                        val destino = objetivo.coerceIn(0f, 1f) * duracionMs
+                        onSeekTo(destino.toLong())
+                        true
+                    }
+                }
                 .pointerInput(habilitado, duracionMs) {
                     if (!habilitado) return@pointerInput
                     detectTapGestures { punto ->
@@ -906,46 +919,66 @@ private fun FilaAcciones(
     marcadoresHabilitados: Boolean,
     onAbrir: (HojaReproductor) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        AccionRapida(
-            etiqueta = "Velocidad",
-            textoCentral = formatearVelocidad(state.speed),
-            onClick = { onAbrir(HojaReproductor.VELOCIDAD) },
-        )
-        AccionRapida(
-            etiqueta = "Sueño",
-            icono = painterResource(R.drawable.ic_bedtime),
-            badge = badgeDeSueno(state),
-            activa = state.sleepActivo != TemporizadorApagado.Inactivo,
-            onClick = { onAbrir(HojaReproductor.SUENO) },
-        )
-        AccionRapida(
-            etiqueta = "Capítulos",
-            icono = painterResource(R.drawable.ic_format_list_bulleted),
-            onClick = { onAbrir(HojaReproductor.CAPITULOS) },
-        )
-        AccionRapida(
-            etiqueta = "Cola",
-            icono = painterResource(R.drawable.ic_queue_music),
-            onClick = { onAbrir(HojaReproductor.COLA) },
-        )
-        AccionRapida(
-            etiqueta = "Marcadores",
-            icono = painterResource(R.drawable.ic_bookmarks),
-            badge = totalMarcadores.takeIf { it > 0 }?.toString(),
-            enabled = marcadoresHabilitados,
-            onClick = { onAbrir(HojaReproductor.MARCADORES) },
-        )
-        AccionRapida(
-            etiqueta = "Historial",
-            icono = painterResource(R.drawable.ic_history),
-            badge = state.historial.size.takeIf { it > 0 }?.toString(),
-            activa = state.puedeVolver,
-            onClick = { onAbrir(HojaReproductor.HISTORIAL) },
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AccionRapida(
+                etiqueta = "Velocidad",
+                textoCentral = formatearVelocidad(state.speed),
+                onClick = { onAbrir(HojaReproductor.VELOCIDAD) },
+                modifier = Modifier.weight(1f),
+            )
+            AccionRapida(
+                etiqueta = "Sueño",
+                icono = painterResource(R.drawable.ic_bedtime),
+                badge = badgeDeSueno(state),
+                activa = state.sleepActivo != TemporizadorApagado.Inactivo,
+                onClick = { onAbrir(HojaReproductor.SUENO) },
+                modifier = Modifier.weight(1f),
+            )
+            AccionRapida(
+                etiqueta = "Capítulos",
+                icono = painterResource(R.drawable.ic_format_list_bulleted),
+                onClick = { onAbrir(HojaReproductor.CAPITULOS) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AccionRapida(
+                etiqueta = "Cola",
+                icono = painterResource(R.drawable.ic_queue_music),
+                onClick = { onAbrir(HojaReproductor.COLA) },
+                modifier = Modifier.weight(1f),
+            )
+            AccionRapida(
+                etiqueta = "Marcadores",
+                icono = painterResource(R.drawable.ic_bookmarks),
+                badge = totalMarcadores.takeIf { it > 0 }?.toString(),
+                enabled = marcadoresHabilitados,
+                onClick = { onAbrir(HojaReproductor.MARCADORES) },
+                modifier = Modifier.weight(1f),
+            )
+            AccionRapida(
+                etiqueta = "Historial",
+                icono = painterResource(R.drawable.ic_history),
+                badge = state.historial.size.takeIf { it > 0 }?.toString(),
+                activa = state.puedeVolver,
+                onClick = { onAbrir(HojaReproductor.HISTORIAL) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (!marcadoresHabilitados) {
+            Text(
+                text = "Los marcadores necesitan texto sincronizado del capítulo.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -977,9 +1010,7 @@ private fun AccionRapida(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        // Seis acciones (con Historial) entran en 360 dp con este mínimo; el
-        // objetivo táctil sigue siendo la superficie de 44 dp.
-        modifier = modifier.widthIn(min = 52.dp),
+        modifier = modifier,
     ) {
         Box {
             Surface(
@@ -999,7 +1030,7 @@ private fun AccionRapida(
                     else -> MaterialTheme.colorScheme.primary
                 },
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = etiqueta },
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1102,7 +1133,7 @@ private fun PocketLockButton(
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
         modifier = modifier
-            .size(40.dp)
+            .size(48.dp)
             .semantics { contentDescription = "Modo bolsillo" },
     ) {
         Box(contentAlignment = Alignment.Center) {

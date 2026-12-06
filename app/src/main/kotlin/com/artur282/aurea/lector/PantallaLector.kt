@@ -215,41 +215,24 @@ private fun CabeceraLector(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconButton(onClick = onAnterior, enabled = state.hayAnterior) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = "Capítulo anterior",
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Text(
+                text = capitulo?.title ?: "Capítulo ${state.chapterIndex + 1}",
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            state.titulo?.let { titulo ->
                 Text(
-                    text = capitulo?.title ?: "Capítulo ${state.chapterIndex + 1}",
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
+                    text = titulo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-                state.titulo?.let { titulo ->
-                    Text(
-                        text = titulo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            IconButton(onClick = onSiguiente, enabled = state.haySiguiente) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_forward),
-                    contentDescription = "Capítulo siguiente",
                 )
             }
         }
@@ -326,8 +309,6 @@ private fun ListaParrafos(
                     tamanoSp = state.tamanoSp,
                     interlineado = state.interlineado,
                     colorTexto = colores.texto,
-                    audioDisponible = state.audioDisponible,
-                    onParrafoTap = onParrafoTap,
                     modifier = Modifier.widthIn(max = ANCHO_LECTURA),
                 )
             }
@@ -399,8 +380,6 @@ private fun ParrafoLector(
     tamanoSp: Int,
     interlineado: Float,
     colorTexto: Color,
-    audioDisponible: Boolean,
-    onParrafoTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -420,16 +399,8 @@ private fun ParrafoLector(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (audioDisponible) {
-            BotonTonal(
-                texto = "Escuchar desde aquí",
-                onClick = { onParrafoTap(posicion) },
-                icono = painterResource(R.drawable.ic_play_arrow_fill1),
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .testTag(tagEscucharDesdeAqui(posicion)),
-            )
-        }
+        // El acceso fijo de abajo es el único punto de escucha: repetir un
+        // botón por párrafo alargaba la lista y competía con la lectura.
     }
 }
 

@@ -42,12 +42,12 @@ class PantallaLectorTest {
     }
 
     @Test
-    fun unParrafoConSidecarOfreceEscucharDesdeAqui() {
+    fun elAccesoFijoEscuchaDesdeElPrimerParrafoVisible() {
         montar(estadoBase(audioDisponible = true))
 
-        compose.onNodeWithTag(tagEscucharDesdeAqui(1)).performClick()
+        compose.onNodeWithTag(TAG_ESCUCHAR_DESDE_AQUI_FIJO).performClick()
 
-        assertEquals(listOf(1), parrafosTocados)
+        assertEquals(listOf(0), parrafosTocados)
     }
 
     @Test
@@ -55,7 +55,7 @@ class PantallaLectorTest {
         montar()
 
         compose.onNodeWithText("Sin audio convertido", substring = true).assertIsDisplayed()
-        compose.onNodeWithTag(tagEscucharDesdeAqui(0)).assertDoesNotExist()
+        compose.onNodeWithTag(TAG_ESCUCHAR_DESDE_AQUI_FIJO).assertDoesNotExist()
     }
 
     @Test

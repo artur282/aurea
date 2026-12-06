@@ -82,6 +82,15 @@ class ReadAlongTest {
     }
 
     @Test
+    fun elChipActivoPausaElAutoScrollAlPulsarlo() {
+        montar(lecturaActiva(autoScroll = true))
+
+        compose.onNodeWithTag(TAG_CHIP_AUTO_SCROLL).performClick()
+
+        assertEquals(listOf(false), llamadas.autoScroll)
+    }
+
+    @Test
     fun alDesplazarLaListaSeAvisaParaCederElAutoScroll() {
         montar(lecturaLarga())
 
