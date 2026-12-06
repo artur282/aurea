@@ -18,12 +18,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +38,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.artur282.aurea.AureaApp
 import com.artur282.aurea.R
+import com.artur282.aurea.actualizaciones.FaseActualizacion
+import com.artur282.aurea.actualizaciones.UpdateViewModel
 import com.artur282.aurea.data.settings.AjustesDeAudio
 import com.artur282.aurea.data.settings.AjustesDeCache
 import com.artur282.aurea.data.settings.AjustesDeLectura
@@ -46,6 +52,7 @@ import com.artur282.aurea.playback.DoubleTapSeek
 import com.artur282.aurea.playback.EffectsState
 import com.artur282.aurea.player.formatearVelocidad
 import com.artur282.aurea.ui.kit.BotonContorno
+import com.artur282.aurea.ui.kit.BotonPrimario
 import com.artur282.aurea.ui.kit.BotonTonal
 import com.artur282.aurea.ui.kit.ChipFiltro
 import com.artur282.aurea.ui.kit.RadioTarjeta
@@ -217,6 +224,13 @@ fun PantallaAjustes(
         }
 
         SeccionDeAjustes(
+            icono = painterResource(R.drawable.ic_cloud_download),
+            titulo = "ACTUALIZACIONES",
+        ) {
+            ActualizacionesContenido()
+        }
+
+        SeccionDeAjustes(
             icono = painterResource(R.drawable.ic_settings),
             titulo = "AVANZADO",
         ) {
@@ -237,6 +251,98 @@ fun PantallaAjustes(
                     modifier = Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ActualizacionesContenido() {
+    val app = LocalContext.current.applicationContext as? AureaApp ?: return
+    val vm: UpdateViewModel = viewModel(factory = UpdateViewModel.factory(app))
+    val state by vm.uiState.collectAsState()
+    val ocupado = state.fase == FaseActualizacion.COMPROBANDO ||
+        state.fase == FaseActualizacion.DESCARGANDO ||
+        state.fase == FaseActualizacion.INSTALANDO
+
+    FilaDeInfo(titulo = "Versión actual", valor = state.versionActual)
+    Text(
+        text = "Busca la última release de GitHub. La descarga usa Wi-Fi y Android " +
+            "siempre pide confirmar la instalación: ninguna app normal puede " +
+            "instalar un APK en silencio.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FilaDeConmutador(
+        titulo = "Buscar actualizaciones automáticamente",
+        descripcion = "Una revisión diaria con red no medida; si hay versión nueva, " +
+            "la descarga y deja una notificación para instalar.",
+        checked = state.automaticas,
+        onCheckedChange = vm::setAutomaticas,
+    )
+    BotonTonal(
+        texto = "Buscar ahora",
+        onClick = vm::buscar,
+        icono = painterResource(R.drawable.ic_refresh),
+        habilitado = !ocupado,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    when (state.fase) {
+        FaseActualizacion.INACTIVA -> Unit
+        FaseActualizacion.COMPROBANDO -> Text(
+            text = "Buscando la última release...",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FaseActualizacion.AL_DIA -> Text(
+            text = state.mensaje ?: "Ya tenés la última versión.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FaseActualizacion.DISPONIBLE -> {
+            Text(
+                text = state.mensaje ?: "Hay una versión nueva.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            BotonPrimario(
+                texto = "Descargar e instalar",
+                onClick = vm::descargarEInstalar,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        FaseActualizacion.DESCARGANDO -> {
+            val progreso = state.progreso
+            if (progreso == null) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(
+                    progress = { progreso },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = (progreso * 100).roundToInt().toString() + " % descargado",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        FaseActualizacion.INSTALANDO -> Text(
+            text = state.mensaje ?: "Android abrió la confirmación de instalación.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FaseActualizacion.ERROR -> {
+            Text(
+                text = state.mensaje ?: "No se pudo actualizar.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            BotonContorno(
+                texto = "Abrir ajustes de instalación",
+                onClick = vm::abrirAjustesDeInstalacion,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

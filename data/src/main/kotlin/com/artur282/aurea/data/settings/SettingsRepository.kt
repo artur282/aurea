@@ -253,8 +253,24 @@ interface AjustesDeLectura {
  * El constructor con [DataStore] existe para los tests instrumentados, que
  * montan su propio fichero temporal sin tocar el singleton de la app.
  */
+/** Ajustes de la búsqueda de actualizaciones. */
+interface AjustesDeActualizacion {
+
+    /** Buscar releases nuevas en segundo plano; activo por defecto. */
+    val actualizacionesAutomaticas: Flow<Boolean>
+        get() = flowOf(ACTUALIZACIONES_POR_DEFECTO)
+
+    /** Persiste el interruptor de búsqueda automática. */
+    suspend fun setActualizacionesAutomaticas(activo: Boolean) = Unit
+
+    companion object {
+        const val ACTUALIZACIONES_POR_DEFECTO = true
+    }
+}
+
 class SettingsRepository(private val dataStore: DataStore<Preferences>) :
     AjustesDeReproduccion,
+    AjustesDeActualizacion,
     AjustesDeDiccionario,
     AjustesDeAudio,
     AjustesDeCache,
@@ -353,6 +369,20 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun setDobleToqueBluetooth(activo: Boolean) {
         dataStore.edit { preferencias -> preferencias[CLAVE_DOBLE_TOQUE_BLUETOOTH] = activo }
+    }
+
+    /** Búsqueda automática activa salvo que el usuario la apague. */
+    override val actualizacionesAutomaticas: Flow<Boolean> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { preferencias ->
+            preferencias[CLAVE_ACTUALIZACIONES]
+                ?: AjustesDeActualizacion.ACTUALIZACIONES_POR_DEFECTO
+        }
+
+    override suspend fun setActualizacionesAutomaticas(activo: Boolean) {
+        dataStore.edit { preferencias -> preferencias[CLAVE_ACTUALIZACIONES] = activo }
     }
 
     /** Diccionario global en JSON; sin valor guardado emite `[]`. */
@@ -538,5 +568,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) :
         val CLAVE_LECTURA_MARGEN = intPreferencesKey("lectura_margen_dp")
         val CLAVE_LECTURA_PALETA = stringPreferencesKey("lectura_paleta")
         val CLAVE_PRIMER_ARRANQUE = booleanPreferencesKey("primer_arranque_completado")
+        val CLAVE_ACTUALIZACIONES = booleanPreferencesKey("actualizaciones_automaticas")
     }
 }

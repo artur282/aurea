@@ -8,6 +8,8 @@ import androidx.work.Configuration
 import androidx.work.DelegatingWorkerFactory
 import androidx.work.WorkManager
 import com.artur282.aurea.almacenamiento.CacheManager
+import com.artur282.aurea.actualizaciones.UpdateRepository
+import com.artur282.aurea.actualizaciones.UpdateScheduler
 import com.artur282.aurea.almacenamiento.ExportadorDeAudio
 import com.artur282.aurea.almacenamiento.ExportarAudiobooks
 import com.artur282.aurea.biblioteca.BookDataCleaner
@@ -57,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Contenedor de la app: base de datos, repositorios, cola de conversión e
@@ -88,6 +91,14 @@ class AureaApp : Application(), Configuration.Provider {
         installCrashRecorder()
         registerActivityLifecycleCallbacks(appForegroundState)
         provisionamientoDeVoz.asegurar()
+        applicationScope.launch {
+            val automaticas = settings.actualizacionesAutomaticas.first()
+            if (automaticas) {
+                UpdateScheduler.programar(this@AureaApp)
+            } else {
+                UpdateScheduler.cancelar(this@AureaApp)
+            }
+        }
     }
 
     /** Base de datos Room compartida por todos los repositorios. */
@@ -207,6 +218,11 @@ class AureaApp : Application(), Configuration.Provider {
      * Sólo la usa el catálogo de voces online.
      */
     val descargadorHttp: DescargadorHttp by lazy { DescargadorHttpUrlConnection() }
+
+    /** Chequeo y descarga de la última release de GitHub. */
+    val actualizaciones: UpdateRepository by lazy {
+        UpdateRepository(this, descargadorHttp, BuildConfig.VERSION_NAME)
+    }
 
     /** Exporta el audio convertido a la carpeta pública `Audiobooks/`. */
     val exportarAudiobooks: ExportadorDeAudio by lazy {
