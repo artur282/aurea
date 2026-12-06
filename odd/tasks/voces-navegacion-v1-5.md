@@ -43,7 +43,7 @@ y el bug de las tres voces Kokoro que suenan iguales.
   #14 conversión, #15 navegación; #11 queda como epic de la ola.
 - **L3** (2026-12-06) Entregado: preview local por speaker Kokoro, 7 voces
   Piper VITS, cola de conversión con tarjetas y navegación inferior de 4 tabs.
-  923 tests JVM verdes (core 238 · tts 48 · data 78 · app 559; 1 skipped);
+  924 tests JVM verdes (core 238 · tts 48 · data 78 · app 559; 1 skipped);
   `:app:assembleDebug` y `:app:compileDebugAndroidTestKotlin` OK. Commits
   `85bff73` (#13), `aba0df0` (#12), `798fd09` (#14), `206599e` (#15). Docs y
   README actualizados. Sin merge ni release.

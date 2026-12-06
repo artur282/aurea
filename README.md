@@ -31,7 +31,7 @@ experiencia inmersiva (lectura, reproducción, continuidad y ola 2). Suites JVM:
 de corpus), 0 fallos; `:app:assembleDebug` OK. Corpus **42/42** EPUB y **9/9**
 PDF. Conversión y reproducción siguen 100 % offline.
 
-**Rama `voces-navegacion-v1-5` (sin merge):** 7 voces Piper, preview local por voz, gestor de conversión con tarjetas por libro y navegación inferior de 4 pestañas. Suites JVM: **923 tests** (core 238 · tts 48 · data 78 · app 559; 1 skipped), 0 fallos; `:app:assembleDebug` y `:app:compileDebugAndroidTestKotlin` OK.
+**Rama `voces-navegacion-v1-5` (sin merge):** 7 voces Piper, preview local por voz, gestor de conversión con tarjetas por libro y navegación inferior de 4 pestañas. Suites JVM: **924 tests** (core 238 · tts 48 · data 78 · app 559; 1 skipped), 0 fallos; `:app:assembleDebug` y `:app:compileDebugAndroidTestKotlin` OK.
 
 Verificado en AVD API 37: PDF por geometría, RTF/memoria, sueño al fin de
 frase, citas Markdown, import/export del diccionario, WorkManager de la voz

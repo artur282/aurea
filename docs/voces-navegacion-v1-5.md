@@ -41,7 +41,7 @@ tres voces Kokoro sonaran iguales al probarlas.
 ## Verificación
 
 - `./gradlew test :app:assembleDebug :app:compileDebugAndroidTestKotlin`:
-  **923 tests** JVM verdes (core 238 · tts 48 · data 78 · app 559; 1 skipped de
+  **924 tests** JVM verdes (core 238 · tts 48 · data 78 · app 559; 1 skipped de
   corpus), 0 fallos; build y androidTest de app compilan.
 - Commits por feature: `85bff73` (#13), `aba0df0` (#12), `798fd09` (#14),
   `206599e` (#15).
