@@ -66,7 +66,12 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 ## Reglas no negociables
 
 1. `:core` no toca `android.*` · sin ffmpeg-kit · sin OCR en v1 · sin `MANAGE_EXTERNAL_STORAGE` · cero red durante conversión y playback (inicio.md §5).
-2. **Solo Luis commitea.** Nunca commit/push sin pedido explícito; un commit por hito, mensaje en castellano (Conventional Commits).
+2. **Git:**
+   - Commits y pushes permitidos; cada commit y push debe basarse en una feature, sin mezclar cambios no relacionados.
+   - Push permitido sin pedir autorización previa (no hace falta que el usuario lo indique en cada caso). En proyectos bajo `/home/arthur/Documentos/Desarrollo/trabajo` seguí pidiendo autorización antes de pushear.
+   - Cada feature se crea con su issue antes de commitear; el commit referencia esa issue.
+   - Este proyecto está en `/home/arthur/Documentos/Desarrollo/personal`: toda feature commiteada y pusheada debe estar ligada a una issue; créala primero si no existe.
+   - Mensaje en castellano (Conventional Commits).
 3. Docs en español; código e identificadores en inglés (salvo paquetes de dominio ya en español en `:app`/`:core`).
 4. Los docs se actualizan en el mismo commit que el código que invalidan.
 5. Antes de tocar una tecnología, cargar su skill de `.agents/skills/` (Gradle, Compose, Kotlin, datos, WorkManager — mapa por fase en `inicio.md` §6).
