@@ -52,7 +52,7 @@ internal fun HojaImportar(
         OpcionDeImportacion(
             icono = R.drawable.ic_folder_open,
             titulo = "Escanear carpeta",
-            descripcion = "Elegí una subcarpeta con EPUB/PDF (Android no permite Descargas)",
+            descripcion = "Elegí una subcarpeta con EPUB/PDF: la raíz de Descargas está protegida",
             onClick = onEscanearCarpeta,
         )
         Box(modifier = Modifier.padding(bottom = 24.dp))

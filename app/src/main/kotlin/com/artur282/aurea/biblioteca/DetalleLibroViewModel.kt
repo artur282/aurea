@@ -218,6 +218,26 @@ class DetalleLibroViewModel(
         }
     }
 
+    /**
+     * «Convertir todo»: encola los capítulos sin trabajo o pendientes y
+     * reintenta los fallidos/liberados. Los ya convertidos no se reencolan.
+     */
+    fun onConvertirTodo() {
+        if (!vozDisponible()) {
+            _uiState.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
+        val estado = _uiState.value
+        val pendientes = estado.chapters
+            .filter { it.state == null || it.state == JobState.PENDING }
+            .map { it.index }
+        enDisco {
+            if (pendientes.isNotEmpty()) queue.enqueueBook(bookId, pendientes)
+            if (estado.convertState.hayFallidos) queue.retryBook(bookId)
+            if (estado.convertState.hayEvictados) queue.retryEvicted(bookId)
+        }
+    }
+
     /** Devuelve a la cola todos los capítulos fallidos del libro. */
     fun onReintentarFallidos() {
         if (!vozDisponible()) {

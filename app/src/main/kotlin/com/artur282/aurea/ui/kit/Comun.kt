@@ -409,15 +409,15 @@ fun AccionIcono(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = icono,
-                    contentDescription = etiqueta,
+                    contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(21.dp),
                 )
             }
         }
         Text(
-            text = etiqueta.uppercase(),
-            style = EstiloSello.copy(fontSize = 8.sp),
+            text = etiqueta,
+            style = EstiloSello.copy(fontSize = 10.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

@@ -148,7 +148,7 @@ class DetalleLibroPantallaTest {
 
     @Test
     fun abrirMarcadoresMuestraLaListaDelLibro() {
-        compose.onNodeWithContentDescription("Marcadores").performClick()
+        compose.onNodeWithText("Marcadores").performClick()
 
         compose.onNodeWithText("Marcadores del libro").assertIsDisplayed()
         compose.onNodeWithText("Capítulo 1 · 0:30").assertIsDisplayed()
@@ -156,7 +156,7 @@ class DetalleLibroPantallaTest {
 
     @Test
     fun abrirEditarMuestraElFormularioConLaNotaDeImportacion() {
-        compose.onNodeWithContentDescription("Editar").performClick()
+        compose.onNodeWithText("Editar").performClick()
 
         compose.onNodeWithText("Título de la obra").assertIsDisplayed()
         compose.onNodeWithText("Autor / Creador principal").assertIsDisplayed()
@@ -176,7 +176,8 @@ class DetalleLibroPantallaTest {
 
     @Test
     fun borrarDatosSeConfirmaAntesDeEjecutar() {
-        compose.onNodeWithContentDescription("Más").performClick()
+        compose.onNodeWithTag(TAG_DETALLE_LIBRO)
+            .performScrollToNode(hasText("Borrar datos del libro"))
         compose.onNodeWithText("Borrar datos del libro").performClick()
 
         compose.onNodeWithText("Se borrarán", substring = true).assertIsDisplayed()

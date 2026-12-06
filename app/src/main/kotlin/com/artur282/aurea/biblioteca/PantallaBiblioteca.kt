@@ -1,5 +1,6 @@
 package com.artur282.aurea.biblioteca
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +89,7 @@ fun PantallaBiblioteca(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
+    BackHandler(enabled = state.enModoSeleccion) { viewModel.onLimpiarSeleccion() }
     val app = LocalContext.current.applicationContext as com.artur282.aurea.AureaApp
     val estadoVoz by app.provisionamientoDeVoz.estado.collectAsState()
     val picker = rememberLauncherForActivityResult(
@@ -115,6 +117,7 @@ fun PantallaBiblioteca(
         onCancelarImportacion = viewModel::onCancelarImportacion,
         onPulsacionLarga = viewModel::onPulsacionLarga,
         onToggleSeleccion = viewModel::onToggleSeleccion,
+        onSeleccionarTodos = viewModel::onSeleccionarTodos,
         onConvertirSeleccionados = viewModel::onConvertirSeleccionados,
         onLimpiarSeleccion = viewModel::onLimpiarSeleccion,
         buscadorVisible = buscadorVisible,
@@ -141,6 +144,7 @@ internal fun ContenidoBiblioteca(
     onCancelarImportacion: () -> Unit,
     onPulsacionLarga: (String) -> Unit,
     onToggleSeleccion: (String) -> Unit,
+    onSeleccionarTodos: () -> Unit,
     onConvertirSeleccionados: () -> Unit,
     onLimpiarSeleccion: () -> Unit,
     buscadorVisible: Boolean = false,
@@ -157,6 +161,7 @@ internal fun ContenidoBiblioteca(
             if (state.enModoSeleccion) {
                 BarraSeleccion(
                     seleccionados = state.seleccion.size,
+                    onSeleccionarTodos = onSeleccionarTodos,
                     onConvertir = onConvertirSeleccionados,
                     onLimpiar = onLimpiarSeleccion,
                 )
@@ -209,7 +214,11 @@ internal fun ContenidoBiblioteca(
                     modifier = Modifier.fillMaxSize(),
                     accion = {
                         com.artur282.aurea.ui.kit.BotonContorno(
-                            texto = "Limpiar búsqueda",
+                            texto = if (state.filter == LibraryFilter.TODOS) {
+                                "Limpiar búsqueda"
+                            } else {
+                                "Limpiar búsqueda y filtros"
+                            },
                             onClick = {
                                 onQuery("")
                                 onFilter(LibraryFilter.TODOS)
@@ -274,6 +283,7 @@ internal fun ContenidoBiblioteca(
 @Composable
 private fun BarraSeleccion(
     seleccionados: Int,
+    onSeleccionarTodos: () -> Unit,
     onConvertir: () -> Unit,
     onLimpiar: () -> Unit,
 ) {
@@ -297,6 +307,12 @@ private fun BarraSeleccion(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onSeleccionarTodos) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_done_all),
+                    contentDescription = "Seleccionar todo",
+                )
+            }
             com.artur282.aurea.ui.kit.BotonPrimario(
                 texto = "Convertir",
                 onClick = onConvertir,
@@ -459,9 +475,16 @@ private fun AvisoDeImportacion(
                     )
                     TextButton(onClick = onDescartarInforme) { Text("Ocultar") }
                 }
-                informe.failed.take(2).forEach { fallo ->
+                informe.failed.take(10).forEach { fallo ->
                     Text(
                         text = "${fallo.title}: ${fallo.reason}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (informe.failed.size > 10) {
+                    Text(
+                        text = "y ${informe.failed.size - 10} fallo(s) más…",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -534,6 +557,7 @@ private fun PreviewBibliotecaVacia() {
             onCancelarImportacion = {},
             onPulsacionLarga = {},
             onToggleSeleccion = {},
+            onSeleccionarTodos = {},
             onConvertirSeleccionados = {},
             onLimpiarSeleccion = {},
         )
@@ -563,6 +587,7 @@ private fun PreviewBibliotecaConLibros() {
             onCancelarImportacion = {},
             onPulsacionLarga = {},
             onToggleSeleccion = {},
+            onSeleccionarTodos = {},
             onConvertirSeleccionados = {},
             onLimpiarSeleccion = {},
         )

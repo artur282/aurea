@@ -96,7 +96,11 @@ fun AvisoDeVoz(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = if (esError) "No se pudo preparar la voz" else "Preparando la voz",
+                    text = when {
+                        esError -> "No se pudo preparar la voz"
+                        estado is EstadoProvisionalVoz.SinInstalar -> "Falta la voz"
+                        else -> "Preparando la voz"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -120,6 +124,17 @@ fun AvisoDeVoz(
                         onClick = onReintentar,
                         modifier = Modifier.padding(top = 4.dp),
                     )
+                } else if (estado is EstadoProvisionalVoz.SinInstalar) {
+                    Text(
+                        text = "Se descarga una sola vez (~126 MB). Conviene usar Wi-Fi.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    BotonContorno(
+                        texto = "Descargar voz",
+                        onClick = onReintentar,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 } else {
                     Text(
                         text = "Se descarga una sola vez (~126 MB).",
@@ -134,6 +149,7 @@ fun AvisoDeVoz(
 
 private fun textoDe(estado: EstadoProvisionalVoz): String = when (estado) {
     EstadoProvisionalVoz.Comprobando -> "Comprobando la voz instalada…"
+    EstadoProvisionalVoz.SinInstalar -> "La conversión se habilita al descargarla."
     is EstadoProvisionalVoz.Descargando -> textoDeProgreso(estado.progreso)
     is EstadoProvisionalVoz.Error -> estado.mensaje
     EstadoProvisionalVoz.Instalada -> ""

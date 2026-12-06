@@ -201,6 +201,13 @@ class BibliotecaViewModel(
         }
     }
 
+    /** Marca todos los libros de la consulta vigente. */
+    fun onSeleccionarTodos() {
+        _uiState.update { estado ->
+            estado.copy(seleccion = estado.books.map { fila -> fila.book.id }.toSet())
+        }
+    }
+
     /** Sale del modo selección sin encolar nada. */
     fun onLimpiarSeleccion() {
         _uiState.update { it.copy(seleccion = emptySet()) }

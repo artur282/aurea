@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +49,11 @@ fun TarjetaLibro(
 ) {
     val estado = estadoDe(row)
     Column(
-        modifier = modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        modifier = modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onLongClickLabel = "Seleccionar libro",
+        ),
     ) {
         Box(
             modifier = Modifier
@@ -74,8 +79,6 @@ fun TarjetaLibro(
             }
             if (selected) {
                 MarcaSeleccion(Modifier.align(Alignment.TopStart).padding(6.dp))
-            } else if (row.book.favorite) {
-                EstrellaFavorito(Modifier.align(Alignment.TopStart).padding(6.dp))
             }
             PildoraDeEstado(
                 estado = estado,
@@ -95,14 +98,22 @@ fun TarjetaLibro(
                 )
             }
         }
-        Text(
-            text = row.book.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Row(
             modifier = Modifier.padding(top = 8.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = row.book.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (row.book.favorite) {
+                EstrellaFavorito(Modifier.padding(start = 4.dp))
+            }
+        }
         Text(
             text = row.book.author ?: "Autor desconocido",
             style = EstiloItalica.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize),
@@ -138,10 +149,7 @@ private fun estiloDe(estado: EstadoLibro): EstiloEstado? = when (estado) {
         textoEtiqueta = "OCR",
         color = MaterialTheme.colorScheme.error,
     )
-    EstadoLibro.Listo -> EstiloEstado(
-        textoEtiqueta = "Listo",
-        color = MaterialTheme.coloresAurea.exito,
-    )
+    EstadoLibro.Listo -> null
     EstadoLibro.Escuchado -> EstiloEstado(
         textoEtiqueta = "Escuchado",
         color = MaterialTheme.colorScheme.onSurfaceVariant,

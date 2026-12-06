@@ -77,7 +77,7 @@ class AureaAppShellTest {
         compose.onNodeWithText(TITULO).performClick()
         compose.onNodeWithText("Anclar").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Editar").performClick()
+        compose.onNodeWithText("Editar").performClick()
         compose.onNodeWithText("Título de la obra").assertIsDisplayed()
     }
 
@@ -119,7 +119,7 @@ class AureaAppShellTest {
         assertEquals(ThemeMode.SISTEMA, temaElegido)
 
         compose.onNodeWithText("Voz").performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithText("Conversión").onLast().performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("Cola").onLast().performScrollTo().assertIsDisplayed()
     }
 
     @Test
