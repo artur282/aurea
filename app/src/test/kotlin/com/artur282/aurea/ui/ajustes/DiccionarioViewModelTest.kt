@@ -182,6 +182,55 @@ class DiccionarioViewModelTest {
         assertTrue(state.reglas.isEmpty())
     }
 
+    @Test
+    fun `importar json reemplaza el borrador y marca cambios`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onImportarJson("""[{"pattern":"Fulgrim","replacement":"Fúlgrim"}]""")
+
+        val state = viewModel.uiState.value
+        assertEquals(
+            listOf("Fulgrim" to "Fúlgrim"),
+            state.reglas.map { it.patron to it.reemplazo },
+        )
+        assertTrue(state.hayCambios)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `importar json invalido avisa y no pisa las reglas`() = runTest(dispatcher) {
+        val viewModel = viewModel(
+            """[{"pattern":"Fulgrim","replacement":"Fúlgrim"}]""",
+        )
+        advanceUntilIdle()
+
+        viewModel.onImportarJson("""[{"pattern":"(","replacement":"x"}]""")
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.reglas.size)
+        assertEquals("Fulgrim", state.reglas.single().patron)
+        assertNotNull(state.error)
+        assertFalse(state.hayCambios)
+    }
+
+    @Test
+    fun `exportar json omite las reglas invalidas`() = runTest(dispatcher) {
+        val viewModel = viewModel(
+            """[{"pattern":"Fulgrim","replacement":"Fúlgrim"}]""",
+        )
+        advanceUntilIdle()
+        viewModel.onAgregarRegla()
+        viewModel.onCambiarPatron(1, "(")
+
+        val json = viewModel.jsonParaExportar()
+
+        assertEquals(
+            listOf(PronunciationRule("Fulgrim", "Fúlgrim")),
+            PronunciationDictionaryJson.parse(json),
+        )
+    }
+
     private fun viewModel(inicial: String = EMPTY_JSON): DiccionarioViewModel =
         DiccionarioViewModel(FakeAjustesDeDiccionario(inicial))
 

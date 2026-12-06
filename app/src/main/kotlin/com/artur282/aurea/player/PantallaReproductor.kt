@@ -111,6 +111,7 @@ fun PantallaReproductor(
         onSpeed = viewModel::onSpeed,
         onRebobinar = viewModel::onRebobinar,
         onSleep = viewModel::onSleep,
+        onSleepFinDeFrase = viewModel::onSleepFinDeFrase,
         onCrearMarcador = marcadores::onCrear,
         onBorrarMarcador = marcadores::onBorrar,
         onActualizarNota = marcadores::onActualizarNota,
@@ -141,6 +142,7 @@ fun ContenidoReproductor(
     onSpeed: (Float) -> Unit,
     onRebobinar: (Int) -> Unit,
     onSleep: (TemporizadorApagado, Boolean) -> Unit,
+    onSleepFinDeFrase: (Long) -> Unit = { onSleep(TemporizadorApagado.FinDeCapitulo, false) },
     onCrearMarcador: (Int, Long, String?) -> Unit,
     onBorrarMarcador: (Long) -> Unit,
     onActualizarNota: (Long, String?) -> Unit,
@@ -151,6 +153,9 @@ fun ContenidoReproductor(
     var hoja by rememberSaveable { mutableStateOf(HojaReproductor.NINGUNA) }
     val paleta by produceState<PaletaPortada?>(initialValue = null, key1 = state.coverPath) {
         value = calcularPaletaPortada(state.coverPath)
+    }
+    val finDeFraseMs = remember(readAlongState.paragraphs, readAlongState.activeIndex) {
+        finDeFraseActiva(readAlongState.paragraphs, readAlongState.activeIndex)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -238,6 +243,8 @@ fun ContenidoReproductor(
             fadeActivo = state.fadeActivo,
             onSleep = onSleep,
             onCerrar = { hoja = HojaReproductor.NINGUNA },
+            finDeFraseMs = finDeFraseMs,
+            onSleepFinDeFrase = onSleepFinDeFrase,
             contexto = listOfNotNull(
                 state.bookTitle,
                 state.chapterTitle?.let { "Cap. ${state.chapterIndex + 1}: $it" },
@@ -275,6 +282,8 @@ fun ContenidoReproductor(
                 hoja = HojaReproductor.NINGUNA
             },
             onCerrar = { hoja = HojaReproductor.NINGUNA },
+            bookTitle = state.bookTitle,
+            chapters = state.chapters,
         )
 
         HojaReproductor.NINGUNA -> Unit
@@ -822,10 +831,11 @@ private fun FilaAcciones(
     }
 }
 
-/** Texto del badge del temporizador: "20m" o "fin" si para al acabar. */
+/** Texto del badge del temporizador: "20m", "fin" o "frase" según la pausa. */
 private fun badgeDeSueno(state: ReproductorUiState): String? = when (val activo = state.sleepActivo) {
     TemporizadorApagado.Inactivo -> null
     TemporizadorApagado.FinDeCapitulo -> "fin"
+    TemporizadorApagado.FinDeFrase -> "frase"
     is TemporizadorApagado.Duracion -> {
         val minutos = state.sleepRestanteMs
             ?.let { (it / MS_POR_MINUTO.toFloat()).roundToInt() }

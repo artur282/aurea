@@ -1,6 +1,7 @@
 package com.artur282.aurea.pdf
 
 import android.content.Context
+import com.artur282.aurea.core.pdf.PdfLine
 import com.artur282.aurea.core.pdf.PdfOutlineEntry
 import com.artur282.aurea.core.pdf.PdfPage
 import com.artur282.aurea.core.pdf.PdfTextDocument
@@ -10,14 +11,16 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
 
 /**
  * Implementación real del *seam* PDF con `pdfbox-android` (AAR de Maven
  * Central; por eso vive en `:app` y no en `:core`).
  *
  * Este adaptador solo traduce objetos de pdfbox a los tipos de `:core`: ni
- * limpia texto ni decide capítulos. Esas heurísticas viven en el
- * `PdfBookBuilder` de `:core`.
+ * limpia texto, ni decide capítulos, ni filtra cabeceras. Esas heurísticas
+ * viven en el `PdfBookBuilder` de `:core`, que recibe de aquí la posición
+ * vertical de cada línea y el alto de cada página.
  */
 class PdfBoxTextProvider(context: Context) : PdfTextProvider {
 
@@ -39,17 +42,83 @@ class PdfBoxTextProvider(context: Context) : PdfTextProvider {
         document.pages.mapIndexed { pageNumber, page -> pageOf(document, page, pageNumber) }
 
     private fun pageOf(document: PDDocument, page: PDPage, pageNumber: Int): PdfPage {
-        val stripper = PDFTextStripper().apply {
+        val stripper = PositionedLineStripper().apply {
             sortByPosition = true
             startPage = pageNumber + 1
             endPage = pageNumber + 1
         }
-        val lines = stripper.getText(document)
-            .lineSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .toList()
-        return PdfPage(index = pageNumber, lines = lines)
+        // getText dispara el recorrido; el texto que PDFBox escribe se ignora
+        // porque las líneas se capturan en writeString/writeLineSeparator.
+        stripper.getText(document)
+        return PdfPage(
+            index = pageNumber,
+            content = stripper.lines,
+            height = stripper.pageHeight ?: page.cropBox?.height,
+        )
+    }
+
+    /**
+     * [PDFTextStripper] que acumula cada línea con su geometría vertical.
+     *
+     * PDFBox entrega el texto palabra por palabra a [writeString] y marca los
+     * límites con [writeWordSeparator], [writeLineSeparator] y
+     * [writeParagraphEnd]. El borde superior de la línea es el menor
+     * `yDirAdj` (pdfbox mide desde el borde superior de la página hacia
+     * abajo) y el alto, la distancia hasta el mayor `yDirAdj + height`.
+     */
+    private class PositionedLineStripper : PDFTextStripper() {
+
+        val lines = mutableListOf<PdfLine>()
+
+        var pageHeight: Float? = null
+            private set
+
+        private val currentText = StringBuilder()
+        private var currentTop = Float.POSITIVE_INFINITY
+        private var currentBottom = Float.NEGATIVE_INFINITY
+
+        override fun writeString(text: String, textPositions: List<TextPosition>) {
+            currentText.append(text)
+            textPositions.forEach { position ->
+                position.pageHeight
+                    .takeIf { candidate -> candidate.isFinite() && candidate > 0f }
+                    ?.let { candidate -> pageHeight = candidate }
+                currentTop = minOf(currentTop, position.yDirAdj)
+                currentBottom = maxOf(currentBottom, position.yDirAdj + position.height)
+            }
+        }
+
+        override fun writeWordSeparator() {
+            if (currentText.isNotEmpty() && !currentText.last().isWhitespace()) {
+                currentText.append(' ')
+            }
+        }
+
+        override fun writeLineSeparator() {
+            flushLine()
+        }
+
+        override fun writeParagraphEnd() {
+            flushLine()
+        }
+
+        override fun writePageEnd() {
+            flushLine()
+        }
+
+        private fun flushLine() {
+            val text = currentText.toString().trim()
+            if (text.isNotEmpty() && currentTop.isFinite() && currentBottom.isFinite()) {
+                lines += PdfLine(
+                    text = text,
+                    y = currentTop,
+                    height = currentBottom - currentTop,
+                )
+            }
+            currentText.clear()
+            currentTop = Float.POSITIVE_INFINITY
+            currentBottom = Float.NEGATIVE_INFINITY
+        }
     }
 
     private fun outlineOf(document: PDDocument): List<PdfOutlineEntry> {

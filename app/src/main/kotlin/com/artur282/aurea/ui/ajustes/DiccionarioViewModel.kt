@@ -132,6 +132,42 @@ class DiccionarioViewModel(
         }
     }
 
+    /** JSON compacto de las reglas válidas, listo para exportar. */
+    fun jsonParaExportar(): String = PronunciationDictionaryJson.toJson(
+        _uiState.value.reglas
+            .filter { it.errorPatron == null }
+            .map { it.aRule() },
+    )
+
+    /**
+     * Reemplaza el borrador con las reglas del JSON importado. No persiste:
+     * el usuario revisa y pulsa «Guardar diccionario».
+     */
+    fun onImportarJson(texto: String) {
+        try {
+            val reglas = PronunciationDictionaryJson.parse(texto)
+            _uiState.update {
+                it.copy(
+                    reglas = reglas.map { rule ->
+                        ReglaEditable(patron = rule.pattern, reemplazo = rule.replacement)
+                    },
+                    hayCambios = true,
+                    probarSalida = null,
+                    error = null,
+                )
+            }
+        } catch (error: Exception) {
+            _uiState.update {
+                it.copy(error = "No se pudo importar el JSON: " + error.readableMessage())
+            }
+        }
+    }
+
+    /** Publica un error de E/S de importación en la pantalla. */
+    fun onErrorImportacion(mensaje: String) {
+        _uiState.update { it.copy(error = mensaje) }
+    }
+
     private fun cargarDiccionario() {
         viewModelScope.launch {
             try {

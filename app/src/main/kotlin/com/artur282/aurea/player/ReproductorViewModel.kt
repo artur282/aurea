@@ -27,7 +27,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Temporizador de apagado del reproductor: inactivo, cuenta atrás en minutos
- * (5/15/30/45/60) o parada al terminar el capítulo en curso.
+ * (5/15/30/45/60), parada al terminar el capítulo en curso o parada al terminar
+ * la frase activa del read-along.
  */
 sealed interface TemporizadorApagado {
 
@@ -52,6 +53,14 @@ sealed interface TemporizadorApagado {
 
     /** Pausa en cuanto suene el cambio al capítulo siguiente. */
     data object FinDeCapitulo : TemporizadorApagado
+
+    /**
+     * Pausa al terminar la frase activa del read-along, nunca a mitad de
+     * palabra. La pantalla calcula su `endMs` y se lo pasa a
+     * [ReproductorViewModel.onSleepFinDeFrase]; sin frase activa la opción se
+     * deshabilita (y [ReproductorViewModel.onSleep] cae a fin de capítulo).
+     */
+    data object FinDeFrase : TemporizadorApagado
 }
 
 /**
@@ -191,7 +200,26 @@ class ReproductorViewModel(
 
             is TemporizadorApagado.Duracion -> programarCuentaAtras(opcion.minutos, fade)
             TemporizadorApagado.FinDeCapitulo -> programarFinDeCapitulo()
+            // Fin de frase necesita el `endMs` que sólo conoce el read-along:
+            // sin él se comporta como fin de capítulo (la hoja deshabilita la
+            // opción cuando no hay frase activa).
+            TemporizadorApagado.FinDeFrase -> programarFinDeCapitulo()
         }
+    }
+
+    /**
+     * Programa la pausa al terminar la frase activa del read-along, cuyo final
+     * es [endMs] (lo calcula la pantalla con `finDeFraseActiva`). La espera
+     * termina cuando la posición alcanza [endMs] o cuando cambia el capítulo
+     * —la frase acaba con él— y limpia el estado como cualquier parada por
+     * sueño. Sin frase activa la hoja no llama aquí y deshabilita la opción.
+     */
+    fun onSleepFinDeFrase(endMs: Long) {
+        require(endMs > 0L) { "El fin de frase debe ser positivo: $endMs" }
+        sleepJob?.cancel()
+        sleepJob = null
+        restaurarVolumen()
+        programarFinDeFrase(endMs)
     }
 
     override fun onCleared() {
@@ -322,6 +350,18 @@ class ReproductorViewModel(
         publicarSueno(TemporizadorApagado.FinDeCapitulo, null, false)
         sleepJob = viewModelScope.launch {
             playback.state.first { it.hasMedia && it.chapterIndex != inicio }
+            detenerPorSueno()
+        }
+    }
+
+    private fun programarFinDeFrase(endMs: Long) {
+        val capitulo = playback.state.value.chapterIndex
+        publicarSueno(TemporizadorApagado.FinDeFrase, null, false)
+        sleepJob = viewModelScope.launch {
+            playback.state.first { estado ->
+                estado.hasMedia &&
+                    (estado.chapterIndex != capitulo || estado.positionMs >= endMs)
+            }
             detenerPorSueno()
         }
     }

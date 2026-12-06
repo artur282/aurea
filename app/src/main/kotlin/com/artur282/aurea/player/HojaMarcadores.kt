@@ -1,5 +1,7 @@
 package com.artur282.aurea.player
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,14 +37,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
+import com.artur282.aurea.core.markdown.QuotesMarkdown
 import com.artur282.aurea.core.readalong.ReadAlongParagraph
 import com.artur282.aurea.data.BookmarkEntity
 import com.artur282.aurea.ui.kit.AsaDeArrastre
+import com.artur282.aurea.ui.kit.BotonContorno
 import com.artur282.aurea.ui.kit.BotonPrimario
 import com.artur282.aurea.ui.kit.ChipFiltro
 import com.artur282.aurea.ui.kit.RadioHoja
@@ -58,6 +63,9 @@ const val TAG_NOTA_MARCADOR = "nota-marcador"
 /** Tag del botón que guarda el marcador nuevo. */
 const val TAG_BOTON_GUARDAR_MARCADOR = "boton-guardar-marcador"
 
+/** Tag del botón que exporta las citas en Markdown. */
+const val TAG_EXPORTAR_CITAS = "exportar-citas"
+
 /** Ajuste fino del tiempo de la marca: −5, −1, +1 y +5 segundos. */
 private val AJUSTES_MS = listOf(-5_000L, -1_000L, 1_000L, 5_000L)
 
@@ -66,6 +74,11 @@ private val AJUSTES_MS = listOf(-5_000L, -1_000L, 1_000L, 5_000L)
  * ajuste ±1/5 s y nota opcional) y debajo la lista del libro, la más reciente
  * primero. Guardar usa la frase que corresponde a la posición ajustada; el
  * ajuste sólo mueve la marca, no la reproducción.
+ *
+ * «Exportar citas» arma un Markdown con libro, capítulo, tiempo, cita y nota
+ * ([QuotesMarkdown]) y lo guarda con SAF (`text/markdown`). La cita se
+ * resuelve con los [paragraphs] del capítulo activo; los marcadores de otros
+ * capítulos conservan tiempo y nota.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,12 +93,40 @@ fun HojaMarcadores(
     onActualizarNota: (Long, String?) -> Unit,
     onIrA: (BookmarkEntity) -> Unit,
     onCerrar: () -> Unit,
+    bookTitle: String? = null,
+    chapters: List<ChapterItem> = emptyList(),
 ) {
     val posicionBase = remember { positionMs }
     val indiceBase = remember { activeIndex }
     var ajusteMs by remember { mutableLongStateOf(0L) }
     var nota by remember { mutableStateOf("") }
     var etiquetas by remember { mutableStateOf(emptySet<String>()) }
+
+    val contexto = LocalContext.current
+    val citas = remember(marcadores, chapters, chapterIndex, paragraphs) {
+        citasParaExportar(marcadores, chapters, chapterIndex, paragraphs)
+    }
+    var markdownPendiente by remember { mutableStateOf<String?>(null) }
+    var mensajeExportacion by remember { mutableStateOf<String?>(null) }
+    val exportarCitas = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/markdown"),
+    ) { uri ->
+        val contenido = markdownPendiente
+        markdownPendiente = null
+        if (uri != null && contenido != null) {
+            mensajeExportacion = runCatching {
+                contexto.contentResolver.openOutputStream(uri)?.use { salida ->
+                    salida.write(contenido.toByteArray(Charsets.UTF_8))
+                } ?: error("No se pudo abrir el archivo")
+            }.fold(
+                onSuccess = { "Citas exportadas." },
+                onFailure = { error ->
+                    "No se pudieron exportar las citas: " +
+                        (error.message ?: "error de escritura")
+                },
+            )
+        }
+    }
 
     val posicionPendiente = (posicionBase + ajusteMs).coerceAtLeast(0L)
     val frasePendiente = fraseEn(paragraphs, posicionPendiente) ?: indiceBase
@@ -154,7 +195,34 @@ fun HojaMarcadores(
                 )
             }
             HorizontalDivider()
-            Text("Tus marcadores", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Tus marcadores", style = MaterialTheme.typography.titleMedium)
+                BotonContorno(
+                    texto = "Exportar citas",
+                    onClick = {
+                        markdownPendiente = QuotesMarkdown.build(
+                            bookTitle = bookTitle.orEmpty(),
+                            entries = citas,
+                        )
+                        mensajeExportacion = null
+                        exportarCitas.launch(nombreArchivoDeCitas(bookTitle))
+                    },
+                    icono = painterResource(R.drawable.ic_markdown),
+                    habilitado = marcadores.isNotEmpty(),
+                    modifier = Modifier.testTag(TAG_EXPORTAR_CITAS),
+                )
+            }
+            mensajeExportacion?.let { mensaje ->
+                Text(
+                    text = mensaje,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ListaMarcadores(
                 marcadores = marcadores,
                 onIrA = onIrA,

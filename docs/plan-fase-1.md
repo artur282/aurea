@@ -224,7 +224,7 @@ Reglas (cada una con test primero):
 
 **Interfaces:**
 - Produces: `PdfTextProvider.extract(bytes: ByteArray): PdfTextDocument`.
-- Produces: `PdfTextDocument(pages: List<PdfPage>, outline: List<PdfOutlineEntry>)`, `PdfPage(index: Int, lines: List<String>)`, `PdfOutlineEntry(title: String, pageIndex: Int, level: Int)`.
+- Produces: `PdfTextDocument(pages: List<PdfPage>, outline: List<PdfOutlineEntry>)`, `PdfPage(index: Int, content: List<PdfLine>, height: Float?)` (con constructor desde `List<String>`), `PdfLine(text, y, height)`, `PdfOutlineEntry(title, pageIndex, level)`.
 - Produces: `PdfExtractionResult.Extracted(book)` / `PdfExtractionResult.NeedsOcr`; `PdfBookBuilder.build(document): PdfExtractionResult`.
 
 Heurísticas (cada una con test):
@@ -234,6 +234,7 @@ Heurísticas (cada una con test):
 4. Capítulos desde el outline: entradas ordenadas por página; entrada nueva abre capítulo en su página (entradas repetidas en la misma página se ignoran); páginas previas → capítulo inicial `title = null`; sin outline → un único capítulo.
 5. `NeedsOcr` si no hay ningún carácter alfanumérico en todas las páginas.
 6. Documento con texto en unas páginas y otras vacías → `Extracted` (las vacías no rompen), con las páginas vacías fuera.
+7. **(v1.3) Geometría vertical**: si el proveedor informa `y`/alto, se descarta la banda superior/inferior (8 %), los folios sueltos y los títulos repetidos, y se abre párrafo cuando el hueco supera 1,8× el alto de línea; sin geometría valen las heurísticas 1–6.
 
 - [x] Steps: tests rojos por heurística → implementar → verde.
 
