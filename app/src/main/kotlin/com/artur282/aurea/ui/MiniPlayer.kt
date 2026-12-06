@@ -82,6 +82,7 @@ fun MiniPlayer(
     coverPath: String?,
     onClick: () -> Unit,
     onToggle: () -> Unit,
+    onCerrar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ui = estadoMiniPlayer(state, bookTitle) ?: return
@@ -154,7 +155,7 @@ fun MiniPlayer(
                     color = MaterialTheme.colorScheme.onPrimary,
                     contentColor = MaterialTheme.colorScheme.primary,
                     border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -166,16 +167,19 @@ fun MiniPlayer(
                                 },
                             ),
                             contentDescription = if (ui.isPlaying) "Pausar" else "Reproducir",
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(26.dp),
                         )
                     }
                 }
-                IconButton(onClick = onClick) {
+                // Cerrar detiene la reproducción y descarta el mini player: la
+                // tarjeta entera ya abre el reproductor, así que la flecha
+                // anterior era un segundo target para lo mismo.
+                IconButton(onClick = onCerrar, modifier = Modifier.size(44.dp)) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_keyboard_arrow_up),
-                        contentDescription = "Abrir reproductor",
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = "Cerrar reproductor",
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }

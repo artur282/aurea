@@ -6,11 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -59,7 +62,14 @@ class MainActivity : ComponentActivity() {
             AureaTheme(themeMode = themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (primerArranque) {
-                        null -> Unit
+                        // DataStore aún no respondió: una espera visible es
+                        // mejor que una Surface en blanco.
+                        null -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
+                        }
                         false -> PantallaPrimerArranque(
                             onCompletar = {
                                 lifecycleScope.launch {

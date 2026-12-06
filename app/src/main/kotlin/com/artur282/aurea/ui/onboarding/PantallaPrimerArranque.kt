@@ -2,6 +2,7 @@ package com.artur282.aurea.ui.onboarding
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -29,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -64,9 +66,19 @@ fun PantallaPrimerArranque(
     modifier: Modifier = Modifier,
 ) {
     var paso by rememberSaveable { mutableIntStateOf(0) }
+    var permisoDenegado by rememberSaveable { mutableStateOf(false) }
+    // Atrás en el paso de permisos vuelve a la bienvenida en vez de cerrar la
+    // app a mitad del onboarding.
+    BackHandler(enabled = paso == 1) { paso = 0 }
     val permiso = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
-    ) { }
+    ) { concedido ->
+        if (concedido) {
+            onCompletar()
+        } else {
+            permisoDenegado = true
+        }
+    }
 
     Column(
         modifier = modifier
@@ -80,9 +92,14 @@ fun PantallaPrimerArranque(
         when (paso) {
             0 -> PasoBienvenida(onContinuar = { paso = 1 })
             else -> PasoPermisos(
+                permisoDenegado = permisoDenegado,
                 pedirPermiso = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        // Sin permiso en tiempo de ejecución no hay nada que
+                        // preguntar: continuar es la única acción posible.
+                        onCompletar()
                     }
                 },
                 onEmpezar = onCompletar,
@@ -151,6 +168,7 @@ private fun PasoBienvenida(onContinuar: () -> Unit) {
 
 @Composable
 private fun PasoPermisos(
+    permisoDenegado: Boolean,
     pedirPermiso: () -> Unit,
     onEmpezar: () -> Unit,
 ) {
@@ -197,8 +215,18 @@ private fun PasoPermisos(
             .fillMaxWidth()
             .padding(top = 20.dp),
     )
+    if (permisoDenegado) {
+        Text(
+            text = "Sin permiso no verás los controles en la pantalla de bloqueo. " +
+                "Podés habilitarlo más tarde desde Ajustes del sistema.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
     TextButton(onClick = onEmpezar, modifier = Modifier.padding(top = 4.dp)) {
-        Text("Ahora no")
+        Text(if (permisoDenegado) "Continuar sin permiso" else "Ahora no")
     }
     BotonPrimario(
         texto = "Empezar a escuchar",

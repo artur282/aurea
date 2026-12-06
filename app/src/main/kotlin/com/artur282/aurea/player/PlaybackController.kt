@@ -27,6 +27,9 @@ interface PlaybackController {
     /** Alterna reproducción y pausa. */
     fun toggle()
 
+    /** Detiene la reproducción y descarta la cola cargada. */
+    fun stop()
+
     /** Salta a [positionMs] dentro del capítulo. */
     fun seekTo(positionMs: Long)
 

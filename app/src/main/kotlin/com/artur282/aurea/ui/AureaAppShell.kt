@@ -1,5 +1,6 @@
 package com.artur282.aurea.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -148,20 +150,42 @@ fun AureaAppShell(
     val entradaActual by navController.currentBackStackEntryAsState()
     val app = LocalContext.current.applicationContext as AureaApp
     var buscandoBiblioteca by rememberSaveable { mutableStateOf(false) }
+    // La Biblioteca se crea en el shell para que la X del top bar pueda limpiar
+    // la consulta además de ocultar el campo: si sólo se ocultara, la rejilla
+    // quedaría filtrada sin forma visible de corregirla.
+    val biblioteca: BibliotecaViewModel = viewModel(factory = BibliotecaViewModel.factory(app))
+    var tituloDeDetalle by remember { mutableStateOf<String?>(null) }
+    val rutaActual = entradaActual?.destination?.route
+
+    BackHandler(enabled = buscandoBiblioteca) {
+        biblioteca.onQuery("")
+        buscandoBiblioteca = false
+    }
+    LaunchedEffect(rutaActual) {
+        if (rutaActual != Rutas.DETALLE) tituloDeDetalle = null
+    }
 
     Scaffold(
         modifier = modifier,
         topBar = {
-            val esBiblioteca = entradaActual?.destination?.route == Rutas.BIBLIOTECA
+            val esBiblioteca = rutaActual == Rutas.BIBLIOTECA
             BarraSuperior(
-                titulo = tituloDe(entradaActual?.destination?.route),
+                titulo = if (rutaActual == Rutas.DETALLE) {
+                    tituloDeDetalle ?: tituloDe(rutaActual)
+                } else {
+                    tituloDe(rutaActual)
+                },
                 esBiblioteca = esBiblioteca,
                 buscando = buscandoBiblioteca,
+                mostrarMenu = mostrarMenuSecundario(rutaActual),
                 hayAtras = mostrarBotonAtras(
-                    ruta = entradaActual?.destination?.route,
+                    ruta = rutaActual,
                     hayPila = navController.previousBackStackEntry != null,
                 ),
-                onAlternarBusqueda = { buscandoBiblioteca = !buscandoBiblioteca },
+                onAlternarBusqueda = {
+                    if (buscandoBiblioteca) biblioteca.onQuery("")
+                    buscandoBiblioteca = !buscandoBiblioteca
+                },
                 onAtras = { navController.navigateUp() },
                 onEstadisticas = { navController.ir(Ruta.Estadisticas) },
                 onDiagnostico = { navController.ir(Ruta.Diagnostico) },
@@ -209,6 +233,7 @@ fun AureaAppShell(
                                 }
                             },
                             onToggle = { conexion?.toggle() },
+                            onCerrar = { conexion?.stop() },
                         )
                     }
                     if (conBarra) {
@@ -227,9 +252,6 @@ fun AureaAppShell(
             modifier = Modifier.padding(padding),
         ) {
             composable(Rutas.BIBLIOTECA) {
-                val app = LocalContext.current.applicationContext as AureaApp
-                val biblioteca: BibliotecaViewModel =
-                    viewModel(factory = BibliotecaViewModel.factory(app))
                 PantallaBiblioteca(
                     viewModel = biblioteca,
                     onAbrirDetalle = { id -> navController.ir(Ruta.Detalle(id)) },
@@ -241,6 +263,12 @@ fun AureaAppShell(
             composable(Rutas.DETALLE) { entrada ->
                 val app = LocalContext.current.applicationContext as AureaApp
                 val bookId = entrada.bookId()
+                val titulo by produceState<String?>(null, bookId) {
+                    value = app.books.find(bookId)?.title
+                }
+                LaunchedEffect(titulo) {
+                    if (titulo != null) tituloDeDetalle = titulo
+                }
                 val detalle: DetalleLibroViewModel =
                     viewModel(factory = DetalleLibroViewModel.factory(app, bookId))
                 val editar: EditarMetadatosViewModel =
@@ -449,6 +477,7 @@ private fun BarraSuperior(
     titulo: String,
     esBiblioteca: Boolean,
     buscando: Boolean,
+    mostrarMenu: Boolean,
     hayAtras: Boolean,
     onAlternarBusqueda: () -> Unit,
     onAtras: () -> Unit,
@@ -513,18 +542,20 @@ private fun BarraSuperior(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Box {
-                BotonDeBarra(
-                    icono = R.drawable.ic_more_vert,
-                    descripcion = "Más opciones",
-                    onClick = { menuAbierto = true },
-                )
-                DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                    // Voces, Conversión y Ajustes viven en la barra inferior:
-                    // el menú queda para lo que no es pestaña.
-                    OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
-                    OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
-                    OpcionDeMenu("Diagnóstico", onDiagnostico) { menuAbierto = false }
+            if (mostrarMenu) {
+                Box {
+                    BotonDeBarra(
+                        icono = R.drawable.ic_more_vert,
+                        descripcion = "Más opciones",
+                        onClick = { menuAbierto = true },
+                    )
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        // Voces, Conversión y Ajustes viven en la barra inferior:
+                        // el menú queda para lo que no es pestaña.
+                        OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
+                        OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
+                        OpcionDeMenu("Diagnóstico", onDiagnostico) { menuAbierto = false }
+                    }
                 }
             }
         }
@@ -543,14 +574,14 @@ private fun BotonDeBarra(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = androidx.compose.foundation.BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
-        modifier = Modifier.size(38.dp),
+        modifier = Modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 painter = painterResource(icono),
                 contentDescription = descripcion,
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -590,6 +621,14 @@ internal fun mostrarBarraNavegacion(ruta: String?): Boolean =
 internal fun mostrarBotonAtras(ruta: String?, hayPila: Boolean): Boolean =
     hayPila && !mostrarBarraNavegacion(ruta)
 
+/**
+ * El menú ⋮ lleva a Colecciones, Estadísticas y Diagnóstico: en el reproductor
+ * y en el lector sacaría al usuario de su tarea, y en Ajustes duplica la
+ * navegación que ya está en pantalla.
+ */
+internal fun mostrarMenuSecundario(ruta: String?): Boolean =
+    ruta != Rutas.REPRODUCTOR && ruta != Rutas.LECTOR && ruta != Rutas.AJUSTES
+
 /** Destinos de la barra inferior y la ruta de nivel superior que activan cada uno. */
 private enum class DestinoBarra(
     val destino: Ruta,
@@ -597,7 +636,7 @@ private enum class DestinoBarra(
     val icono: Int,
 ) {
     Biblioteca(Ruta.Biblioteca, "Biblioteca", R.drawable.ic_local_library),
-    Conversion(Ruta.Cola, "Conversión", R.drawable.ic_hourglass_top),
+    Conversion(Ruta.Cola, "Cola", R.drawable.ic_hourglass_top),
     Voces(Ruta.Voces, "Voces", R.drawable.ic_record_voice_over),
     Ajustes(Ruta.Ajustes, "Ajustes", R.drawable.ic_settings),
 }

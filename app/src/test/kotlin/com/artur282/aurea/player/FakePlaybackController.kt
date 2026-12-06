@@ -54,6 +54,10 @@ internal class FakePlaybackController(
         _state.update { it.copy(isPlaying = !it.isPlaying) }
     }
 
+    override fun stop() {
+        _state.value = PlayerUiState()
+    }
+
     override fun seekTo(positionMs: Long) {
         seeks += positionMs
         _state.update { it.copy(positionMs = positionMs) }

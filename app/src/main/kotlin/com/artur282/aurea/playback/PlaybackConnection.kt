@@ -274,6 +274,20 @@ class PlaybackConnection(
         }
     }
 
+    /** Cierra el mini player: detiene, vacía la cola y limpia el estado. */
+    override fun stop() {
+        scope.launch {
+            val connected = awaitController()
+            queueJob?.cancel()
+            queueJob = null
+            loadedQueue = null
+            pendingStart = null
+            connected.stop()
+            connected.clearMediaItems()
+            _state.value = PlayerUiState()
+        }
+    }
+
     override fun seekTo(positionMs: Long) {
         scope.launch { awaitController().seekTo(positionMs.coerceAtLeast(0)) }
     }
