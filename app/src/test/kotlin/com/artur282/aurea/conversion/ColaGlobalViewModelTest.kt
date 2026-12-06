@@ -1,7 +1,10 @@
 package com.artur282.aurea.conversion
 
+import com.artur282.aurea.data.BookEntity
+import com.artur282.aurea.data.BookRepository
 import com.artur282.aurea.data.ConversionJobEntity
 import com.artur282.aurea.data.ConversionJobRepository
+import com.artur282.aurea.data.FakeBookDao
 import com.artur282.aurea.data.FakeConversionJobDao
 import com.artur282.aurea.data.JobState
 import kotlinx.coroutines.CoroutineScope
@@ -207,6 +210,34 @@ class ColaGlobalViewModelTest {
 
         assertEquals(listOf("a"), viewModel.uiState.value.librosVisibles.map { it.bookId })
         assertFalse(viewModel.uiState.value.vacia)
+    }
+
+    @Test
+    fun `la ficha del libro llega al estado con autor y portada`() = runTest(dispatcher) {
+        val bookDao = FakeBookDao()
+        bookDao.insert(
+            BookEntity(
+                id = "a",
+                title = "Rayuela",
+                author = "Julio Cortázar",
+                coverPath = "/covers/rayuela.jpg",
+                sourcePath = "sources/rayuela.epub",
+                addedAt = 0,
+            ),
+        )
+        dao.seed(listOf(job("a", 0, updatedAt = 1)))
+
+        val viewModel = ColaGlobalViewModel(
+            repository = repository,
+            queue = queue,
+            books = BookRepository(bookDao) { INSTANT },
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            LibroEnColaUi(autor = "Julio Cortázar", portada = "/covers/rayuela.jpg"),
+            viewModel.uiState.value.fichas["a"],
+        )
     }
 
     private fun viewModel() = ColaGlobalViewModel(repository, queue)

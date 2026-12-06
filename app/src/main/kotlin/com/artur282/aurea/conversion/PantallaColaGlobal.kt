@@ -15,12 +15,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,29 +32,39 @@ import com.artur282.aurea.data.JobState
 import com.artur282.aurea.data.QueueRow
 import com.artur282.aurea.ui.kit.BadgeEstado
 import com.artur282.aurea.ui.kit.BarraProgreso
+import com.artur282.aurea.ui.kit.BotonContorno
 import com.artur282.aurea.ui.kit.BotonPrimario
 import com.artur282.aurea.ui.kit.BotonTonal
 import com.artur282.aurea.ui.kit.CabeceraSeccion
 import com.artur282.aurea.ui.kit.EstadoVacio
+import com.artur282.aurea.ui.kit.FileteTinta
 import com.artur282.aurea.ui.kit.PortadaLibro
 import com.artur282.aurea.ui.kit.TarjetaSeccion
 import com.artur282.aurea.ui.theme.AureaTheme
+import com.artur282.aurea.ui.theme.EstiloItalica
+import com.artur282.aurea.ui.theme.EstiloSello
 import com.artur282.aurea.ui.theme.coloresAurea
 
 /** Tag de la lista para los tests instrumentados. */
 const val TAG_COLA_GLOBAL = "lista-cola-global"
 
 /**
- * Cola de conversión global según la lámina `voces_y_cola_de_conversi_n`:
- * límite diario de síntesis, trabajos activos (progreso, capítulo y estado) y
- * resumen por libro con pausar/reanudar/reintentar y «Vaciar completados».
+ * Gestor de la cola de conversión global según la dirección Papel: resumen
+ * (libro activo, progreso y contadores), una tarjeta por libro con su portada,
+ * autor, capítulos y estado, y las acciones pausar/reanudar/reintentar.
  *
  * La cola convierte un capítulo a la vez entre todos los libros; esta pantalla
- * es la vista global de ese trabajo. Los libros terminados se pueden apartar de
- * la lista sin borrar audio ni trabajos.
+ * es la vista global de ese trabajo. «Vaciar completados» aparta los libros
+ * terminados sin borrar audio ni trabajos.
+ *
+ * @param onIrABiblioteca navegación del estado vacío; el shell la conecta al
+ *   integrar la pestaña de conversión.
  */
 @Composable
-fun PantallaColaGlobal(viewModel: ColaGlobalViewModel) {
+fun PantallaColaGlobal(
+    viewModel: ColaGlobalViewModel,
+    onIrABiblioteca: () -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsState()
     ContenidoColaGlobal(
         state = state,
@@ -62,6 +72,7 @@ fun PantallaColaGlobal(viewModel: ColaGlobalViewModel) {
         onReanudar = viewModel::onReanudar,
         onReintentar = viewModel::onReintentar,
         onVaciarCompletados = viewModel::onVaciarCompletados,
+        onIrABiblioteca = onIrABiblioteca,
     )
 }
 
@@ -73,8 +84,10 @@ internal fun ContenidoColaGlobal(
     onReanudar: (String) -> Unit,
     onReintentar: (String) -> Unit,
     onVaciarCompletados: () -> Unit,
+    onIrABiblioteca: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val resumen = state.resumen
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -83,7 +96,6 @@ internal fun ContenidoColaGlobal(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "cabecera") { CabeceraCola(state, onVaciarCompletados) }
-        item(key = "limite") { TarjetaLimiteSintesis() }
         state.error?.let { mensaje ->
             item(key = "error") {
                 Text(
@@ -93,18 +105,11 @@ internal fun ContenidoColaGlobal(
                 )
             }
         }
-        if (state.colaActiva.isEmpty()) {
-            item(key = "cola-vacia") {
-                EstadoVacio(
-                    icono = painterResource(R.drawable.ic_hourglass_top),
-                    titulo = "Sin conversiones en curso",
-                    texto = "No hay conversiones en curso. Encola libros desde la Biblioteca.",
-                )
-            }
-        } else {
-            items(state.colaActiva, key = { "${it.bookId}-${it.chapterIndex}" }) { fila ->
-                FilaColaActiva(fila)
-            }
+        if (!state.vacia) {
+            item(key = "resumen") { TarjetaResumen(resumen) }
+        }
+        if (!state.hayTrabajoPendiente) {
+            item(key = "sin-trabajo") { EstadoSinConversiones(onIrABiblioteca) }
         }
         if (state.librosVisibles.isNotEmpty()) {
             item(key = "titulo-libros") {
@@ -117,6 +122,8 @@ internal fun ContenidoColaGlobal(
             items(state.librosVisibles, key = { it.bookId }) { libro ->
                 TarjetaLibroEnCola(
                     libro = libro,
+                    ficha = state.fichas[libro.bookId],
+                    capitulo = capituloEnCola(state.cola, libro.bookId),
                     pausado = libro.bookId in state.pausados,
                     onCancelar = { onCancelar(libro.bookId) },
                     onReanudar = { onReanudar(libro.bookId) },
@@ -124,6 +131,7 @@ internal fun ContenidoColaGlobal(
                 )
             }
         }
+        item(key = "limite") { TarjetaLimiteSintesis() }
     }
 }
 
@@ -132,16 +140,170 @@ private fun CabeceraCola(state: ColaGlobalUiState, onVaciarCompletados: () -> Un
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = "Cola activa (${state.colaActiva.size})",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
         if (state.hayCompletados) {
-            TextButton(onClick = onVaciarCompletados) { Text("Vaciar completados") }
+            BotonContorno(
+                texto = "Vaciar completados",
+                onClick = onVaciarCompletados,
+            )
         }
     }
+}
+
+@Composable
+private fun TarjetaResumen(resumen: ResumenColaGlobal) {
+    TarjetaSeccion {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "PROGRESO GLOBAL",
+                    style = EstiloSello,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = textoDeCapitulos(resumen.listos, resumen.total),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            Text(
+                text = "${resumen.porcentaje} %",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        BarraProgreso(
+            progreso = resumen.porcentaje / 100f,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Contador(
+                etiqueta = "En curso",
+                valor = resumen.enCurso,
+                color = destacado(resumen.enCurso, MaterialTheme.coloresAurea.info),
+                modifier = Modifier.weight(1f),
+            )
+            Contador(
+                etiqueta = "En cola",
+                valor = resumen.enCola,
+                color = destacado(resumen.enCola, MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.weight(1f),
+            )
+            Contador(
+                etiqueta = "Fallidos",
+                valor = resumen.fallidos,
+                color = destacado(resumen.fallidos, MaterialTheme.colorScheme.error),
+                modifier = Modifier.weight(1f),
+            )
+            Contador(
+                etiqueta = "Listos",
+                valor = resumen.listos,
+                color = destacado(resumen.listos, MaterialTheme.coloresAurea.exito),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (resumen.liberados > 0) {
+            Text(
+                text = if (resumen.liberados == 1) {
+                    "1 capítulo liberado de la caché."
+                } else {
+                    "${resumen.liberados} capítulos liberados de la caché."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        resumen.libroActivo?.let { activo ->
+            FileteTinta(modifier = Modifier.padding(top = 14.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "LIBRO ACTIVO",
+                        style = EstiloSello,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = activo.titulo,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${activo.porcentaje} % del libro",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                BadgeEstado(
+                    texto = textoDeActivo(activo.estado),
+                    color = colorDeActivo(activo.estado),
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Contador(
+    etiqueta: String,
+    valor: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = valor.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            color = color,
+        )
+        Text(
+            text = etiqueta,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+/** Un cero no compite por la atención: sólo se colorea cuando hay algo. */
+@Composable
+private fun destacado(valor: Int, color: Color): Color =
+    if (valor > 0) color else MaterialTheme.colorScheme.onSurfaceVariant
+
+@Composable
+private fun EstadoSinConversiones(onIrABiblioteca: () -> Unit) {
+    EstadoVacio(
+        icono = painterResource(R.drawable.ic_hourglass_top),
+        titulo = "Nada en la cola",
+        texto = "No hay conversiones en curso. Encola libros desde la Biblioteca.",
+        accion = {
+            BotonPrimario(
+                texto = "Ir a la Biblioteca",
+                onClick = onIrABiblioteca,
+                icono = painterResource(R.drawable.ic_local_library),
+            )
+        },
+    )
 }
 
 /**
@@ -189,145 +351,199 @@ private fun TarjetaLimiteSintesis() {
 }
 
 @Composable
-private fun FilaColaActiva(fila: QueueRow) {
+private fun TarjetaLibroEnCola(
+    libro: BookQueueSummary,
+    ficha: LibroEnColaUi?,
+    capitulo: QueueRow?,
+    pausado: Boolean,
+    onCancelar: () -> Unit,
+    onReanudar: () -> Unit,
+    onReintentar: () -> Unit,
+) {
+    val estado = estadoDeTarjeta(libro, pausado)
     TarjetaSeccion {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PortadaLibro(
-                coverPath = null,
-                titulo = fila.bookTitle,
-                modifier = Modifier.size(44.dp),
+                coverPath = ficha?.portada,
+                titulo = libro.bookTitle,
+                modifier = Modifier.size(48.dp),
                 recorte = 8,
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+            ) {
                 Text(
-                    text = fila.bookTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
+                    text = libro.bookTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = capituloDe(fila),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = ficha?.autor?.takeIf { it.isNotBlank() } ?: "Autor desconocido",
+                    style = EstiloItalica.copy(
+                        fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             BadgeEstado(
-                texto = estadoDeFila(fila),
-                color = if (fila.state == JobState.RUNNING) {
-                    MaterialTheme.coloresAurea.info
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                texto = textoDeTarjeta(estado),
+                color = colorDeTarjeta(estado),
+                modifier = Modifier.padding(start = 10.dp),
             )
         }
-        if (fila.state == JobState.RUNNING) {
-            BarraProgreso(
-                progreso = fila.progress / 100f,
-                modifier = Modifier.padding(top = 10.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun TarjetaLibroEnCola(
-    libro: BookQueueSummary,
-    pausado: Boolean,
-    onCancelar: () -> Unit,
-    onReanudar: () -> Unit,
-    onReintentar: () -> Unit,
-) {
-    TarjetaSeccion {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = libro.bookTitle,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                text = textoDeCapitulos(libro.done, libro.total),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = "${libro.porcentaje} %",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = colorDeProgreso(estado),
             )
         }
-        Text(
-            text = "Convertidos ${libro.done} de ${libro.total} · ${resumenDe(libro)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
         BarraProgreso(
             progreso = libro.porcentaje / 100f,
+            color = colorDeProgreso(estado),
             modifier = Modifier.padding(top = 8.dp),
         )
-        when (val accion = accionDe(libro, pausado)) {
+        capitulo?.let { fila ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = etiquetaDeCapitulo(fila.chapterIndex, fila.chapterTitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = etiquetaDeEstadoCapitulo(fila, pausado),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (fila.state == JobState.RUNNING) {
+                        MaterialTheme.coloresAurea.info
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+        if (libro.failed > 0) {
+            Text(
+                text = explicacionDeFallidos(libro.failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        if (libro.evicted > 0) {
+            Text(
+                text = explicacionDeLiberados(libro.evicted),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.padding(top = if (libro.failed > 0) 4.dp else 8.dp),
+            )
+        }
+        when (val accion = accionDeTarjeta(libro, pausado)) {
             null -> Unit
-            AccionCola.Pausar -> BotonTonal(
+            AccionTarjetaCola.PAUSAR -> BotonTonal(
                 texto = "Pausar",
                 onClick = onCancelar,
                 icono = painterResource(R.drawable.ic_pause_fill1),
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
-            AccionCola.Reanudar -> BotonPrimario(
+            AccionTarjetaCola.REANUDAR -> BotonPrimario(
                 texto = "Reanudar",
                 onClick = onReanudar,
                 icono = painterResource(R.drawable.ic_play_arrow_fill1),
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
-            AccionCola.Reintentar -> BotonPrimario(
+            AccionTarjetaCola.REINTENTAR -> BotonPrimario(
                 texto = "Reintentar",
                 onClick = onReintentar,
                 icono = painterResource(R.drawable.ic_refresh),
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
         }
     }
 }
 
-/** Acción disponible para un libro, si le queda algo por hacer. */
-private enum class AccionCola { Pausar, Reanudar, Reintentar }
-
-private fun accionDe(libro: BookQueueSummary, pausado: Boolean): AccionCola? = when {
-    libro.failed > 0 || libro.evicted > 0 -> AccionCola.Reintentar
-    pausado && libro.activos > 0 -> AccionCola.Reanudar
-    libro.activos > 0 -> AccionCola.Pausar
-    else -> null
+private fun textoDeTarjeta(estado: EstadoTarjetaCola): String = when (estado) {
+    EstadoTarjetaCola.CONVIRTIENDO -> "Convirtiendo"
+    EstadoTarjetaCola.PAUSADO -> "Pausado"
+    EstadoTarjetaCola.EN_COLA -> "En cola"
+    EstadoTarjetaCola.FALLIDO -> "Fallido"
+    EstadoTarjetaCola.LIBERADO -> "Liberado"
+    EstadoTarjetaCola.TERMINADO -> "Terminado"
 }
 
-private fun capituloDe(fila: QueueRow): String {
-    val numero = "Cap. ${fila.chapterIndex + 1}"
-    val titulo = fila.chapterTitle?.takeIf { it.isNotBlank() }
-    return if (titulo == null) numero else "$numero — $titulo"
+@Composable
+private fun colorDeTarjeta(estado: EstadoTarjetaCola): Color = when (estado) {
+    EstadoTarjetaCola.CONVIRTIENDO -> MaterialTheme.coloresAurea.info
+    EstadoTarjetaCola.PAUSADO -> MaterialTheme.colorScheme.tertiary
+    EstadoTarjetaCola.EN_COLA -> MaterialTheme.colorScheme.onSurfaceVariant
+    EstadoTarjetaCola.FALLIDO -> MaterialTheme.colorScheme.error
+    EstadoTarjetaCola.LIBERADO -> MaterialTheme.colorScheme.tertiary
+    EstadoTarjetaCola.TERMINADO -> MaterialTheme.coloresAurea.exito
 }
 
-private fun estadoDeFila(fila: QueueRow): String = when (fila.state) {
-    JobState.RUNNING -> "Convirtiendo ${fila.progress} %"
-    else -> "Pendiente"
+@Composable
+private fun colorDeProgreso(estado: EstadoTarjetaCola): Color = when (estado) {
+    EstadoTarjetaCola.CONVIRTIENDO -> MaterialTheme.coloresAurea.info
+    EstadoTarjetaCola.FALLIDO -> MaterialTheme.colorScheme.error
+    EstadoTarjetaCola.TERMINADO -> MaterialTheme.coloresAurea.exito
+    EstadoTarjetaCola.PAUSADO,
+    EstadoTarjetaCola.LIBERADO,
+    EstadoTarjetaCola.EN_COLA -> MaterialTheme.colorScheme.primary
 }
 
-private fun resumenDe(libro: BookQueueSummary): String {
-    val partes = buildList {
-        if (libro.running > 0) add(contar(libro.running, "en curso"))
-        if (libro.pending > 0) add(contar(libro.pending, "pendiente", "pendientes"))
-        if (libro.done > 0) add(contar(libro.done, "hecho", "hechos"))
-        if (libro.failed > 0) add(contar(libro.failed, "fallido", "fallidos"))
-        if (libro.evicted > 0) add(contar(libro.evicted, "liberado", "liberados"))
-    }
-    return partes.joinToString(" · ")
+private fun textoDeActivo(estado: EstadoLibroActivo): String = when (estado) {
+    EstadoLibroActivo.CONVIRTIENDO -> "Convirtiendo"
+    EstadoLibroActivo.PAUSADO -> "Pausado"
+    EstadoLibroActivo.EN_ESPERA -> "En cola"
 }
 
-private fun contar(cantidad: Int, singular: String, plural: String = singular): String =
-    "$cantidad ${if (cantidad == 1) singular else plural}"
+@Composable
+private fun colorDeActivo(estado: EstadoLibroActivo): Color = when (estado) {
+    EstadoLibroActivo.CONVIRTIENDO -> MaterialTheme.coloresAurea.info
+    EstadoLibroActivo.PAUSADO -> MaterialTheme.colorScheme.tertiary
+    EstadoLibroActivo.EN_ESPERA -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+private fun explicacionDeFallidos(cantidad: Int): String = if (cantidad == 1) {
+    "1 capítulo falló. «Reintentar» lo vuelve a poner en cola; " +
+        "lo ya convertido se conserva."
+} else {
+    "$cantidad capítulos fallidos. «Reintentar» los vuelve a poner a todos " +
+        "en cola; lo ya convertido se conserva."
+}
+
+private fun explicacionDeLiberados(cantidad: Int): String = if (cantidad == 1) {
+    "1 capítulo se liberó para ahorrar espacio. «Reintentar» lo reconvierte."
+} else {
+    "$cantidad capítulos se liberaron para ahorrar espacio. " +
+        "«Reintentar» los reconvierte."
+}
 
 @Preview(showBackground = true)
 @Composable
@@ -340,14 +556,86 @@ private fun PreviewColaGlobalConTrabajo() {
                     QueueRow("2", "Dune", 1, "Arrakis", JobState.PENDING, progress = 0),
                 ),
                 libros = listOf(
-                    BookQueueSummary("1", "Rayuela", pending = 2, running = 1, done = 3, failed = 0, evicted = 0),
-                    BookQueueSummary("2", "Dune", pending = 1, running = 0, done = 5, failed = 1, evicted = 0),
+                    BookQueueSummary(
+                        bookId = "1",
+                        bookTitle = "Rayuela",
+                        pending = 2,
+                        running = 1,
+                        done = 3,
+                        failed = 0,
+                        evicted = 0,
+                    ),
+                    BookQueueSummary(
+                        bookId = "2",
+                        bookTitle = "Dune",
+                        pending = 1,
+                        running = 0,
+                        done = 5,
+                        failed = 1,
+                        evicted = 0,
+                    ),
+                ),
+                fichas = mapOf(
+                    "1" to LibroEnColaUi("Julio Cortázar", null),
+                    "2" to LibroEnColaUi("Frank Herbert", null),
                 ),
             ),
             onCancelar = {},
             onReanudar = {},
             onReintentar = {},
             onVaciarCompletados = {},
+            onIrABiblioteca = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun PreviewColaGlobalConFallos() {
+    AureaTheme {
+        ContenidoColaGlobal(
+            state = ColaGlobalUiState(
+                libros = listOf(
+                    BookQueueSummary(
+                        bookId = "1",
+                        bookTitle = "Rayuela",
+                        pending = 3,
+                        running = 0,
+                        done = 2,
+                        failed = 0,
+                        evicted = 0,
+                    ),
+                    BookQueueSummary(
+                        bookId = "2",
+                        bookTitle = "Dune",
+                        pending = 1,
+                        running = 0,
+                        done = 4,
+                        failed = 3,
+                        evicted = 1,
+                    ),
+                    BookQueueSummary(
+                        bookId = "3",
+                        bookTitle = "Ficciones",
+                        pending = 0,
+                        running = 0,
+                        done = 7,
+                        failed = 0,
+                        evicted = 0,
+                    ),
+                ),
+                pausados = setOf("1"),
+                fichas = mapOf(
+                    "1" to LibroEnColaUi("Julio Cortázar", null),
+                    "2" to LibroEnColaUi("Frank Herbert", null),
+                    "3" to LibroEnColaUi("Jorge Luis Borges", null),
+                ),
+            ),
+            onCancelar = {},
+            onReanudar = {},
+            onReintentar = {},
+            onVaciarCompletados = {},
+            onIrABiblioteca = {},
         )
     }
 }
@@ -362,6 +650,7 @@ private fun PreviewColaGlobalVacia() {
             onReanudar = {},
             onReintentar = {},
             onVaciarCompletados = {},
+            onIrABiblioteca = {},
         )
     }
 }
