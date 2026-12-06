@@ -1,8 +1,6 @@
 package com.artur282.aurea.voz
 
-import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.tts.TtsConfig
-import com.artur282.aurea.tts.TtsKind
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +32,7 @@ class VoiceResolverTest {
         paqueteEn(roots[0], "defecto")
         paqueteEn(roots[0], "primera")
 
-        assertEquals(VOZ_DEFECTO, nombreDe(VoiceResolver.select(roots, "borrada:28", VOZ_DEFECTO)))
+        assertEquals(VOZ_DEFECTO, nombreDe(VoiceResolver.select(roots, "borrada", VOZ_DEFECTO)))
     }
 
     @Test
@@ -51,7 +49,7 @@ class VoiceResolverTest {
         val roots = listOf(root("files"))
         paqueteEn(roots[0], "primera")
 
-        assertEquals(VOZ_PRIMERA, nombreDe(VoiceResolver.select(roots, null, "borrada:28")))
+        assertEquals(VOZ_PRIMERA, nombreDe(VoiceResolver.select(roots, null, "borrada")))
     }
 
     @Test
@@ -68,7 +66,7 @@ class VoiceResolverTest {
         val roots = listOf(root("files"))
         paqueteEn(roots[0], "primera")
 
-        assertEquals(VOZ_PRIMERA, nombreDe(VoiceResolver.select(roots, "../fuera:28", null)))
+        assertEquals(VOZ_PRIMERA, nombreDe(VoiceResolver.select(roots, "../fuera", null)))
     }
 
     @Test
@@ -77,24 +75,22 @@ class VoiceResolverTest {
     }
 
     @Test
-    fun `un id Kokoro paquete dos puntos sid resuelve ese hablante`() {
+    fun `un paquete Kokoro obsoleto no resuelve`() {
         val roots = listOf(root("files"))
-        paqueteEn(roots[0], "kokoro")
+        paqueteKokoroEn(roots[0], "kokoro-int8-multi-lang-v1_0")
 
-        val config = VoiceResolver.findInstalled(roots, "kokoro:53")
-
-        assertEquals(TtsKind.KOKORO, config?.kind)
-        assertEquals(53, config?.speakerId)
+        assertNull(VoiceResolver.findInstalled(roots, "kokoro-int8-multi-lang-v1_0:28"))
+        assertNull(VoiceResolver.findInstalled(roots, "kokoro-int8-multi-lang-v1_0"))
+        assertNull(VoiceResolver.select(roots, null, null))
     }
 
     @Test
     fun `un id VITS sin sufijo resuelve el paquete con hablante cero`() {
         val roots = listOf(root("files"))
-        paqueteVitsEn(roots[0], VITS_ID)
+        paqueteEn(roots[0], VITS_ID)
 
         val config = VoiceResolver.findInstalled(roots, VITS_ID)
 
-        assertEquals(TtsKind.VITS, config?.kind)
         assertEquals(TtsConfig.VITS_SPEAKER_ID, config?.speakerId)
         assertEquals(VITS_ID, config?.modelPath?.parentFile?.name)
     }
@@ -102,15 +98,15 @@ class VoiceResolverTest {
     @Test
     fun `un id VITS con sufijo cero tambien resuelve`() {
         val roots = listOf(root("files"))
-        paqueteVitsEn(roots[0], VITS_ID)
+        paqueteEn(roots[0], VITS_ID)
 
-        assertEquals(TtsKind.VITS, VoiceResolver.findInstalled(roots, "$VITS_ID:0")?.kind)
+        assertEquals(VITS_ID, VoiceResolver.findInstalled(roots, "$VITS_ID:0")?.modelPath?.parentFile?.name)
     }
 
     @Test
     fun `un id VITS con otro sufijo no resuelve`() {
         val roots = listOf(root("files"))
-        paqueteVitsEn(roots[0], VITS_ID)
+        paqueteEn(roots[0], VITS_ID)
 
         assertNull(VoiceResolver.findInstalled(roots, "$VITS_ID:3"))
         assertNull(VoiceResolver.findInstalled(roots, "$VITS_ID:28"))
@@ -119,9 +115,9 @@ class VoiceResolverTest {
     @Test
     fun `la primera instalada puede ser una voz VITS`() {
         val roots = listOf(root("files"))
-        paqueteVitsEn(roots[0], VITS_ID)
+        paqueteEn(roots[0], VITS_ID)
 
-        assertEquals(TtsKind.VITS, VoiceResolver.select(roots, null, null)?.kind)
+        assertEquals(VITS_ID, VoiceResolver.select(roots, null, null)?.modelPath?.parentFile?.name)
     }
 
     @Test
@@ -132,7 +128,7 @@ class VoiceResolverTest {
 
         val elegida = VoiceSelection(
             roots = roots,
-            voiceIdForBook = { id -> consultados += id; "borrada:28" },
+            voiceIdForBook = { id -> consultados += id; "borrada" },
             defaultVoiceId = { VOZ_DEFECTO },
         ).select("libro-1")
 
@@ -158,9 +154,9 @@ class VoiceResolverTest {
     }
 
     @Test
-    fun `la seleccion resuelve una voz VITS por defecto`() = runBlocking {
+    fun `la seleccion resuelve una voz por defecto`() = runBlocking {
         val roots = listOf(root("files"))
-        paqueteVitsEn(roots[0], VITS_ID)
+        paqueteEn(roots[0], VITS_ID)
 
         val elegida = VoiceSelection(
             roots = roots,
@@ -168,7 +164,6 @@ class VoiceResolverTest {
             defaultVoiceId = { VITS_ID },
         ).select(null)
 
-        assertEquals(TtsKind.VITS, elegida?.kind)
         assertEquals(VITS_ID, elegida?.modelPath?.parentFile?.name)
     }
 
@@ -176,27 +171,25 @@ class VoiceResolverTest {
 
     private fun paqueteEn(root: File, nombre: String) {
         val paquete = File(root, nombre).apply { mkdirs() }
+        File(paquete, "model.onnx").writeText("modelo")
+        File(paquete, "tokens.txt").writeText("tokens")
+        File(paquete, "espeak-ng-data").mkdirs()
+    }
+
+    private fun paqueteKokoroEn(root: File, nombre: String) {
+        val paquete = File(root, nombre).apply { mkdirs() }
         File(paquete, "model.int8.onnx").writeText("modelo")
         File(paquete, "voices.bin").writeBytes(byteArrayOf(1, 2, 3))
         File(paquete, "tokens.txt").writeText("tokens")
         File(paquete, "espeak-ng-data").mkdirs()
     }
 
-    private fun paqueteVitsEn(root: File, nombre: String) {
-        val paquete = File(root, nombre).apply { mkdirs() }
-        File(paquete, "model.onnx").writeText("modelo")
-        File(paquete, "tokens.txt").writeText("tokens")
-        File(paquete, "espeak-ng-data").mkdirs()
-    }
-
-    private fun nombreDe(config: TtsConfig?): String? = config?.let {
-        KokoroSpanishVoices.idFor(it.modelPath.parentFile.name, it.speakerId)
-    }
+    private fun nombreDe(config: TtsConfig?): String? = config?.modelPath?.parentFile?.name
 
     private companion object {
-        const val VOZ_LIBRO = "libro:" + "29"
-        const val VOZ_DEFECTO = "defecto:" + "53"
-        const val VOZ_PRIMERA = "primera:" + "28"
+        const val VOZ_LIBRO = "libro"
+        const val VOZ_DEFECTO = "defecto"
+        const val VOZ_PRIMERA = "primera"
         const val VITS_ID = "vits-piper-es_ES-davefx-medium-int8"
     }
 }

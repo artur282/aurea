@@ -438,3 +438,17 @@ Consecuencia implementada: los EPUB/PDF descargados van a **`Download/Aurea/`** 
 | Copia en disco | Las 3 voces comparten un solo paquete; los ids son `<paquete>:<sid>` y el catálogo por hablante es una vista del mismo directorio |
 
 La tabla §3 y el §12.3 conservan la evidencia histórica de Piper: documentan por qué se eligió ese stack en las fases 2–7, no el estado actual.
+
+## 12.5 Kokoro retirado y optimizaciones de conversión (2026-12-06)
+
+| Dato | Evidencia |
+| --- | --- |
+| Decisión | Kokoro 82M fuera del catálogo, del motor y del soporte: 132 MB para 3 voces no compensaba. `TtsKind` y `KokoroSpanishVoices` eliminados; `TtsConfig` queda Piper-only |
+| Catálogo | 7 paquetes Piper/VITS int8 (5 es-ES, 2 es-MX), 13,4–23,5 MB cada uno. Default de provisión: `vits-piper-es_ES-davefx-medium-int8` |
+| Paquete Kokoro obsoleto | `voices.bin` marca el layout retirado: `VoiceFiles` lo rechaza (tratarlo como Piper crearía un motor VITS con pesos Kokoro) y la UI lo lista como incompleto |
+| Paralelismo | `TtsEnginePool` con 2 motores (`numThreads = 1` cada uno); 1 motor en `isLowRamDevice`. VITS no escala con hilos intra-op |
+| Medición | 8 capítulos, 413 s de audio, 52,3 s de pared: **RTF medio 0,143**, mejores 0,117–0,128, peores 0,192 (capítulos de 3–4 s, con costo fijo) |
+| Desglose | Síntesis 202 s (suma de invocaciones; con 2 motores cada una es más lenta por contención de memoria), codificación **15,8 s**, construcción del motor 986 ms |
+| Memoria | Pico nativo **1424 MB** con los dos motores vivos (antes 406 MB con uno). **Aceptado por decisión de producto (2026-12-06):** se prioriza el tiempo de conversión; el criterio viejo de ≤1,2 GB queda descartado y sólo se baja a N=1 en `isLowRamDevice` |
+| Antes/después | Mismo libro y voz: RTF 0,181–0,192 (03:16) → 0,117–0,128 en capítulos largos (03:51); ≈1,5× |
+| Pendiente | Prueba térmica de 20 min y decisión de la voz por defecto escuchando `carlfm-x_low` |

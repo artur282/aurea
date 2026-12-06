@@ -66,7 +66,7 @@ class VoiceDownloaderTest {
         val destino = DescargadorDeVocesHttp(red, raiz).descargar(VOZ, fuente)
 
         assertEquals(File(raiz, VOZ.id), destino)
-        assertNotNull(VoiceFiles.configIn(destino))
+        assertNotNull(VoiceFiles.resolveIn(destino))
         assertFalse(File(destino, "vits-piper-${VOZ.id}").exists())
         assertEquals("<pad>=0\n", File(destino, "tokens.txt").readText())
         assertFalse(File(raiz, ".download/${VOZ.id}.tar.bz2.part").exists())

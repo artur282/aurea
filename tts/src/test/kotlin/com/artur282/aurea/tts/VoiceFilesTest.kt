@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
-/** Resolución determinista de los paquetes Kokoro y VITS instalados. */
+/** Resolución determinista de los paquetes VITS/Piper instalados. */
 class VoiceFilesTest {
 
     @get:Rule
@@ -26,47 +26,37 @@ class VoiceFilesTest {
     }
 
     @Test
-    fun `un paquete sin voices bin se detecta como VITS`() {
+    fun `resuelve un paquete Piper completo con el hablante cero`() {
         val root = tempFolder.newFolder("voices")
         val voiceDir = tempFolder.newFolder("voices", "vits-piper-es_ES-davefx-medium-int8")
-        createVoicePieces(voiceDir, voices = false)
-
-        assertEquals(TtsKind.VITS, VoiceFiles.detectKind(voiceDir))
-        val config = VoiceFiles.findIn(root)
-        assertNotNull(config)
-        assertEquals(TtsKind.VITS, config?.kind)
-        assertNull(config?.voicesPath)
-        assertEquals(TtsConfig.VITS_SPEAKER_ID, config?.speakerId)
-        assertEquals(voiceDir.name, config?.modelPath?.parentFile?.name)
-    }
-
-    @Test
-    fun `un paquete con voices bin se detecta como Kokoro`() {
-        val root = tempFolder.newFolder("voices")
-        val voiceDir = tempFolder.newFolder("voices", "kokoro")
-
         createVoicePieces(voiceDir)
 
-        assertEquals(TtsKind.KOKORO, VoiceFiles.detectKind(voiceDir))
-        assertEquals(TtsKind.KOKORO, VoiceFiles.findIn(root)?.kind)
+        val config = VoiceFiles.findIn(root)
+
+        assertNotNull(config)
+        assertEquals(TtsConfig.VITS_SPEAKER_ID, config.speakerId)
+        assertEquals(File(voiceDir, MODEL_NAME), config.modelPath)
+        assertEquals(File(voiceDir, TOKENS_NAME), config.tokensPath)
+        assertEquals(File(voiceDir, ESPEAK_DIR), config.espeakDataDir)
     }
 
     @Test
-    fun `configIn es solo Kokoro y no acepta un paquete VITS`() {
-        val voiceDir = tempFolder.newFolder("voices", "vits")
+    fun `rechaza un paquete Kokoro obsoleto por su voices bin`() {
+        val root = tempFolder.newFolder("voices")
+        val voiceDir = tempFolder.newFolder("voices", "kokoro-int8-multi-lang-v1_0")
+        createVoicePieces(voiceDir, kokoroMarker = true)
 
-        createVoicePieces(voiceDir, voices = false)
-
-        assertNull(VoiceFiles.configIn(voiceDir))
+        assertEquals(null, VoiceFiles.resolveIn(voiceDir))
+        assertNull(VoiceFiles.findIn(root))
     }
 
     @Test
     fun `devuelve null si el subdirectorio no tiene las piezas comunes`() {
         val root = tempFolder.newFolder("voices")
-        createVoicePieces(tempFolder.newFolder("voices", "voz-rota"), espeak = false)
+        val rota = createVoicePieces(tempFolder.newFolder("voices", "voz-rota"), espeak = false)
 
         assertNull(VoiceFiles.findIn(root))
-        assertNull(VoiceFiles.detectKind(File(root, "voz-rota")))
+        assertNull(VoiceFiles.resolveIn(rota))
     }
 
     @Test
@@ -78,37 +68,12 @@ class VoiceFilesTest {
     }
 
     @Test
-    fun `encuentra el paquete en el subdirectorio y usa el hablante por defecto`() {
-        val root = tempFolder.newFolder("voices")
-        val voiceDir = createVoicePieces(tempFolder.newFolder("voices", "kokoro-int8-multi-lang-v1_0"))
+    fun `resolveIn solo acepta el hablante cero`() {
+        val voiceDir = createVoicePieces(tempFolder.newFolder("voices", "vits"))
 
-        val config = VoiceFiles.findIn(root)
-
-        assertEquals(File(voiceDir, MODEL_NAME), config?.modelPath)
-        assertEquals(File(voiceDir, VOICES_NAME), config?.voicesPath)
-        assertEquals(File(voiceDir, TOKENS_NAME), config?.tokensPath)
-        assertEquals(File(voiceDir, ESPEAK_DIR), config?.espeakDataDir)
-        assertEquals(KokoroSpanishVoices.DEFAULT.speakerId, config?.speakerId)
-        assertEquals("es", config?.lang)
-    }
-
-    @Test
-    fun `configIn respeta el hablante solicitado`() {
-        val voiceDir = createVoicePieces(tempFolder.newFolder("voices", "kokoro"))
-
-        assertEquals(53, VoiceFiles.configIn(voiceDir, speakerId = 53)?.speakerId)
-        assertNull(VoiceFiles.configIn(voiceDir, speakerId = -1))
-    }
-
-    @Test
-    fun `resolveIn valida el hablante segun el layout`() {
-        val kokoro = createVoicePieces(tempFolder.newFolder("voices", "kokoro"))
-        val vits = createVoicePieces(tempFolder.newFolder("voices", "vits"), voices = false)
-
-        assertEquals(29, VoiceFiles.resolveIn(kokoro, speakerId = 29)?.speakerId)
-        assertNull(VoiceFiles.resolveIn(kokoro, speakerId = 0))
-        assertEquals(TtsKind.VITS, VoiceFiles.resolveIn(vits, speakerId = 0)?.kind)
-        assertNull(VoiceFiles.resolveIn(vits, speakerId = 1))
+        assertEquals(TtsConfig.VITS_SPEAKER_ID, VoiceFiles.resolveIn(voiceDir, 0)?.speakerId)
+        assertNull(VoiceFiles.resolveIn(voiceDir, 1))
+        assertNull(VoiceFiles.resolveIn(voiceDir, -1))
     }
 
     @Test
@@ -119,14 +84,17 @@ class VoiceFilesTest {
         assertTrue(old.setLastModified(OLD_MODIFIED_MS))
         assertTrue(recent.setLastModified(RECENT_MODIFIED_MS))
 
-        assertEquals(File(recent, MODEL_NAME).absolutePath, VoiceFiles.findIn(root)?.modelPath?.absolutePath)
+        assertEquals(
+            File(recent, MODEL_NAME).absolutePath,
+            VoiceFiles.findIn(root)?.modelPath?.absolutePath,
+        )
     }
 
     @Test
     fun `ignora entradas ocultas`() {
         val root = tempFolder.newFolder("voices")
         createVoicePieces(tempFolder.newFolder("voices", ".import", "tmp-123"))
-        createVoicePieces(tempFolder.newFolder("voices", ".paquete-oculto"), voices = false)
+        createVoicePieces(tempFolder.newFolder("voices", ".paquete-oculto"))
 
         assertNull(VoiceFiles.findIn(root))
     }
@@ -146,22 +114,21 @@ class VoiceFilesTest {
     private fun createVoicePieces(
         voiceDir: File,
         model: Boolean = true,
-        voices: Boolean = true,
-        tokens: Boolean = true,
         espeak: Boolean = true,
+        kokoroMarker: Boolean = false,
     ): File {
         if (model) File(voiceDir, MODEL_NAME).writeText("modelo")
-        if (voices) File(voiceDir, VOICES_NAME).writeBytes(byteArrayOf(1, 2, 3))
-        if (tokens) File(voiceDir, TOKENS_NAME).writeText("a 1\nb 2\n")
+        File(voiceDir, TOKENS_NAME).writeText("a 1\nb 2\n")
         if (espeak) File(voiceDir, ESPEAK_DIR).mkdirs()
+        if (kokoroMarker) File(voiceDir, KOKORO_MARKER).writeBytes(byteArrayOf(1, 2, 3))
         return voiceDir
     }
 
     private companion object {
-        const val MODEL_NAME = "model.int8.onnx"
-        const val VOICES_NAME = "voices.bin"
+        const val MODEL_NAME = "model.onnx"
         const val TOKENS_NAME = "tokens.txt"
         const val ESPEAK_DIR = "espeak-ng-data"
+        const val KOKORO_MARKER = "voices.bin"
         const val OLD_MODIFIED_MS = 1_000_000_000_000L
         const val RECENT_MODIFIED_MS = 1_700_000_000_000L
     }

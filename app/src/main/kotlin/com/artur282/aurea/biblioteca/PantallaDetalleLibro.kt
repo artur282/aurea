@@ -73,7 +73,6 @@ import com.artur282.aurea.data.BookmarkEntity
 import com.artur282.aurea.data.JobState
 import com.artur282.aurea.data.ProgressEntity
 import com.artur282.aurea.data.VoiceEntity
-import com.artur282.aurea.voz.etiquetaHablante
 import com.artur282.aurea.player.ListaMarcadores
 import com.artur282.aurea.player.formatearTiempo
 import com.artur282.aurea.ui.kit.AccionIcono
@@ -1586,7 +1585,6 @@ private fun FilaVoz(
 private fun detalleDe(voice: VoiceEntity): String = listOfNotNull(
     voice.language,
     voice.sizeBytes.takeIf { it > 0 }?.let { "${it / (1024 * 1024)} MB" },
-    etiquetaHablante(voice.speakerId),
 ).joinToString(" · ").ifEmpty { "Instalada" }
 
 @Composable

@@ -3,11 +3,10 @@ package com.artur282.aurea.tts
 /**
  * Identificador persistido de una voz instalada: paquete[:sid].
  *
- * Kokoro comparte un paquete para sus 3 hablantes, asi que su id siempre lleva
- * el sid (`kokoro-int8-multi-lang-v1_0:28`). VITS/Piper es monohablante: su
- * id canonico es solo el paquete (`vits-piper-es_ES-davefx-medium-int8`), que
- * equivale a `paquete:0`. Se acepta la forma con `:0` porque la metrica de
- * conversion persiste siempre el sid.
+ * VITS/Piper es monohablante: su id canonico es solo el paquete
+ * (`vits-piper-es_ES-davefx-medium-int8`), que equivale a `paquete:0`. Se
+ * acepta la forma con `:0` porque la metrica de conversion persiste siempre el
+ * sid. Un id con un sid distinto de 0 no resuelve a ninguna voz instalada.
  *
  * Solo valida la forma: no comprueba que el paquete exista en disco ni que el
  * sid pertenezca al layout (eso lo decide [VoiceFiles.resolveIn]).

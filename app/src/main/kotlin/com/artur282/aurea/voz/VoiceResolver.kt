@@ -14,13 +14,11 @@ import java.io.File
  * getExternalMediaDirs()/voices: el media dir propio no pide permisos y es
  * donde provisiona el adb push de desarrollo, mientras que filesDir es donde
  * deja la voz la importacion SAF. VoiceFiles.findIn elige dentro de cada
- * raiz el paquete valido mas reciente, sea Kokoro o VITS/Piper.
+ * raiz el paquete valido mas reciente.
  *
- * Los ids de voz son paquete:sid para Kokoro (p. ej.
- * kokoro-int8-multi-lang-v1_0:28): las 3 voces espanolas comparten un paquete
- * en disco y se distinguen por el indice de hablante dentro de voices.bin.
  * Los modelos VITS/Piper son monohablantes: su id es el paquete
- * (vits-piper-es_ES-davefx-medium-int8) y equivale a paquete:0.
+ * (vits-piper-es_ES-davefx-medium-int8) y equivale a paquete:0. Un id con un
+ * sid distinto de 0 no resuelve, y un paquete Kokoro obsoleto se rechaza.
  *
  * select aplica la precedencia libro > predeterminada > primera valida.
  * Es JVM puro para poder probar el orden con carpetas temporales.

@@ -20,7 +20,6 @@ import com.artur282.aurea.core.metrics.ConversionMetric
 import com.artur282.aurea.diagnostico.ConversionMetricsRepository
 import com.artur282.aurea.tts.ChapterConverter
 import com.artur282.aurea.tts.ChapterPublishPolicy
-import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.voz.VoiceResolver
 import com.artur282.aurea.voz.VoiceSelection
 import kotlinx.coroutines.CancellationException
@@ -129,44 +128,50 @@ class ChapterWorker(
         ).select(bookId)
             ?: error("No hay voz provisionada en filesDir/voices ni en getExternalMediaDirs()/voices")
         setForeground(foregroundInfo(done = 0, total = utterances.size))
-        dependencies.engineFactory(config).use { engine ->
-            val audioPath = dependencies.storage.audioFile(bookId, chapterIndex, engine.sampleRate)
-            val voiceName = config.modelPath.parentFile?.name ?: FALLBACK_VOICE_NAME
-            val voiceId = KokoroSpanishVoices.idFor(voiceName, config.speakerId)
-            // Pico aproximado: se muestrea al arrancar y tras cada frase, sin
-            // sumar un hilo al proceso (el pico fino durante una síntesis no
-            // es observable desde fuera del motor nativo).
-            var peaks = MemoryPeaks().track(MemoryProbe.read())
-            val startedNs = System.nanoTime()
-            val result = ChapterConverter().convert(
-                chapterIndex = chapterIndex,
-                utterances = utterances,
-                voiceName = voiceName,
-                audioPath = audioPath,
-                engine = engine,
-            ) { done, total ->
-                peaks = peaks.track(MemoryProbe.read())
-                reportProgress(bookId, chapterIndex, done, total)
-            }
-            val wallMs = (System.nanoTime() - startedNs) / NANOS_PER_MS
+        val pool = dependencies.enginePool
+        val engineStartNs = System.nanoTime()
+        val sampleRate = pool.prepare(config)
+        val engineMs = (System.nanoTime() - engineStartNs) / NANOS_PER_MS
+        val audioPath = dependencies.storage.audioFile(bookId, chapterIndex, sampleRate)
+        val voiceName = config.modelPath.parentFile?.name ?: FALLBACK_VOICE_NAME
+        // Pico aproximado: se muestrea al arrancar y tras cada frase, sin
+        // sumar un hilo al proceso (el pico fino durante una síntesis no
+        // es observable desde fuera del motor nativo).
+        var peaks = MemoryPeaks().track(MemoryProbe.read())
+        val startedNs = System.nanoTime()
+        val result = ChapterConverter().convert(
+            chapterIndex = chapterIndex,
+            utterances = utterances,
+            voiceName = voiceName,
+            audioPath = audioPath,
+            sampleRate = sampleRate,
+            parallelism = dependencies.parallelism,
+            pool = pool,
+        ) { done, total ->
             peaks = peaks.track(MemoryProbe.read())
-            val published = dependencies.jobs.markDone(
+            reportProgress(bookId, chapterIndex, done, total)
+        }
+        val wallMs = (System.nanoTime() - startedNs) / NANOS_PER_MS
+        peaks = peaks.track(MemoryProbe.read())
+        val published = dependencies.jobs.markDone(
+            bookId = bookId,
+            chapterIndex = chapterIndex,
+            audioPath = result.audioPath.absolutePath,
+            sidecarPath = result.sidecarPath.absolutePath,
+        )
+        if (published > 0) {
+            dependencies.recordDuration(bookId, chapterIndex, result.durationMs)
+            recordMetric(
                 bookId = bookId,
                 chapterIndex = chapterIndex,
-                audioPath = result.audioPath.absolutePath,
-                sidecarPath = result.sidecarPath.absolutePath,
+                wallMs = wallMs,
+                audioMs = result.durationMs,
+                peaks = peaks,
+                voice = voiceName,
+                synthMs = result.synthMs,
+                encodeMs = result.encodeMs,
+                engineMs = engineMs,
             )
-            if (published > 0) {
-                dependencies.recordDuration(bookId, chapterIndex, result.durationMs)
-                recordMetric(
-                    bookId = bookId,
-                    chapterIndex = chapterIndex,
-                    wallMs = wallMs,
-                    audioMs = result.durationMs,
-                    peaks = peaks,
-                    voice = voiceId,
-                )
-            }
         }
     }
 
@@ -182,6 +187,9 @@ class ChapterWorker(
         audioMs: Long,
         peaks: MemoryPeaks,
         voice: String,
+        synthMs: Long,
+        encodeMs: Long,
+        engineMs: Long,
     ) {
         val metric = ConversionMetric(
             bookId = bookId,
@@ -193,6 +201,9 @@ class ChapterWorker(
             heapPeakBytes = peaks.heapPeakBytes,
             nativePeakBytes = peaks.nativePeakBytes,
             voice = voice,
+            synthMs = synthMs,
+            encodeMs = encodeMs,
+            engineMs = engineMs,
         )
         runCatching {
             ConversionMetricsRepository.forContext(applicationContext).append(metric)

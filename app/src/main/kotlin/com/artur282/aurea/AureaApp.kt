@@ -1,5 +1,6 @@
 package com.artur282.aurea
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.pm.PackageInfo
 import android.os.Build
@@ -26,6 +27,8 @@ import com.artur282.aurea.conversion.ConversionQueue
 import com.artur282.aurea.conversion.ConversionStorage
 import com.artur282.aurea.conversion.EpubChapterSource
 import com.artur282.aurea.conversion.WorkManagerScheduler
+import com.artur282.aurea.tts.TtsEngine
+import com.artur282.aurea.tts.TtsEnginePool
 import com.artur282.aurea.core.text.PronunciationDictionary
 import com.artur282.aurea.core.text.PronunciationDictionaryJson
 import com.artur282.aurea.crash.CrashContext
@@ -111,6 +114,7 @@ class AureaApp : Application(), Configuration.Provider {
             applicationScope,
             isAppForeground = { appForegroundState.isInForeground },
             vozDisponible = { VoiceResolver.resolve(this) != null },
+            onIdle = { enginePool.close() },
         )
     }
 
@@ -160,7 +164,7 @@ class AureaApp : Application(), Configuration.Provider {
 
     /**
      * Voz por defecto: si al arrancar no hay ninguna provisionada, encola en
-     * WorkManager la descarga del paquete Kokoro español y publica el progreso.
+     * WorkManager la descarga de la primera voz del catálogo y publica el progreso.
      */
     val provisionamientoDeVoz: ProvisionamientoDeVoz by lazy {
         ProvisionamientoDeVoz(
@@ -253,11 +257,34 @@ class AureaApp : Application(), Configuration.Provider {
 
     private val coverStore: CoverStore by lazy { CoverStore(filesDir) }
 
+    /**
+     * Motores TTS reutilizables entre capítulos. La cola los libera cuando no
+     * queda trabajo (`ConversionQueue.onIdle`).
+     */
+    private val enginePool: TtsEnginePool by lazy {
+        TtsEnginePool(
+            maxEngines = motoresDeSintesis(),
+            factory = { config -> TtsEngine(config) },
+        )
+    }
+
+    /**
+     * Frases que se sintetizan a la vez. VITS no escala con hilos intra-op, así
+     * que el paralelismo se consigue con varias sesiones; en un móvil de RAM
+     * baja se queda en una.
+     */
+    private fun motoresDeSintesis(): Int {
+        val gestor = getSystemService(ActivityManager::class.java) ?: return 1
+        return if (gestor.isLowRamDevice) 1 else MOTORES_DE_SINTESIS
+    }
+
     private val conversionDependencies: ConversionDependencies by lazy {
         ConversionDependencies(
             jobs = conversionJobs,
             chapters = EpubChapterSource(storage, ::diccionarioVigente),
             storage = storage,
+            enginePool = enginePool,
+            parallelism = motoresDeSintesis(),
             voiceIdForBook = { bookId -> books.find(bookId)?.voiceId },
             defaultVoiceId = { settings.vozPorDefecto.first() },
             recordDuration = { bookId, chapterIndex, durationMs ->
@@ -332,5 +359,12 @@ class AureaApp : Application(), Configuration.Provider {
         const val CRASHES_DIR = "crashes"
 
         const val VERSION_UNKNOWN = "desconocida"
+
+        /**
+         * Motores de síntesis en paralelo. VITS no escala con hilos intra-op;
+         * 2 sesiones independientes ya usan dos núcleos. Subirlo multiplica la
+         * memoria nativa (cada sesión ronda 200-400 MB).
+         */
+        const val MOTORES_DE_SINTESIS = 2
     }
 }

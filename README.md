@@ -9,8 +9,8 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 - **Importación** de EPUB y PDF vía SAF: ficheros sueltos o **carpeta entera**.
 - **Estructura PDF**: cabeceras, pies y folios descartados por coordenadas Y (bandas del 8 %), palabras cortadas unidas y párrafos separados por hueco vertical.
 - **Conversión** a Ogg/Opus 24 kbps mono 48 kHz (**15,97 MB/h** medidos), un fichero por capítulo y un *sidecar* JSON con las marcas de tiempo de cada frase. Reanudable y cancelable (`WorkManager` + servicio en primer plano `mediaProcessing`).
-- **Motor de voz** `sherpa-onnx` in-process con **Kokoro 82M** (multi-lang v1.0 int8) en español: 3 hablantes (`ef_dora`, `em_alex`, `em_santa`) que comparten un paquete de ~126 MiB.
-- **3 voces en línea** en español: un paquete descargable con checksum sha256, búsqueda y filtros. Kokoro no publica muestras en español, así que no se ofrece vista previa falsa.
+- **Motor de voz** `sherpa-onnx` in-process con modelos **VITS/Piper int8** en español: un paquete por voz, monohablante.
+- **7 voces en línea** en español (5 es-ES, 2 es-MX): cada una es un paquete descargable con checksum sha256, búsqueda y filtros.
 - **Diccionario de pronunciación** editable (regex → reemplazo) con **importación/exportación JSON**; se aplica antes del TTS para nombres propios y siglas.
 - **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros, portadas, marcadores y estadísticas.
 - **Reproducción** Media3 `ExoPlayer` + `MediaSessionService`: sigue sonando con la pantalla apagada; cola multilibro.
@@ -83,12 +83,11 @@ Núcleo testeable sin teléfono ni emulador:
 
 ## Licencia
 
-**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Kokoro vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0 (ver [`INVESTIGACION.md`](INVESTIGACION.md) `3).
+**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Piper vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0 (ver [`INVESTIGACION.md`](INVESTIGACION.md) `3).
 
 ## Créditos y referencias
 
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) — runtime de voz
-- [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) — modelo de voz multiidioma (Apache-2.0)
 - [jsoup](https://jsoup.org/) (MIT) — parseo de XHTML/OPF/NCX en la extracción EPUB
 - [Apache PDFBox Android](https://github.com/TomRoush/PdfBox-Android) — lectura de PDF
 - [`techempower-org/candela`](https://github.com/techempower-org/candela) (GPL-3.0) — la única implementación seria de este problema; se estudia y se cita, no se copia
@@ -97,8 +96,8 @@ Núcleo testeable sin teléfono ni emulador:
 
 **Áurea** is a native Android app (**Kotlin + Jetpack Compose**) that turns **EPUB and PDF files into audiobooks, 100% offline on-device**, with a full library and **per-sentence read-along** (the text highlights exactly as it plays).
 
-- **Features**: SAF import (single files or a whole folder); PDF structure cleanup by Y coordinates; editable pronunciation dictionary with JSON import/export; Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Kokoro 82M Spanish voices running in-process, with one downloadable voice package (three speakers) verified by checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off; sleep timer to the end of the current sentence, silence skipping, 0.5×–3× speed and Markdown quote export; per-chapter RTF/memory metrics with a Diagnostics screen. There is **no online book search**: the library only ingests local files; the network is used solely for the manual voice catalog, while conversion and playback stay fully offline.
+- **Features**: SAF import (single files or a whole folder); PDF structure cleanup by Y coordinates; editable pronunciation dictionary with JSON import/export; Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Piper Spanish voices running in-process, with seven downloadable voice packages verified by checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off; sleep timer to the end of the current sentence, silence skipping, 0.5×–3× speed and Markdown quote export; per-chapter RTF/memory metrics with a Diagnostics screen. There is **no online book search**: the library only ingests local files; the network is used solely for the manual voice catalog, while conversion and playback stay fully offline.
 - **Status**: phases 0–7 implemented and verified on a Galaxy S23; manual on-device acceptance remains.
 - **Build**: open in Android Studio or run `./gradlew assembleDebug`; phone-free test suite via `./gradlew :core:test`.
 - **Docs**: `PLAN.md`, `ARQUITECTURA.md`, `INVESTIGACION.md`, `GLOSARIO.md`, `AGENTS.md` (in Spanish).
-- **License**: GPL-3.0 — required by `espeak-ng` inside the Kokoro/sherpa-onnx stack. © 2026 Luis Cruz.
+- **License**: GPL-3.0 — required by `espeak-ng` inside the sherpa-onnx stack. © 2026 Luis Cruz.

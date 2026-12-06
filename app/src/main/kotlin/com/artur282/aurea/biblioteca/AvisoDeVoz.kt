@@ -137,7 +137,7 @@ fun AvisoDeVoz(
                     )
                 } else {
                     Text(
-                        text = "Se descarga una sola vez (~126 MB).",
+                        text = "Se descarga una sola vez.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
@@ -159,9 +159,9 @@ private fun textoDeProgreso(progreso: ProgresoDeDescarga): String {
     val porcentaje = porcentajeDe(progreso)
     return when (progreso.fase) {
         FaseDeDescarga.DESCARGANDO -> if (porcentaje != null) {
-            "Descargando Kokoro · " + porcentaje + " %"
+            "Descargando la voz · " + porcentaje + " %"
         } else {
-            "Descargando Kokoro…"
+            "Descargando la voz…"
         }
         FaseDeDescarga.VERIFICANDO -> "Verificando el paquete…"
         FaseDeDescarga.EXTRAYENDO -> if (progreso.archivosTotales > 0) {

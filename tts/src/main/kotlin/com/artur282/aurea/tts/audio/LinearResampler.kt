@@ -3,8 +3,8 @@ package com.artur282.aurea.tts.audio
 /**
  * Remuestreador mono por interpolación lineal, JVM puro.
  *
- * **Por qué existe:** el pipeline fija 48000 Hz para Opus; Kokoro entrega PCM
- * a 24000 Hz (Piper entregaba 22050 Hz, frecuencia no válida para Opus). El
+ * **Por qué existe:** el pipeline fija 48000 Hz para Opus; el motor entrega PCM
+ * a 16000 o 22050 Hz (frecuencias no válidas para Opus). El
  * remuestreo mantiene un único formato de salida para Opus y el AAC de reserva.
  *
  * **Coste asumido:** la interpolación lineal no lleva filtro antialias, así que

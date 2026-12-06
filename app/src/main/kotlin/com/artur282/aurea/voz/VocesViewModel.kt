@@ -11,7 +11,6 @@ import com.artur282.aurea.AureaApp
 import com.artur282.aurea.data.VoiceEntity
 import com.artur282.aurea.data.VoiceRepository
 import com.artur282.aurea.data.settings.SettingsRepository
-import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.red.MensajeDeRed
 import com.artur282.aurea.voz.catalogo.FiltroDeVoces
 import com.artur282.aurea.voz.catalogo.GeneroDeVoz
@@ -77,10 +76,7 @@ data class VocesUiState(
     val instaladas: List<VoiceInfo> get() = voces.filter { it.installed }
 
     /** Suma de los tamaños en disco de todo el catálogo. */
-    val totalBytes: Long
-        get() = voces
-            .distinctBy { KokoroSpanishVoices.parse(it.id)?.first ?: it.id }
-            .sumOf { it.sizeBytes }
+    val totalBytes: Long get() = voces.sumOf { it.sizeBytes }
 
     /** Sin voces ni importación en curso: estado vacío con CTA. */
     val vacia: Boolean get() = !cargando && voces.isEmpty()
@@ -92,19 +88,6 @@ data class VocesUiState(
     /** Países presentes en el catálogo en línea, para los chips de filtro. */
     val paisesOnline: List<String>
         get() = catalogoRemoto.mapNotNull { it.voz.pais }.distinct().sorted()
-
-    /** Voces del paquete Kokoro compartido: las tres comparten descarga. */
-    val kokoroEnDisco: List<VoiceInfo>
-        get() = voces.filter { esPaqueteKokoroCompartido(it.id) }
-
-    /** Bytes del paquete Kokoro compartido, instalado o aún por descargar. */
-    val kokoroBytes: Long
-        get() = kokoroEnDisco.firstOrNull()?.sizeBytes
-            ?: catalogoRemoto
-                .firstOrNull { esPaqueteKokoroCompartido(it.voz.id) }
-                ?.voz
-                ?.sizeBytes
-            ?: 0L
 
     /** Carpetas incompletas listadas: el motor no las puede usar. */
     val incompletas: Int get() = voces.count { !it.installed }
@@ -249,8 +232,8 @@ class VocesViewModel(
      * Prueba en el dispositivo la voz [id] con su propio hablante.
      *
      * Resuelve la config con [VoiceResolver.findInstalled] (nunca la voz por
-     * defecto), así cada Kokoro sintetiza su speakerId, y sintetiza la frase
-     * fija de [com.artur282.aurea.voz.preview.FraseDeMuestra]. No navega: el
+     * defecto) y sintetiza la frase fija de
+     * [com.artur282.aurea.voz.preview.FraseDeMuestra]. No navega: el
      * audio sale por el AudioTrack del pipeline local.
      */
     fun onProbarVoz(id: String) {
@@ -551,7 +534,3 @@ internal fun VocesUiState.conPreviewLocal(
         previewLocalError = estado.mensaje,
     )
 }
-
-/** ¿[id] es una de las 3 voces del paquete Kokoro que comparte descarga? */
-internal fun esPaqueteKokoroCompartido(id: String): Boolean =
-    KokoroSpanishVoices.parse(id)?.first == KokoroSpanishVoices.PACKAGE_ID

@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,7 +74,9 @@ class DescargadorDeVocesHttpTest {
         assertEquals("<pad>=0\n<s>=1\n</s>=2\na=3\nb=4\n", File(destino, "tokens.txt").readText())
         assertTrue(File(destino, "voices.bin").isFile)
         assertTrue(File(destino, "espeak-ng-data/datos.bin").isFile)
-        assertNotNull(VoiceFiles.configIn(destino))
+        // El fixture es un tarball Kokoro antiguo: se extrae igual, pero el
+        // resolver lo rechaza porque trae voices.bin.
+        assertNull(VoiceFiles.resolveIn(destino))
 
         assertFalse(File(raiz, ".download/${voz.id}.tar.bz2.part").exists())
         assertEquals(0, File(raiz, ".import").listFiles()?.size ?: 0)
@@ -120,7 +123,6 @@ class DescargadorDeVocesHttpTest {
         val raiz = temporaryFolder.newFolder("voices")
         val contenido = mapOf(
             "tokens.txt" to "<pad>=0\n".toByteArray(),
-            "voices.bin" to ByteArray(4),
             "${voz.id}.onnx" to ("ONNX-HF".repeat(16)).toByteArray(),
             "espeak-ng-data/lang/es.bin" to ByteArray(5) { it.toByte() },
         )
@@ -128,7 +130,6 @@ class DescargadorDeVocesHttpTest {
             [
               {"type":"directory","path":"espeak-ng-data","size":0},
               {"type":"file","path":"tokens.txt","size":8},
-              {"type":"file","path":"voices.bin","size":4},
               {"type":"file","path":"${voz.id}.onnx","size":${contenido.getValue("${voz.id}.onnx").size},
                "lfs":{"oid":"${sha256De(contenido.getValue("${voz.id}.onnx"))}"}},
               {"type":"file","path":"espeak-ng-data/lang/es.bin","size":5}
@@ -140,7 +141,6 @@ class DescargadorDeVocesHttpTest {
                 "https://huggingface.co/api/models/csukuangfj/vits-piper-${voz.id}" +
                     "/tree/main?recursive=true" to arbol.toByteArray(),
                 "$base/resolve/main/tokens.txt" to contenido.getValue("tokens.txt"),
-                "$base/resolve/main/voices.bin" to contenido.getValue("voices.bin"),
                 "$base/resolve/main/${voz.id}.onnx" to contenido.getValue("${voz.id}.onnx"),
                 "$base/resolve/main/espeak-ng-data/lang/es.bin" to
                     contenido.getValue("espeak-ng-data/lang/es.bin"),
@@ -154,9 +154,9 @@ class DescargadorDeVocesHttpTest {
         assertEquals(File(raiz, voz.id), destino)
         assertEquals("<pad>=0\n", File(destino, "tokens.txt").readText())
         assertTrue(File(destino, "espeak-ng-data/lang/es.bin").isFile)
-        assertNotNull(VoiceFiles.configIn(destino))
-        assertEquals(4, progreso.last().archivosHechos)
-        assertEquals(4, progreso.last().archivosTotales)
+        assertNotNull(VoiceFiles.resolveIn(destino))
+        assertEquals(3, progreso.last().archivosHechos)
+        assertEquals(3, progreso.last().archivosTotales)
         assertEquals(
             contenido.values.sumOf { it.size.toLong() },
             progreso.last().bytes,
