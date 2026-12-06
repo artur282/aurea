@@ -50,6 +50,8 @@ data class LectorUiState(
     val paleta: PaletaLectura = AjustesDeLectura.PALETA_POR_DEFECTO,
     val audioDisponible: Boolean = false,
     val reproduciendo: Boolean = false,
+    /** Párrafo que suena ahora mismo en este capítulo, o null si no suena. */
+    val parrafoActivo: Int? = null,
 ) {
     /** Hay un capítulo anterior/siguiente al que navegar. */
     val hayAnterior: Boolean get() = chapterIndex > 0
@@ -69,6 +71,41 @@ internal fun startMsDelParrafo(sidecarJson: String, parrafo: Int): Long? =
     SidecarJson.parse(sidecarJson).utterances
         .firstOrNull { it.paragraphIndex == parrafo }
         ?.startMs
+
+/** Tramo audible de un párrafo: de su primera frase al final de la última. */
+internal data class TramoParrafo(val parrafo: Int, val startMs: Long, val endMs: Long)
+
+/**
+ * Tramos por párrafo del sidecar, en orden de audio. Agrupa las frases por
+ * `paragraphIndex`, que numera la misma lista de párrafos que muestra el lector.
+ */
+internal fun tramosDelSidecar(sidecarJson: String): List<TramoParrafo> =
+    SidecarJson.parse(sidecarJson).utterances
+        .groupBy { it.paragraphIndex }
+        .map { (parrafo, frases) ->
+            TramoParrafo(
+                parrafo = parrafo,
+                startMs = frases.minOf { it.startMs },
+                endMs = frases.maxOf { it.endMs },
+            )
+        }
+        .sortedBy { it.startMs }
+
+/**
+ * Párrafo que cubre [positionMs], o null si la posición cae fuera del capítulo.
+ *
+ * Antes del primer tramo devuelve el primer párrafo (pre-roll del encoder); en
+ * `tramos` vacíos devuelve null y el lector no resalta nada.
+ */
+internal fun parrafoEnMs(tramos: List<TramoParrafo>, positionMs: Long): Int? {
+    if (tramos.isEmpty()) return null
+    val indice = tramos.indexOfLast { it.startMs <= positionMs }
+    return when {
+        indice >= 0 -> tramos[indice].parrafo
+        positionMs <= tramos.first().endMs -> tramos.first().parrafo
+        else -> null
+    }
+}
 
 /**
  * Dueño del modo lectura: extrae el texto original una vez por libro, lo
@@ -104,6 +141,9 @@ class LectorViewModel(
     private var extraidos: List<CapituloDeLectura>? = null
     private var cargaJob: Job? = null
     private var playbackObservado = false
+
+    /** Tramos de audio del capítulo abierto, para resaltar el párrafo que suena. */
+    private var tramos: List<TramoParrafo> = emptyList()
 
     init {
         observarAjustes()
@@ -264,7 +304,15 @@ class LectorViewModel(
             jobs.find(bookId, index)?.sidecarPath
         }
         val hayAudio = !sidecarPath.isNullOrBlank()
-        _uiState.update { it.copy(audioDisponible = hayAudio) }
+        tramos = if (hayAudio && sidecarPath != null) {
+            withContext(ioDispatcher) {
+                runCatching { tramosDelSidecar(File(sidecarPath).readText()) }
+                    .getOrDefault(emptyList())
+            }
+        } else {
+            emptyList()
+        }
+        _uiState.update { it.copy(audioDisponible = hayAudio, parrafoActivo = null) }
         if (hayAudio) observarPlayback()
     }
 
@@ -275,9 +323,23 @@ class LectorViewModel(
         playbackObservado = true
         viewModelScope.launch {
             controller.state
-                .map { estado -> estado.bookId == bookId && estado.isPlaying }
+                .map { estado ->
+                    val esEsteLibro = estado.bookId == bookId
+                    val esEsteCapitulo = esEsteLibro &&
+                        estado.chapterIndex == _uiState.value.chapterIndex
+                    val activo = if (esEsteCapitulo) {
+                        parrafoEnMs(tramos, estado.positionMs)
+                    } else {
+                        null
+                    }
+                    Pair(esEsteLibro && estado.isPlaying, activo)
+                }
                 .distinctUntilChanged()
-                .collect { sonando -> _uiState.update { it.copy(reproduciendo = sonando) } }
+                .collect { (sonando, activo) ->
+                    _uiState.update {
+                        it.copy(reproduciendo = sonando, parrafoActivo = activo)
+                    }
+                }
         }
     }
 
