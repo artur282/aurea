@@ -23,14 +23,19 @@ Feature #16. Rama `actualizaciones-v1-5` (stack sobre
 
 ## Tasks
 
-- [ ] T1 Núcleo: versión semántica + parser de release — S1
-- [ ] T2 Repositorio, descarga e instalación — S1/S4
-- [ ] T3 VistaModelo, sección de Ajustes y ajuste persistido — S2
-- [ ] T4 Worker periódico, notificación y scheduler — S3
-- [ ] T5 Tests, build y docs — S5
+- [x] T1 Núcleo: versión semántica + parser de release — S1
+- [x] T2 Repositorio, descarga e instalación — S1/S4
+- [x] T3 VistaModelo, sección de Ajustes y ajuste persistido — S2
+- [x] T4 Worker periódico, notificación y scheduler — S3
+- [x] T5 Tests, build y docs — S5
 
 ## Log
 
 - **L1** (2026-12-06) Pedido del usuario: «Agrega la opción de buscar
   actualizaciones, revisar el repo en busca de nuevas versiones y actualiza
   automáticamente».
+- **L2** (2026-12-06) Entregado y pusheado en `actualizaciones-v1-5`
+  (`6c509c5`): parser/versión, repositorio, PackageInstaller, Worker diario,
+  notificación y sección en Ajustes. 931 tests JVM verdes; `:app:assembleDebug`
+  OK; en AVD contra la release real: «Ya tenés la última versión». Issue #16
+  abierta hasta el merge.
