@@ -41,8 +41,9 @@ private val VELOCIDADES_RAPIDAS = listOf(0.5f, 1f, 1.25f, 1.5f, 2f, 3f)
 /**
  * Hoja de velocidad y rebobinado: indicador grande, deslizador 0,5×–3× con
  * paso de 0,05×, micro-ajustes, chips de acceso rápido y la elección del
- * rebobinado al reanudar (5/10/15/30 s). Todo lo aplica y persiste
- * [ReproductorViewModel]; la hoja sólo cierra.
+ * rebobinado manual al abrir el libro (5/10/15/30 s). El rebobinado
+ * inteligente de las pausas largas lo decide [SmartRewindPolicy]. Todo lo
+ * aplica y persiste [ReproductorViewModel]; la hoja sólo cierra.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -62,6 +62,18 @@ class ModoBolsilloTest {
     }
 
     @Test
+    fun `playback updates keep pocket mode active`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onPocketMode(true)
+
+        playback.emitir { copy(hasMedia = true, positionMs = 5_000L, isPlaying = true) }
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.pocketMode)
+    }
+
+    @Test
     fun `pocket rewind goes fifteen seconds back`() = runTest(dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()

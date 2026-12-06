@@ -16,9 +16,9 @@ continuidad pedida el 2026-12-06.
 - **Estado de capítulo:** el índice del reproductor marca con check los
   capítulos listos y con un círculo tenue los pendientes.
 - **Smart Rewind:** al reanudar tras más de 10 minutos se retrocede al inicio de
-  la frase activa o 4 s; una pausa corta no rebobina. La política pura admite
-  reconexión de auriculares, pero el callback de AudioDevice no se cableó en
-  esta ola.
+  la frase activa o 4 s; una pausa corta no rebobina. La reconexión de
+  auriculares también dispara el rebobinado mientras el reproductor está en
+  pantalla; la detección en segundo plano no se incluyó.
 - **Modo Bolsillo:** candado en el reproductor con fondo negro puro, brillo de
   ventana al mínimo y dos controles gigantes (play/pausa y −15 s); salida
   deliberada con long-press.
@@ -44,8 +44,8 @@ continuidad pedida el 2026-12-06.
 
 ## Verificación
 
-- `./gradlew test`: **820 tests** JVM verdes (core 238 · tts 37 · data 77 ·
-  app 468; 1 skipped de corpus).
+- `./gradlew test`: **821 tests** JVM verdes (core 238 · tts 37 · data 77 ·
+  app 469; 1 skipped de corpus).
 - `./gradlew :app:assembleDebug`: OK.
 - Limitaciones: validación física de Bluetooth pendiente; la paleta OLED cubre
   el área de lectura, no toda la pantalla del lector.

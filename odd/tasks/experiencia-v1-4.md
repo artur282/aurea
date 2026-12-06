@@ -44,7 +44,7 @@ Rama experiencia-v1-4, issue #9. Runner Gradle.
   inmersivo, reproducción para movimiento, biblioteca/continuidad y
   micro-interacciones. El detalle completo está en el mensaje del hilo; esta
   ola implementa S1–S9 y deja S10 documentada.
-- L2 (2026-12-06) Integración cerrada: 820 tests JVM verdes (1 skipped) y
+- L2 (2026-12-06) Integración cerrada: 821 tests JVM verdes (1 skipped) y
   `:app:assembleDebug` OK. Se actualizaron los tests viejos del auto-scroll y
   se eliminó el shim `porToque`/`vencerPausa`. Documentación en
   `docs/experiencia-v1-4.md`. Commits en `experiencia-v1-4`; no se mergeó ni
