@@ -12,7 +12,7 @@ import android.view.WindowManager
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -65,6 +66,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -392,20 +394,30 @@ private fun FondoPaleta(paleta: PaletaPortada?) {
     )
 }
 
+/**
+ * Control segmentado Portada ⇄ Read-along. El riel lleva el filete de tinta de
+ * la dirección Papel y cada segmento tiene ancho mínimo fijo: el pulgar no
+ * cambia de tamaño al alternar y la pestaña activa se lee de un vistazo.
+ */
 @Composable
 private fun FilaPestanas(seleccionada: Int, onSeleccionar: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
     ) {
         Row(
             modifier = Modifier
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(
+                    width = TrazoTinta,
+                    color = MaterialTheme.coloresAurea.borde.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(12.dp),
+                )
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Pestana(
                 texto = "Portada",
@@ -431,26 +443,37 @@ private fun Pestana(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = CircleShape,
+        shape = RoundedCornerShape(9.dp),
         color = if (activa) MaterialTheme.colorScheme.primary else Color.Transparent,
         contentColor = if (activa) {
             MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier
+            .widthIn(min = 120.dp)
+            .selectable(
+                selected = activa,
+                role = Role.Tab,
+                onClick = onClick,
+            ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
                 painter = painterResource(icono),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
-            Text(text = texto, style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (activa) FontWeight.Bold else FontWeight.Medium,
+            )
         }
     }
 }

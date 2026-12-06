@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -90,13 +91,10 @@ class AureaAppShellTest {
     }
 
     @Test
-    fun elMenuDeMasOpcionesAbreVocesYAjustes() {
-        compose.onNodeWithContentDescription("Más opciones").performClick()
+    fun lasPestanasInferioresAbrenVocesYAjustes() {
         compose.onNodeWithText("Voces").performClick()
         compose.onNodeWithText("Importar voz").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("Volver").performClick()
-        compose.onNodeWithContentDescription("Más opciones").performClick()
         compose.onNodeWithText("Ajustes").performClick()
         compose.onNodeWithText("Versión", substring = true).performScrollTo().assertIsDisplayed()
     }
@@ -105,14 +103,14 @@ class AureaAppShellTest {
     fun elMenuYaNoOfreceLaBusquedaDeLibrosOnline() {
         compose.onNodeWithContentDescription("Más opciones").performClick()
 
-        compose.onNodeWithText("Voces").assertIsDisplayed()
+        compose.onNodeWithText("Colecciones").assertIsDisplayed()
+        compose.onNodeWithText("Diagnóstico").assertIsDisplayed()
         compose.onNodeWithText("Gutenberg").assertDoesNotExist()
         compose.onNodeWithText("Buscar en Gutenberg").assertDoesNotExist()
     }
 
     @Test
     fun ajustesOfreceLosTresTemasYElModoAvanzado() {
-        compose.onNodeWithContentDescription("Más opciones").performClick()
         compose.onNodeWithText("Ajustes").performClick()
 
         compose.onNodeWithText("Oscuro").assertIsDisplayed()
@@ -121,12 +119,11 @@ class AureaAppShellTest {
         assertEquals(ThemeMode.SISTEMA, temaElegido)
 
         compose.onNodeWithText("Voz").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Conversión").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("Conversión").onLast().performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun ajustesIncluyeLecturaYDescargas() {
-        compose.onNodeWithContentDescription("Más opciones").performClick()
         compose.onNodeWithText("Ajustes").performClick()
 
         compose.onNodeWithText("LECTURA ACOMPAÑADA").performScrollTo().assertIsDisplayed()
@@ -140,7 +137,6 @@ class AureaAppShellTest {
 
     @Test
     fun ajustesAbreElDiccionarioDePronunciacion() {
-        compose.onNodeWithContentDescription("Más opciones").performClick()
         compose.onNodeWithText("Ajustes").performClick()
 
         compose.onNodeWithText("Diccionario de pronunciación").performScrollTo().performClick()

@@ -113,15 +113,11 @@ data class AccionesVocesOnline(
  * pantalla y es siempre manual; la conversión y la reproducción siguen siendo
  * 100 % offline.
  *
- * [onProbarVoz] ya no se invoca: se conserva con valor por defecto mientras el
- * shell termina de migrar la navegación al detalle avanzado, para no romper a
- * los llamadores en vuelo. La prueba real es local y vive en el ViewModel.
  */
 @Composable
 fun PantallaVoces(
     viewModel: VocesViewModel,
     modifier: Modifier = Modifier,
-    onProbarVoz: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsState()
     val importLauncher = rememberLauncherForActivityResult(

@@ -19,7 +19,7 @@
 |---|---|
 | Dirección visual | **Papel** (`docs/prototipos-rediseno/prototipo-b-papel.html`): papel cálido, tinta, verde bosque y terracota; bordes de tinta y sombras duras de riso |
 | Tema | **Claro por defecto** (`ThemeMode.CLARO`); oscuro «papel nocturno» y «seguir al sistema» en Ajustes |
-| Navegación | **Biblioteca + mini-player, sin pestañas.** Voces, Estadísticas, Colecciones y Ajustes viven en el menú ⋮ de la barra superior |
+| Navegación | **Biblioteca · Conversión · Voces · Ajustes** en barra inferior; Colecciones, Estadísticas y Diagnóstico en el menú ⋮. El mini-player va sobre la barra |
 | Alcance | **v1 completa (A+B+C)**: 14 frames base + hojas y notificaciones |
 | Biblioteca | **Híbrido:** carrusel «Seguir leyendo» + rejilla de 2 columnas |
 | Read-along | **El reproductor se transforma** (pestañas Portada ⇄ Read-along en la misma pantalla) |

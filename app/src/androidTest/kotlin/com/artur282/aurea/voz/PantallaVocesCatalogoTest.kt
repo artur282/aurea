@@ -98,7 +98,7 @@ class PantallaVocesCatalogoTest {
 
         compose.setContent {
             AureaTheme {
-                PantallaVoces(viewModel = viewModel, onProbarVoz = {})
+                PantallaVoces(viewModel = viewModel)
             }
         }
         esperarEstado(viewModel) { estado ->
@@ -126,7 +126,7 @@ class PantallaVocesCatalogoTest {
 
         compose.setContent {
             AureaTheme {
-                PantallaVoces(viewModel = viewModel, onProbarVoz = {})
+                PantallaVoces(viewModel = viewModel)
             }
         }
         esperarEstado(viewModel) { it.catalogoRemoto.size == 2 }
@@ -150,7 +150,7 @@ class PantallaVocesCatalogoTest {
 
         compose.setContent {
             AureaTheme {
-                PantallaVoces(viewModel = viewModel, onProbarVoz = {})
+                PantallaVoces(viewModel = viewModel)
             }
         }
         esperarEstado(viewModel) { it.catalogoRemoto.size == 2 }
@@ -173,7 +173,7 @@ class PantallaVocesCatalogoTest {
 
         compose.setContent {
             AureaTheme {
-                PantallaVoces(viewModel = viewModel, onProbarVoz = {})
+                PantallaVoces(viewModel = viewModel)
             }
         }
         esperarEstado(viewModel) { it.catalogoRemoto.size == 2 }
@@ -206,7 +206,7 @@ class PantallaVocesCatalogoTest {
 
         compose.setContent {
             AureaTheme {
-                PantallaVoces(viewModel = viewModel, onProbarVoz = {})
+                PantallaVoces(viewModel = viewModel)
             }
         }
         esperarEstado(viewModel) { it.catalogoRemoto.size == 2 }

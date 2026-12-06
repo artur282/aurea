@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,6 +19,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,12 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -123,11 +129,14 @@ sealed interface Ruta {
 }
 
 /**
- * Shell de la app: barra superior con menú ⋮ (**sin pestañas**), cambio de
- * contenido y mini-player persistente salvo en el propio reproductor. Biblioteca
- * es la pantalla de inicio; el catálogo de Voces vive en el menú y las pantallas
- * de depuración de fases 2–3 en Ajustes → Avanzado (Voz se enlaza también desde
- * «Probar voz» del catálogo).
+ * Shell de la app: barra superior con wordmark, búsqueda y atrás; barra
+ * inferior con **Biblioteca · Conversión · Voces · Ajustes** sólo en las rutas
+ * de nivel superior; menú ⋮ para las pantallas secundarias (Colecciones,
+ * Estadísticas, Diagnóstico); y mini-player persistente salvo en el propio
+ * reproductor. Las pantallas de depuración de fases 2–3 viven en
+ * Ajustes → Avanzado (Voz se enlaza también desde «Probar voz» del catálogo).
+ * Detalle, reproductor y lector esconden la barra inferior para no robarles
+ * alto ni competir con su propio «atrás».
  */
 @Composable
 fun AureaAppShell(
@@ -151,41 +160,61 @@ fun AureaAppShell(
                 hayAtras = navController.previousBackStackEntry != null,
                 onAlternarBusqueda = { buscandoBiblioteca = !buscandoBiblioteca },
                 onAtras = { navController.navigateUp() },
-                onVoces = { navController.ir(Ruta.Voces) },
-                onCola = { navController.ir(Ruta.Cola) },
                 onEstadisticas = { navController.ir(Ruta.Estadisticas) },
                 onDiagnostico = { navController.ir(Ruta.Diagnostico) },
                 onColecciones = { navController.ir(Ruta.Colecciones) },
-                onAjustes = { navController.ir(Ruta.Ajustes) },
             )
         },
         bottomBar = {
-            if (entradaActual?.destination?.route != Rutas.REPRODUCTOR) {
-                // Scaffold subcompone este slot: la conexión se lee acá para que
-                // reaccione al abrirse el reproductor sin recomponer todo el shell.
-                // Sólo existe si el reproductor se abrió alguna vez; el shell no
-                // la crea por pintar el mini-player.
-                val conexion = app.playbackConnectionIfStarted
-                val estadoReproductor: PlayerUiState = if (conexion != null) {
-                    conexion.state.collectAsState().value
-                } else {
-                    PlayerUiState()
+            val ruta = entradaActual?.destination?.route
+            val conBarra = mostrarBarraNavegacion(ruta)
+            val conMiniPlayer = ruta != Rutas.REPRODUCTOR
+            if (conMiniPlayer || conBarra) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // La barra inferior consume el inset de navegación por sí
+                        // misma; sin ella, el contenedor se lo deja al mini-player.
+                        // Scaffold mide esta columna y reserva su alto exacto en el
+                        // padding que recibe el NavHost.
+                        .then(if (conBarra) Modifier else Modifier.navigationBarsPadding()),
+                ) {
+                    if (conMiniPlayer) {
+                        // Scaffold subcompone este slot: la conexión se lee acá para
+                        // que reaccione al abrirse el reproductor sin recomponer todo
+                        // el shell. Sólo existe si el reproductor se abrió alguna vez;
+                        // el shell no la crea por pintar el mini-player.
+                        val conexion = app.playbackConnectionIfStarted
+                        val estadoReproductor: PlayerUiState = if (conexion != null) {
+                            conexion.state.collectAsState().value
+                        } else {
+                            PlayerUiState()
+                        }
+                        val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
+                            value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
+                        }
+                        val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
+                            value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
+                        }
+                        MiniPlayer(
+                            state = estadoReproductor,
+                            bookTitle = tituloLibro,
+                            coverPath = portadaLibro,
+                            onClick = {
+                                estadoReproductor.bookId?.let {
+                                    navController.ir(Ruta.Reproductor(it))
+                                }
+                            },
+                            onToggle = { conexion?.toggle() },
+                        )
+                    }
+                    if (conBarra) {
+                        BarraNavegacion(
+                            rutaActual = ruta,
+                            onNavegar = navController::irAPestana,
+                        )
+                    }
                 }
-                val tituloLibro by produceState<String?>(null, estadoReproductor.bookId) {
-                    value = estadoReproductor.bookId?.let { app.books.find(it)?.title }
-                }
-                val portadaLibro by produceState<String?>(null, estadoReproductor.bookId) {
-                    value = estadoReproductor.bookId?.let { app.books.find(it)?.coverPath }
-                }
-                MiniPlayer(
-                    state = estadoReproductor,
-                    bookTitle = tituloLibro,
-                    coverPath = portadaLibro,
-                    onClick = {
-                        estadoReproductor.bookId?.let { navController.ir(Ruta.Reproductor(it)) }
-                    },
-                    onToggle = { conexion?.toggle() },
-                )
             }
         },
     ) { padding ->
@@ -296,13 +325,15 @@ fun AureaAppShell(
                 val voces: VocesViewModel = viewModel(factory = VocesViewModel.factory(app))
                 PantallaVoces(
                     viewModel = voces,
-                    onProbarVoz = { navController.ir(Ruta.VozAvanzado) },
                 )
             }
             composable(Rutas.COLA) {
                 val app = LocalContext.current.applicationContext as AureaApp
                 val cola: ColaGlobalViewModel = viewModel(factory = ColaGlobalViewModel.factory(app))
-                PantallaColaGlobal(viewModel = cola)
+                PantallaColaGlobal(
+                    viewModel = cola,
+                    onIrABiblioteca = { navController.ir(Ruta.Biblioteca) },
+                )
             }
             composable(Rutas.AJUSTES) {
                 val app = LocalContext.current.applicationContext as AureaApp
@@ -418,12 +449,9 @@ private fun BarraSuperior(
     hayAtras: Boolean,
     onAlternarBusqueda: () -> Unit,
     onAtras: () -> Unit,
-    onVoces: () -> Unit,
-    onCola: () -> Unit,
     onEstadisticas: () -> Unit,
     onDiagnostico: () -> Unit,
     onColecciones: () -> Unit,
-    onAjustes: () -> Unit,
 ) {
     var menuAbierto by remember { mutableStateOf(false) }
 
@@ -489,12 +517,11 @@ private fun BarraSuperior(
                     onClick = { menuAbierto = true },
                 )
                 DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                    OpcionDeMenu("Voces", onVoces) { menuAbierto = false }
-                    OpcionDeMenu("Cola de conversión", onCola) { menuAbierto = false }
+                    // Voces, Conversión y Ajustes viven en la barra inferior:
+                    // el menú queda para lo que no es pestaña.
                     OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
                     OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
                     OpcionDeMenu("Diagnóstico", onDiagnostico) { menuAbierto = false }
-                    OpcionDeMenu("Ajustes", onAjustes) { menuAbierto = false }
                 }
             }
         }
@@ -541,6 +568,93 @@ private fun OpcionDeMenu(
     )
 }
 
+/** Tag de la barra inferior para los tests instrumentados. */
+const val TAG_BARRA_NAVEGACION = "barra-navegacion"
+
+/**
+ * La barra inferior sólo existe en los cuatro destinos de nivel superior:
+ * Biblioteca, Conversión, Voces y Ajustes. Detalle, reproductor, lector y las
+ * pantallas secundarias la ocultan. Función pura para probarla en JVM.
+ */
+internal fun mostrarBarraNavegacion(ruta: String?): Boolean =
+    DestinoBarra.entries.any { destino -> Rutas.cadenaDe(destino.destino) == ruta }
+
+/** Destinos de la barra inferior y la ruta de nivel superior que activan cada uno. */
+private enum class DestinoBarra(
+    val destino: Ruta,
+    val etiqueta: String,
+    val icono: Int,
+) {
+    Biblioteca(Ruta.Biblioteca, "Biblioteca", R.drawable.ic_local_library),
+    Conversion(Ruta.Cola, "Conversión", R.drawable.ic_hourglass_top),
+    Voces(Ruta.Voces, "Voces", R.drawable.ic_record_voice_over),
+    Ajustes(Ruta.Ajustes, "Ajustes", R.drawable.ic_settings),
+}
+
+/**
+ * Barra inferior de la dirección Papel: filete de tinta sobre una
+ * `NavigationBar` tintada con la paleta de la app. La barra consume el inset
+ * de navegación por sí misma, por eso el mini-player ya no lo pinta.
+ */
+@Composable
+private fun BarraNavegacion(
+    rutaActual: String?,
+    onNavegar: (Ruta) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .testTag(TAG_BARRA_NAVEGACION),
+    ) {
+        FileteTinta()
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            DestinoBarra.entries.forEach { destino ->
+                NavigationBarItem(
+                    selected = Rutas.cadenaDe(destino.destino) == rutaActual,
+                    onClick = { onNavegar(destino.destino) },
+                    icon = {
+                        Icon(
+                            painter = painterResource(destino.icono),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    },
+                    label = { Text(destino.etiqueta) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Cambio de pestaña: cada destino de nivel superior guarda su pila y la
+ * recupera al volver, y nunca se apila dos veces. La pila se ancla en el
+ * inicio (Biblioteca), como pide el patrón de barra inferior.
+ */
+private fun NavHostController.irAPestana(ruta: Ruta) {
+    val destino = Rutas.cadenaDe(ruta)
+    // Re-tocar la pestaña activa no debe recrear su entrada ni su ViewModel.
+    if (currentDestination?.route == destino) return
+    navigate(destino) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 private fun NavHostController.ir(ruta: Ruta) {
     navigate(Rutas.cadenaDe(ruta)) { launchSingleTop = true }
 }
@@ -571,7 +685,11 @@ private fun tituloDe(ruta: String?): String = when (ruta) {
     else -> "Biblioteca"
 }
 
-private object Rutas {
+/**
+ * Rutas del shell. Internas para que los tests JVM puedan contrastar la
+ * visibilidad de la barra inferior sin duplicar literales.
+ */
+internal object Rutas {
     const val BIBLIOTECA = "biblioteca"
     const val DETALLE = "libro/{bookId}"
     const val REPRODUCTOR = "reproducir/{bookId}?capitulo={capitulo}&posicion={posicion}"

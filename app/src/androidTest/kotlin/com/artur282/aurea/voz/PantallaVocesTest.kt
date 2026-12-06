@@ -142,7 +142,7 @@ class PantallaVocesTest {
         val viewModel = crearViewModel()
         compose.setContent {
             AureaTheme {
-                PantallaVoces(viewModel = viewModel, onProbarVoz = {})
+                PantallaVoces(viewModel = viewModel)
             }
         }
         compose.waitUntil(TIMEOUT) { viewModel.uiState.value.voces.size == 1 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -72,7 +71,9 @@ fun estadoMiniPlayer(state: PlayerUiState, bookTitle: String?): MiniPlayerUiStat
 
 /**
  * Barra compacta de «ahora suena» de la dirección Papel: verde bosque, borde
- * de tinta y sombra dura.
+ * de tinta y sombra dura. No aplica el inset de navegación: lo resuelve el
+ * contenedor del shell (la barra inferior lo consume o el shell le deja aire),
+ * así el mini-player y la barra inferior nunca lo suman dos veces.
  */
 @Composable
 fun MiniPlayer(
@@ -98,7 +99,6 @@ fun MiniPlayer(
                 desplazamiento = 2.dp,
                 radio = 12.dp,
             )
-            .navigationBarsPadding()
             .testTag(TAG_MINI_PLAYER),
     ) {
         Column {
