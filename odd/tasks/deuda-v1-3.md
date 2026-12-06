@@ -45,5 +45,8 @@ Cierre de la deuda documentada en `docs/mejoras-v1-3.md`. Rama
   Falta la validación física con auricular.
 - **L5** (2026-12-06) Integración: 779 tests JVM verdes, `:app:assembleDebug`
   OK. Se conservó la implementación `VozWorker` y se eliminó la duplicada
-  `VoiceProvision*`; `AureaApp` quedó con una sola factoría. Merge y release
-  1.3.0 en curso.
+  `VoiceProvision*`; `AureaApp` quedó con una sola factoría. Merge `5439ec8`
+  y release `v1.3.0` publicados.
+- **L6** (2026-12-06) Release `v1.3.0`:
+  https://github.com/artur282/aurea/releases/tag/v1.3.0 — APK debug arm64-v8a
+  (63.911.383 bytes, sha256 `0c71b52d…4fa555`).

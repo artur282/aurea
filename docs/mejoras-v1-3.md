@@ -1,8 +1,8 @@
 # Mejoras v1.3 — PDF, métricas y reproducción
 
 Ola de mejoras de ingeniería y UX de audiolibro sobre la base 1.2.0. Todo el
-código vive en la rama `mejoras-v1-3` (issue #7) y la suite JVM queda en **779
-tests**.
+código quedó en `main` como **v1.3.0** (issues #7 y #8) y la suite JVM queda
+en **779 tests**.
 
 ## Entregado
 
