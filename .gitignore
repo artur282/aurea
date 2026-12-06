@@ -42,6 +42,11 @@ release-signing.txt
 tools/.cache-iconos/
 
 # --- Investigación y tracking local (nunca al repo público) ---
+# Sólo README.md y AGENTS.md son documentación versionada; el resto vive en disco.
+*.md
+!/README.md
+!/AGENTS.md
+!/.agents/skills/**/*.md
 # Documentos de trabajo ODD: se viven en disco, no se suben.
 odd/
 # Índice generado de skills para agentes.

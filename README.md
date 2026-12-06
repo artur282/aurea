@@ -54,11 +54,10 @@ prueba no tenían portada.
 
 | Documento | Contenido |
 |---|---|
-| [`PLAN.md`](PLAN.md) | Qué se construye, en qué orden, con qué criterios de aceptación y todas las decisiones cerradas |
-| [`ARQUITECTURA.md`](ARQUITECTURA.md) | Con qué y cómo: módulos, motor de voz, audio, conversión, datos, read-along y riesgos |
-| [`INVESTIGACION.md`](INVESTIGACION.md) | Todo lo verificado contra fuentes reales: dependencias, motores TTS, licencias, catálogo de voces, plataforma Android |
-| [`GLOSARIO.md`](GLOSARIO.md) | Cada término técnico explicado en castellano |
 | [`AGENTS.md`](AGENTS.md) | Contexto y reglas para agentes IA que trabajen en el repo |
+
+Este README y `AGENTS.md` son la única documentación versionada. El plan,
+la arquitectura, el glosario y la investigación viven fuera del repo, en disco.
 
 ## Compilar
 
@@ -84,7 +83,7 @@ Núcleo testeable sin teléfono ni emulador:
 
 ## Licencia
 
-**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Piper vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0 (ver [`INVESTIGACION.md`](INVESTIGACION.md) `3).
+**GPL-3.0** — ver [`LICENSE`](LICENSE). © 2026 Luis Cruz. No es un capricho: el motor de voz (Piper vía sherpa-onnx) incorpora `espeak-ng`, que es GPL-3.0.
 
 ## Créditos y referencias
 
@@ -100,5 +99,5 @@ Núcleo testeable sin teléfono ni emulador:
 - **Features**: SAF import (single files or a whole folder); PDF structure cleanup by Y coordinates; editable pronunciation dictionary with JSON import/export; Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Piper Spanish voices running in-process, with seven downloadable voice packages verified by checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off; sleep timer to the end of the current sentence, silence skipping, 0.5×–3× speed and Markdown quote export; per-chapter RTF/memory metrics with a Diagnostics screen. There is **no online book search**: the library only ingests local files; the network is used solely for the manual voice catalog, while conversion and playback stay fully offline.
 - **Status**: phases 0–7 implemented and verified on a Galaxy S23; manual on-device acceptance remains.
 - **Build**: open in Android Studio or run `./gradlew assembleDebug`; phone-free test suite via `./gradlew :core:test`.
-- **Docs**: `PLAN.md`, `ARQUITECTURA.md`, `INVESTIGACION.md`, `GLOSARIO.md`, `AGENTS.md` (in Spanish).
+- **Docs**: `AGENTS.md` (in Spanish). Only the README and the agent rules are versioned; the plan and architecture notes stay out of the repo.
 - **License**: GPL-3.0 — required by `espeak-ng` inside the sherpa-onnx stack. © 2026 Luis Cruz.

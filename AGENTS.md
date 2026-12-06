@@ -1,6 +1,6 @@
 # AGENTS.md — Áurea
 
-> Contexto para agentes. El detalle completo vive en `README.md`, `PLAN.md`, `ARQUITECTURA.md` e `inicio.md` (este último, §5, es la fuente más estricta de reglas).
+> Contexto para agentes. `README.md` y este archivo son la única documentación versionada. El plan, la arquitectura, el glosario, la investigación y `inicio.md` (§5 es la fuente más estricta de reglas) viven en disco, no en el repo: quien clone no los tiene.
 
 ## Qué es
 
