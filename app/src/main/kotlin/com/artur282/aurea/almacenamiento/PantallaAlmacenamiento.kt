@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -24,6 +25,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -228,6 +232,7 @@ private fun SeccionCache(
     onLiberarEscuchados: () -> Unit,
     onAjustarAlLimite: () -> Unit,
 ) {
+    var confirmacion by remember { mutableStateOf<AccionDeCache?>(null) }
     TarjetaSeccion {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -260,14 +265,14 @@ private fun SeccionCache(
         ) {
             BotonPrimario(
                 texto = "Liberar escuchados",
-                onClick = onLiberarEscuchados,
+                onClick = { confirmacion = AccionDeCache.LIBERAR },
                 icono = painterResource(R.drawable.ic_delete_sweep),
                 habilitado = !state.ocupado && state.usage.audioBytes > 0,
             )
             if (state.superaLimite) {
                 BotonContorno(
                     texto = "Ajustar al límite",
-                    onClick = onAjustarAlLimite,
+                    onClick = { confirmacion = AccionDeCache.AJUSTAR },
                     habilitado = !state.ocupado,
                 )
             }
@@ -286,7 +291,47 @@ private fun SeccionCache(
             )
         }
     }
+    confirmacion?.let { accion ->
+        AlertDialog(
+            onDismissRequest = { confirmacion = null },
+            title = {
+                Text(
+                    if (accion == AccionDeCache.LIBERAR) {
+                        "¿Liberar el audio escuchado?"
+                    } else {
+                        "¿Ajustar la caché al límite?"
+                    },
+                )
+            },
+            text = {
+                Text(
+                    if (accion == AccionDeCache.LIBERAR) {
+                        "Se borrará el audio ya escuchado. Podrás reconvertirlo después."
+                    } else {
+                        "Se liberará audio escuchado hasta entrar en el límite configurado."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmacion = null
+                        if (accion == AccionDeCache.LIBERAR) {
+                            onLiberarEscuchados()
+                        } else {
+                            onAjustarAlLimite()
+                        }
+                    },
+                ) { Text("Continuar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmacion = null }) { Text("Cancelar") }
+            },
+        )
+    }
 }
+
+private enum class AccionDeCache { LIBERAR, AJUSTAR }
 
 @Composable
 private fun SeccionLimite(limiteBytes: Long, onLimite: (Long) -> Unit) {

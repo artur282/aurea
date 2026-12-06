@@ -26,6 +26,17 @@ class CollectionRepository(
     fun observeCollectionsForBook(bookId: String): Flow<List<CollectionEntity>> =
         dao.observeCollectionsForBook(bookId)
 
+    fun observeBooksForCollection(collectionId: Long): Flow<List<BookEntity>> =
+        dao.observeBooksForCollection(collectionId)
+
+    fun observeBooksForTag(tagId: Long): Flow<List<BookEntity>> =
+        dao.observeBooksForTag(tagId)
+
+    suspend fun renameCollection(id: Long, name: String): Int =
+        dao.renameCollection(id, name)
+
+    suspend fun renameTag(id: Long, name: String): Int = dao.renameTag(id, name)
+
     fun observeTags(): Flow<List<TagEntity>> = dao.observeTags()
 
     fun observeTagsForBook(bookId: String): Flow<List<TagEntity>> = dao.observeTagsForBook(bookId)

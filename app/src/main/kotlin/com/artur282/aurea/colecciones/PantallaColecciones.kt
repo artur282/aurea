@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,11 +37,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
+import com.artur282.aurea.data.BookEntity
 import com.artur282.aurea.data.CollectionEntity
+import com.artur282.aurea.data.LibraryRow
 import com.artur282.aurea.data.TagEntity
 import com.artur282.aurea.ui.kit.BotonPrimario
 import com.artur282.aurea.ui.kit.CabeceraSeccion
 import com.artur282.aurea.ui.kit.EstadoVacio
+import com.artur282.aurea.ui.kit.HojaBase
 import com.artur282.aurea.ui.kit.RadioTarjeta
 
 /** Tag de la pantalla de colecciones para los tests instrumentados. */
@@ -63,12 +67,21 @@ fun PantallaColecciones(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val seleccion by viewModel.seleccion.collectAsState()
+    val librosDeSeleccion by viewModel.librosDeSeleccion.collectAsState()
     ContenidoColecciones(
         state = state,
+        seleccion = seleccion,
+        librosDeSeleccion = librosDeSeleccion,
         onCrearColeccion = viewModel::crearColeccion,
         onBorrarColeccion = viewModel::borrarColeccion,
         onCrearEtiqueta = viewModel::crearEtiqueta,
         onBorrarEtiqueta = viewModel::borrarEtiqueta,
+        onAbrirOrganizacion = viewModel::abrirOrganizacion,
+        onCerrarOrganizacion = viewModel::cerrarOrganizacion,
+        onRenombrar = viewModel::renombrarAbierta,
+        onAgregarLibro = viewModel::agregarLibro,
+        onQuitarLibro = viewModel::quitarLibro,
         modifier = modifier,
     )
 }
@@ -76,10 +89,17 @@ fun PantallaColecciones(
 @Composable
 internal fun ContenidoColecciones(
     state: ColeccionesUiState,
+    seleccion: OrganizacionSeleccionada? = null,
+    librosDeSeleccion: List<BookEntity> = emptyList(),
     onCrearColeccion: (String) -> Unit,
     onBorrarColeccion: (Long) -> Unit,
     onCrearEtiqueta: (String) -> Unit,
     onBorrarEtiqueta: (Long) -> Unit,
+    onAbrirOrganizacion: (OrganizacionSeleccionada) -> Unit = {},
+    onCerrarOrganizacion: () -> Unit = {},
+    onRenombrar: (String) -> Unit = {},
+    onAgregarLibro: (String) -> Unit = {},
+    onQuitarLibro: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pestana by rememberSaveable { mutableStateOf(Pestana.COLECCIONES) }
@@ -111,11 +131,29 @@ internal fun ContenidoColecciones(
                     state = state,
                     onNueva = { dialogoNombre = Pestana.COLECCIONES },
                     onBorrar = { aBorrar = ParDeBorrado.Coleccion(it) },
+                    onAbrir = { coleccion ->
+                        onAbrirOrganizacion(
+                            OrganizacionSeleccionada(
+                                id = coleccion.id,
+                                nombre = coleccion.name,
+                                tipo = TipoOrganizacion.COLECCION,
+                            ),
+                        )
+                    },
                 )
                 Pestana.ETIQUETAS -> ListaDeEtiquetas(
                     state = state,
                     onNueva = { dialogoNombre = Pestana.ETIQUETAS },
                     onBorrar = { aBorrar = ParDeBorrado.Etiqueta(it) },
+                    onAbrir = { etiqueta ->
+                        onAbrirOrganizacion(
+                            OrganizacionSeleccionada(
+                                id = etiqueta.id,
+                                nombre = etiqueta.name,
+                                tipo = TipoOrganizacion.ETIQUETA,
+                            ),
+                        )
+                    },
                 )
                 Pestana.SERIES -> ListaDeSeries(state)
             }
@@ -143,6 +181,17 @@ internal fun ContenidoColecciones(
                 }
                 aBorrar = null
             },
+        )
+    }
+    seleccion?.let { elegida ->
+        HojaOrganizacion(
+            seleccion = elegida,
+            libros = librosDeSeleccion,
+            todosLosLibros = state.libros,
+            onCerrar = onCerrarOrganizacion,
+            onRenombrar = onRenombrar,
+            onAgregar = onAgregarLibro,
+            onQuitar = onQuitarLibro,
         )
     }
 }
@@ -307,6 +356,7 @@ private fun ListaDeColecciones(
     state: ColeccionesUiState,
     onNueva: () -> Unit,
     onBorrar: (Long) -> Unit,
+    onAbrir: (CollectionEntity) -> Unit,
 ) {
     if (state.colecciones.isEmpty()) {
         EstadoVacio(
@@ -345,6 +395,7 @@ private fun ListaDeColecciones(
             FilaDeColeccion(
                 coleccion = coleccion,
                 libros = state.conteoPorColeccion[coleccion.id] ?: 0,
+                onAbrir = { onAbrir(coleccion) },
                 onBorrar = { onBorrar(coleccion.id) },
             )
         }
@@ -355,9 +406,11 @@ private fun ListaDeColecciones(
 private fun FilaDeColeccion(
     coleccion: CollectionEntity,
     libros: Int,
+    onAbrir: () -> Unit,
     onBorrar: () -> Unit,
 ) {
     Surface(
+        onClick = onAbrir,
         shape = RoundedCornerShape(RadioTarjeta),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -405,6 +458,7 @@ private fun ListaDeEtiquetas(
     state: ColeccionesUiState,
     onNueva: () -> Unit,
     onBorrar: (Long) -> Unit,
+    onAbrir: (TagEntity) -> Unit,
 ) {
     if (state.etiquetas.isEmpty()) {
         EstadoVacio(
@@ -441,6 +495,7 @@ private fun ListaDeEtiquetas(
             FilaDeEtiqueta(
                 etiqueta = etiqueta,
                 libros = state.conteoPorEtiqueta[etiqueta.id] ?: 0,
+                onAbrir = { onAbrir(etiqueta) },
                 onBorrar = { onBorrar(etiqueta.id) },
             )
         }
@@ -451,9 +506,11 @@ private fun ListaDeEtiquetas(
 private fun FilaDeEtiqueta(
     etiqueta: TagEntity,
     libros: Int,
+    onAbrir: () -> Unit,
     onBorrar: () -> Unit,
 ) {
     Surface(
+        onClick = onAbrir,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -602,3 +659,169 @@ private fun DialogoDeBorrado(
 
 /** Tag del campo de nombre para los tests instrumentados. */
 const val TAG_CAMPO_NOMBRE = "campo-nombre-coleccion"
+
+/**
+ * Contenido de una colección o etiqueta: sus libros, renombrar y agregar o
+ * quitar títulos. Antes la fila sólo mostraba el nombre y un botón de borrar.
+ */
+@Composable
+private fun HojaOrganizacion(
+    seleccion: OrganizacionSeleccionada,
+    libros: List<BookEntity>,
+    todosLosLibros: List<LibraryRow>,
+    onCerrar: () -> Unit,
+    onRenombrar: (String) -> Unit,
+    onAgregar: (String) -> Unit,
+    onQuitar: (String) -> Unit,
+) {
+    var renombrando by remember { mutableStateOf(false) }
+    var agregando by remember { mutableStateOf(false) }
+    HojaBase(onDismiss = onCerrar) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = seleccion.nombre,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                TextButton(onClick = { renombrando = true }) { Text("Renombrar") }
+            }
+            Text(
+                text = when {
+                    libros.isEmpty() -> "Todavía no tiene libros."
+                    libros.size == 1 -> "1 libro"
+                    else -> "${libros.size} libros"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (libros.isNotEmpty()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(libros, key = { it.id }) { book ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = book.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                book.author?.let { autor ->
+                                    Text(
+                                        text = autor,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onQuitar(book.id) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_close),
+                                    contentDescription = "Quitar ${book.title}",
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            BotonPrimario(
+                texto = "Agregar libros",
+                onClick = { agregando = true },
+                icono = painterResource(R.drawable.ic_add),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+    if (renombrando) {
+        DialogoDeNombre(
+            titulo = "Renombrar",
+            onDismiss = { renombrando = false },
+            onGuardar = { nombre ->
+                onRenombrar(nombre)
+                renombrando = false
+            },
+        )
+    }
+    if (agregando) {
+        val yaEstan = libros.map { it.id }.toSet()
+        val disponibles = todosLosLibros.filterNot { it.book.id in yaEstan }
+        HojaBase(onDismiss = { agregando = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("Agregar libros", style = MaterialTheme.typography.titleLarge)
+                if (disponibles.isEmpty()) {
+                    Text(
+                        text = "Todos los libros ya están agregados.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(disponibles, key = { it.book.id }) { fila ->
+                            Surface(
+                                onClick = {
+                                    onAgregar(fila.book.id)
+                                    agregando = false
+                                },
+                                shape = RoundedCornerShape(RadioTarjeta),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = fila.book.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    fila.book.author?.let { autor ->
+                                        Text(
+                                            text = autor,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

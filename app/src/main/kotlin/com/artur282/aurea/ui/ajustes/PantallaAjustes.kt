@@ -1,7 +1,10 @@
 package com.artur282.aurea.ui.ajustes
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -24,10 +28,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -90,9 +96,9 @@ fun PantallaAjustes(
     interlineado: Float,
     onInterlineadoChange: (Float) -> Unit,
     onAbrirDiccionario: () -> Unit,
-    onAbrirVoz: () -> Unit,
-    onAbrirConversion: () -> Unit,
     onAbrirAlmacenamiento: () -> Unit,
+    onRepetirOnboarding: () -> Unit = {},
+    onBorrarTodosLosDatos: () -> Unit = {},
     velocidadPorDefecto: Float = AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO,
     onVelocidadPorDefectoChange: (Float) -> Unit = {},
     rebobinadoSegundos: Int = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO,
@@ -232,23 +238,55 @@ fun PantallaAjustes(
 
         SeccionDeAjustes(
             icono = painterResource(R.drawable.ic_settings),
-            titulo = "AVANZADO",
+            titulo = "DATOS Y PERMISOS",
         ) {
-            Text(
-                text = "Pantallas de depuración de las fases 2 y 3.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            val context = LocalContext.current
+            var confirmandoBorrado by remember { mutableStateOf(false) }
+            BotonContorno(
+                texto = "Repetir la introducción",
+                onClick = onRepetirOnboarding,
+                icono = painterResource(R.drawable.ic_play_arrow_fill1),
+                modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotonContorno(
-                    texto = "Voz",
-                    onClick = onAbrirVoz,
-                    modifier = Modifier.weight(1f),
-                )
-                BotonContorno(
-                    texto = "Conversión",
-                    onClick = onAbrirConversion,
-                    modifier = Modifier.weight(1f),
+            BotonContorno(
+                texto = "Permisos de la app",
+                onClick = {
+                    val intent = Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    )
+                    context.startActivity(intent)
+                },
+                icono = painterResource(R.drawable.ic_settings),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            BotonContorno(
+                texto = "Borrar todos los datos",
+                onClick = { confirmandoBorrado = true },
+                icono = painterResource(R.drawable.ic_delete),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (confirmandoBorrado) {
+                AlertDialog(
+                    onDismissRequest = { confirmandoBorrado = false },
+                    title = { Text("¿Borrar todos los datos?") },
+                    text = {
+                        Text(
+                            "Se borrarán los libros, el audio convertido, el progreso " +
+                                "y los marcadores. Esta acción no se puede deshacer.",
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                confirmandoBorrado = false
+                                onBorrarTodosLosDatos()
+                            },
+                        ) { Text("Borrar todo") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmandoBorrado = false }) { Text("Cancelar") }
+                    },
                 )
             }
         }

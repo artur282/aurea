@@ -170,6 +170,9 @@ internal fun ContenidoVoces(
     modifier: Modifier = Modifier,
 ) {
     var soloInstaladas by rememberSaveable { mutableStateOf(false) }
+    val visiblesOnline = state.catalogoOnlineVisible.filter {
+        !soloInstaladas || it.instalada
+    }
 
     LazyColumn(
         modifier = modifier
@@ -227,6 +230,19 @@ internal fun ContenidoVoces(
                 acciones = accionesOnline,
             )
         }
+        items(
+            items = visiblesOnline,
+            key = { "online-${it.voz.id}" },
+        ) { estado ->
+            TarjetaVozRemota(
+                estado = estado,
+                muestraSonando = state.muestraSonando,
+                vocesEnPaquete = state.catalogoRemoto.count {
+                    it.voz.packageId == estado.voz.packageId
+                },
+                acciones = accionesOnline,
+            )
+        }
     }
 }
 
@@ -264,7 +280,7 @@ private fun CabeceraVoces(
                 )
             }
         }
-        BotonPrimario(
+        BotonTonal(
             texto = "Importar voz",
             onClick = onImportar,
             icono = painterResource(R.drawable.ic_upload_file),
@@ -565,17 +581,6 @@ private fun SeccionVocesOnline(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
-            visibles.forEach { estado ->
-                TarjetaVozRemota(
-                    estado = estado,
-                    muestraSonando = state.muestraSonando,
-                    vocesEnPaquete = state.catalogoRemoto.count {
-                        it.voz.packageId == estado.voz.packageId
-                    },
-                    acciones = acciones,
-                )
-            }
         }
     }
 }
@@ -603,6 +608,7 @@ private fun FilaDeChipsOnline(
             onClick = {
                 acciones.onPais(null)
                 acciones.onGenero(null)
+                acciones.onBuscar("")
                 onSoloInstaladas(false)
             },
         )

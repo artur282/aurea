@@ -68,6 +68,8 @@ import com.artur282.aurea.colecciones.PantallaColecciones
 import com.artur282.aurea.conversion.ColaGlobalViewModel
 import com.artur282.aurea.conversion.PantallaColaGlobal
 import com.artur282.aurea.conversion.PantallaConversion
+import com.artur282.aurea.data.BookSort
+import com.artur282.aurea.data.LibraryFilter
 import com.artur282.aurea.data.settings.AjustesDeAudio
 import com.artur282.aurea.data.settings.AjustesDeLectura
 import com.artur282.aurea.data.settings.AjustesDeReproduccion
@@ -92,6 +94,7 @@ import com.artur282.aurea.ui.ajustes.PantallaDiccionario
 import com.artur282.aurea.voz.PantallaVoces
 import com.artur282.aurea.voz.PantallaVoz
 import com.artur282.aurea.voz.VocesViewModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Destino del shell. `bookId` viaja como argumento de ruta. */
@@ -426,9 +429,28 @@ fun AureaAppShell(
                         alcance.launch { app.settings.setDobleToqueBluetooth(activo) }
                     },
                     onAbrirDiccionario = { navController.ir(Ruta.Diccionario) },
-                    onAbrirVoz = { navController.ir(Ruta.VozAvanzado) },
-                    onAbrirConversion = { navController.ir(Ruta.ConversionAvanzado) },
                     onAbrirAlmacenamiento = { navController.ir(Ruta.Almacenamiento) },
+                    onRepetirOnboarding = {
+                        alcance.launch {
+                            app.settings.setPrimerArranqueCompletado(false)
+                        }
+                    },
+                    onBorrarTodosLosDatos = {
+                        alcance.launch {
+                            app.playbackConnectionIfStarted?.stop()
+                            val filas = app.books.observeLibrary(
+                                sort = BookSort.RECENT,
+                                filter = LibraryFilter.TODOS,
+                                query = null,
+                            ).first()
+                            filas.forEach { fila ->
+                                val book = fila.book
+                                app.conversionQueue.cancelBook(book.id)
+                                app.bookDataCleaner.delete(book)
+                                app.books.delete(book.id)
+                            }
+                        }
+                    },
                 )
             }
             composable(Rutas.ALMACENAMIENTO) {

@@ -39,6 +39,32 @@ interface CollectionDao {
     )
     fun observeCollectionsForBook(bookId: String): Flow<List<CollectionEntity>>
 
+    @Query(
+        """
+        SELECT b.* FROM books b
+        INNER JOIN book_collections bc ON bc.bookId = b.id
+        WHERE bc.collectionId = :collectionId
+        ORDER BY b.title COLLATE NOCASE ASC
+        """,
+    )
+    fun observeBooksForCollection(collectionId: Long): Flow<List<BookEntity>>
+
+    @Query(
+        """
+        SELECT b.* FROM books b
+        INNER JOIN book_tags bt ON bt.bookId = b.id
+        WHERE bt.tagId = :tagId
+        ORDER BY b.title COLLATE NOCASE ASC
+        """,
+    )
+    fun observeBooksForTag(tagId: Long): Flow<List<BookEntity>>
+
+    @Query("UPDATE collections SET name = :name WHERE id = :id")
+    suspend fun renameCollection(id: Long, name: String): Int
+
+    @Query("UPDATE tags SET name = :name WHERE id = :id")
+    suspend fun renameTag(id: Long, name: String): Int
+
     @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE ASC")
     fun observeTags(): Flow<List<TagEntity>>
 

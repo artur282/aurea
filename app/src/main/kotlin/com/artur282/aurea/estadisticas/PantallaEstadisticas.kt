@@ -82,6 +82,15 @@ internal fun ContenidoEstadisticas(
         EsqueletoEstadisticas(modifier)
         return
     }
+    if (state.stats.totalMs == 0L && state.stats.historial.isEmpty()) {
+        EstadoVacio(
+            icono = androidx.compose.ui.res.painterResource(R.drawable.ic_headphones),
+            titulo = "Todavía no hay actividad",
+            texto = "Escuchá un capítulo y tus horas aparecerán acá.",
+            modifier = modifier.fillMaxSize(),
+        )
+        return
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),

@@ -205,13 +205,16 @@ private fun TarjetaAgregados(state: DiagnosticoUiState) {
             modifier = Modifier.padding(top = 10.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            FilaDeDato("RTF medio", rtfLegible(state.resumen.meanRtf))
-            FilaDeDato("Mejor RTF", rtfLegible(state.resumen.minRtf))
-            FilaDeDato("Peor RTF", rtfLegible(state.resumen.maxRtf))
+            FilaDeDato("Velocidad media (RTF)", rtfLegible(state.resumen.meanRtf))
+            FilaDeDato("Más rápida (RTF)", rtfLegible(state.resumen.minRtf))
+            FilaDeDato("Más lenta (RTF)", rtfLegible(state.resumen.maxRtf))
             FilaDeDato("Audio total", duracionDeConversion(state.resumen.totalAudioMs))
             FilaDeDato("Pared total", duracionDeConversion(state.resumen.totalWallMs))
-            FilaDeDato("Heap pico", memoriaDeBytes(state.heapPicoBytes))
-            FilaDeDato("Nativo pico", state.nativoPicoBytes?.let(::memoriaDeBytes) ?: SIN_DATO)
+            FilaDeDato("Memoria Java (pico)", memoriaDeBytes(state.heapPicoBytes))
+            FilaDeDato(
+                "Memoria nativa (pico)",
+                state.nativoPicoBytes?.let(::memoriaDeBytes) ?: SIN_DATO,
+            )
         }
     }
 }
