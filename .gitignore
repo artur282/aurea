@@ -40,3 +40,11 @@ release-signing.txt
 
 # --- Caché de scripts de assets (regenerable, herramienta: tools/) ---
 tools/.cache-iconos/
+
+# --- Investigación y tracking local (nunca al repo público) ---
+# Documentos de trabajo ODD: se viven en disco, no se suben.
+odd/
+# Índice generado de skills para agentes.
+.atl/
+# Paquete de skills de Android descargado desde el CLI.
+android-skills.zip

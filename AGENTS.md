@@ -74,6 +74,7 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
    - Push permitido sin pedir autorización previa (no hace falta que el usuario lo indique en cada caso). En proyectos bajo `/home/arthur/Documentos/Desarrollo/trabajo` seguí pidiendo autorización antes de pushear.
    - **La issue se abre antes de empezar la feature** y se cierra cuando sus cambios ya están subidos a `main`; el commit la referencia. Este proyecto está en `/home/arthur/Documentos/Desarrollo/personal`, así que toda feature commiteada y pusheada va ligada a una issue: créala primero si no existe.
    - **El release se publica al cerrar las issues de una sesión.** Cuando la última issue de la sesión queda cerrada se corta la versión: bump de `versionCode`/`versionName`, tag `vX.Y.Z`, APK release firmado arm64-v8a y GitHub Release con notas. Una sesión no se considera terminada sin su release.
+   - **Investigación y tracking local NUNCA se suben.** `odd/tasks/*.md` (documentos ODD), `.atl/`, `android-skills.zip` y cualquier borrador de investigación viven en disco y están en `.gitignore`. Si hace falta dejar constancia de una decisión para el repo, se escribe en `docs/` o en `INVESTIGACION.md`; el documento de trabajo no se commitea.
    - Mensaje en castellano (Conventional Commits).
 3. Docs en español; código e identificadores en inglés (salvo paquetes de dominio ya en español en `:app`/`:core`).
 4. Los docs se actualizan en el mismo commit que el código que invalidan.
