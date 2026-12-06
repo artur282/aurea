@@ -28,7 +28,7 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 - Build: `./gradlew assembleDebug` · por módulo: `:app:assembleDebug`, `:app:installDebug`.
 - Tests JVM: `./gradlew :core:test` (corpus opcional con `AUREA_EPUB_CORPUS`). Instrumentados: `connectedDebugAndroidTest` (requiere dispositivo).
 - Dispositivo: `adb devices` · `adb shell am start -n com.artur282.aurea/.MainActivity` · `adb logcat AureaApp:V *:S`.
-- CLI android (Linux: `~/.local/bin/android`; Windows: `%USERPROFILE%\AppData\AndroidCLI`): `android emulator start --cold --headless lite_phone_36`, `android run --apks app/build/outputs/apk/debug/app-debug.apk`, `android screen capture`, `android layout --pretty`. Ver la sección «Banco de pruebas» abajo.
+- CLI android (Linux: `~/.local/bin/android`; Windows: `%USERPROFILE%\AppData\AndroidCLI`): `android emulator start --cold --headless lite_phone_37`, `android run --apks app/build/outputs/apk/debug/app-debug.apk`, `android screen capture`, `android layout --pretty`. Ver la sección «Banco de pruebas» abajo.
 - Detalles y knobs de tests: `docs/runbook-s23.md` e `inicio.md`.
 
 ## Banco de pruebas: Android CLI + AVD liviano (2026-11-28)
@@ -37,12 +37,13 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 
 - **CLI instalada y verificada:** `curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash` → `~/.local/bin/android` (v1.1.16919734). `android init` instala el skill `android-cli`; `android skills add --all` trae los 42 skills oficiales de `https://github.com/android/skills`. Referencia: `https://developer.android.com/tools/agents/android-cli`.
 - **APK para emulador:** el debug por defecto solo trae `arm64-v8a`; para el AVD hay que compilar `./gradlew :app:assembleDebug -Paurea.debugAbis=x86_64` (si no, la síntesis sherpa-onnx no carga). Para el S23 se usa el APK normal.
-- **AVD liviano `lite_phone_36`:** imagen `system-images/android-36/google_apis/x86_64` (**Google APIs, sin Play Store**), `PlayStore.enabled=false`, `hw.gpu.mode=swiftshader`, `hw.ramSize=1536`, `showDeviceFrame=no`. El emulador eleva la RAM a **2560 MB** y gasta ~3,6 GB de RSS; con la imagen `android-37.0/google_apis` sube a 4096 MB y con `google_apis_playstore` a 4096 MB + GPU `auto`, que en este host de 14 GB dio ANR de System UI. API 36 coincide con el `targetSdk`.
+- **AVD liviano `lite_phone_37`:** imagen `system-images/android-37.0/google_apis/x86_64` (**Google APIs, sin Play Store**), `PlayStore.enabled=false`, `hw.gpu.mode=swiftshader`, `hw.ramSize=1536`, `showDeviceFrame=no`. El emulador eleva la RAM a **2560 MB** y gasta ~3,6 GB de RSS; con `google_apis_playstore` sube a 4096 MB + GPU `auto`, que en este host de 14 GB dio ANR de System UI.
+  **`lite_phone_36` ya no arranca:** la imagen `system-images/android-36/google_apis/x86_64` **no está en el SDK** (solo quedó `android-37.0`), su `config.ini` apunta a un directorio inexistente y el emulador aborta con «Broken AVD system path». API 37 no coincide con el `targetSdk` 36, pero es la única imagen instalada y sirve igual para el repaso visual.
 - **Arranque / parada (la CLI espera a que bootee):**
   ```bash
   android emulator list
-  android emulator start --cold --headless lite_phone_36
-  android emulator stop lite_phone_36
+  android emulator start --cold --headless lite_phone_37
+  android emulator stop lite_phone_37
   ```
 - **Flujo funcional con la CLI** (comandos usados de verdad en este repo):
   ```bash
@@ -67,11 +68,12 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 
 1. `:core` no toca `android.*` · sin ffmpeg-kit · sin OCR en v1 · sin `MANAGE_EXTERNAL_STORAGE` · cero red durante conversión y playback (inicio.md §5).
 2. **Git:**
+   - **Se trabaja sólo en `main`.** No se abren ramas por feature: cada cambio entra directo a `main`.
+   - **Commits pequeños por feature.** Varios commits por feature, cada uno un paso coherente —un comportamiento con sus tests y docs, un fix, un ajuste de UI— para tener múltiples puntos de control en vez de un commit gigante al final.
    - Commits y pushes permitidos; cada commit y push debe basarse en una feature, sin mezclar cambios no relacionados.
    - Push permitido sin pedir autorización previa (no hace falta que el usuario lo indique en cada caso). En proyectos bajo `/home/arthur/Documentos/Desarrollo/trabajo` seguí pidiendo autorización antes de pushear.
-   - Cada feature se crea con su issue antes de commitear; el commit referencia esa issue.
+   - **La issue se abre antes de empezar la feature** y se cierra cuando sus cambios ya están subidos a `main`; el commit la referencia. Este proyecto está en `/home/arthur/Documentos/Desarrollo/personal`, así que toda feature commiteada y pusheada va ligada a una issue: créala primero si no existe.
    - **Todo merge a `main` dispara un release inmediato:** bump de `versionCode`/`versionName`, tag `vX.Y.Z`, APK release firmado arm64-v8a y GitHub Release con notas. El merge no se considera terminado sin release.
-   - Este proyecto está en `/home/arthur/Documentos/Desarrollo/personal`: toda feature commiteada y pusheada debe estar ligada a una issue; créala primero si no existe.
    - Mensaje en castellano (Conventional Commits).
 3. Docs en español; código e identificadores en inglés (salvo paquetes de dominio ya en español en `:app`/`:core`).
 4. Los docs se actualizan en el mismo commit que el código que invalidan.
