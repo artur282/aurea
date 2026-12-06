@@ -8,6 +8,10 @@ import java.io.File
  * libro y la voz por defecto de Ajustes y delega el orden en
  * [VoiceResolver.select].
  *
+ * Los ids pueden ser Kokoro (`paquete:sid`) o VITS/Piper (`paquete`, con
+ * speaker 0): [VoiceResolver] resuelve ambos layouts y devuelve el [TtsConfig]
+ * que el motor necesita.
+ *
  * Las consultas son lambdas `suspend` para que el Worker las cablee contra los
  * repositorios reales y los tests JVM las sustituyan por dobles deterministas.
  */

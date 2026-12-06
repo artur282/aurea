@@ -2,6 +2,9 @@ package com.artur282.aurea.voz
 
 import com.artur282.aurea.data.VoiceEntity
 import com.artur282.aurea.tts.KokoroSpanishVoices
+import com.artur282.aurea.tts.TtsConfig
+import com.artur282.aurea.voz.catalogo.FAMILIA_KOKORO
+import com.artur282.aurea.voz.catalogo.FAMILIA_PIPER
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,7 +14,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Contrato del catálogo instalado: un paquete Kokoro da tres voces españolas. */
+/**
+ * Contrato del catálogo instalado: un paquete Kokoro da tres voces españolas y
+ * un paquete VITS/Piper da una sola voz monohablante.
+ */
 class VoiceCatalogTest {
 
     @get:Rule
@@ -29,6 +35,59 @@ class VoiceCatalogTest {
         assertTrue(voces.all { it.sizeBytes == esperado })
         assertTrue(voces.all { it.language == "es" })
         assertEquals(KokoroSpanishVoices.ALL.map { it.speakerId }, voces.map { it.speakerId })
+        assertTrue(voces.all { it.family == FAMILIA_KOKORO })
+    }
+
+    @Test
+    fun `un paquete VITS da una fila instalada monohablante y de familia Piper`() {
+        val root = temporaryFolder.newFolder("voices")
+        val carpeta = "vits-piper-es_ES-davefx-medium-int8"
+        val esperado = crearPaqueteVits(root, carpeta)
+
+        val voz = VoiceCatalog.scan(listOf(root), emptyMap()).single()
+
+        assertEquals(carpeta, voz.id)
+        assertEquals("Piper · " + carpeta, voz.name)
+        assertEquals("es-ES", voz.language)
+        assertEquals(esperado, voz.sizeBytes)
+        assertEquals(TtsConfig.VITS_SPEAKER_ID, voz.speakerId)
+        assertTrue(voz.installed)
+        assertEquals(FAMILIA_PIPER, voz.family)
+    }
+
+    @Test
+    fun `la fila de room aporta nombre e idioma a una voz VITS`() {
+        val root = temporaryFolder.newFolder("voices")
+        val carpeta = "vits-piper-es_MX-ald-medium-int8"
+        crearPaqueteVits(root, carpeta)
+        val fila = VoiceEntity(
+            id = carpeta, name = "Ald (México)", language = "es-MX",
+            sizeBytes = 1, speakerId = 0, installedAt = 7,
+        )
+
+        val voz = VoiceCatalog.scan(listOf(root), mapOf(carpeta to fila)).single()
+
+        assertEquals("Ald (México)", voz.name)
+        assertEquals("es-MX", voz.language)
+        assertEquals(0, voz.speakerId)
+        assertEquals(FAMILIA_PIPER, voz.family)
+    }
+
+    @Test
+    fun `Kokoro y VITS conviven en la misma raiz`() {
+        val root = temporaryFolder.newFolder("voices")
+        crearPaquete(root, "kokoro-int8-multi-lang-v1_0")
+        crearPaqueteVits(root, "vits-piper-es_ES-carlfm-x_low-int8")
+
+        val voces = VoiceCatalog.scan(listOf(root), emptyMap())
+
+        assertEquals(4, voces.size)
+        assertEquals(3, voces.count { it.family == FAMILIA_KOKORO })
+        assertEquals(
+            listOf("vits-piper-es_ES-carlfm-x_low-int8"),
+            voces.filter { it.family == FAMILIA_PIPER }.map { it.id },
+        )
+        assertTrue(voces.all { it.installed })
     }
 
     @Test
@@ -41,16 +100,18 @@ class VoiceCatalogTest {
 
         assertFalse(voz.installed)
         assertEquals("voz-a-medias", voz.id)
+        assertEquals(FAMILIA_KOKORO, voz.family)
     }
 
     @Test
     fun `las entradas ocultas como el staging no son voces`() {
         val root = temporaryFolder.newFolder("voices")
         crearPaquete(root, "kokoro")
+        crearPaqueteVits(root, "vits-piper-es_ES-davefx-medium-int8")
         File(root, ".import").mkdirs()
         File(root, ".oculta").mkdirs()
 
-        assertEquals(3, VoiceCatalog.scan(listOf(root), emptyMap()).size)
+        assertEquals(4, VoiceCatalog.scan(listOf(root), emptyMap()).size)
     }
 
     @Test
@@ -85,6 +146,19 @@ class VoiceCatalogTest {
     }
 
     @Test
+    fun `si una voz VITS se repite entre raices gana la primera`() {
+        val preferida = temporaryFolder.newFolder("filesDir")
+        val externa = temporaryFolder.newFolder("mediaDir")
+        val esperado = crearPaqueteVits(preferida, "vits-piper-es_MX-ald-medium-int8", bytesModelo = 128)
+        crearPaqueteVits(externa, "vits-piper-es_MX-ald-medium-int8", bytesModelo = 4096)
+
+        val voces = VoiceCatalog.scan(listOf(preferida, externa), emptyMap())
+
+        assertEquals(1, voces.size)
+        assertEquals(esperado, voces.single().sizeBytes)
+    }
+
+    @Test
     fun `borrar una voz borra el paquete compartido en todas las raices`() {
         val raizA = temporaryFolder.newFolder("a")
         val raizB = temporaryFolder.newFolder("b")
@@ -99,6 +173,16 @@ class VoiceCatalogTest {
         assertFalse(File(raizB, "kokoro").exists())
         assertTrue(centinela.isDirectory)
         assertFalse(VoiceCatalog.deleteDirectories(listOf(raizA), ".."))
+    }
+
+    @Test
+    fun `borrar una voz VITS usa el nombre de la carpeta`() {
+        val raiz = temporaryFolder.newFolder("voices")
+        val carpeta = "vits-piper-es_ES-davefx-medium-int8"
+        crearPaqueteVits(raiz, carpeta)
+
+        assertTrue(VoiceCatalog.deleteDirectories(listOf(raiz), carpeta))
+        assertFalse(File(raiz, carpeta).exists())
     }
 
     @Test
@@ -130,6 +214,17 @@ class VoiceCatalogTest {
         val directorio = File(root, nombre).apply { mkdirs() }
         File(directorio, "model.int8.onnx").writeBytes(ByteArray(bytesModelo))
         File(directorio, "voices.bin").writeBytes(ByteArray(64))
+        File(directorio, "tokens.txt").writeBytes(ByteArray(512))
+        File(directorio, "espeak-ng-data/datos.bin").apply {
+            parentFile.mkdirs()
+            writeBytes(ByteArray(1024))
+        }
+        return VoiceCatalog.sizeInBytes(directorio)
+    }
+
+    private fun crearPaqueteVits(root: File, nombre: String, bytesModelo: Int = 4096): Long {
+        val directorio = File(root, nombre).apply { mkdirs() }
+        File(directorio, "model.onnx").writeBytes(ByteArray(bytesModelo))
         File(directorio, "tokens.txt").writeBytes(ByteArray(512))
         File(directorio, "espeak-ng-data/datos.bin").apply {
             parentFile.mkdirs()

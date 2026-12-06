@@ -56,6 +56,36 @@ class MetadatosDeVozTest {
     }
 
     @Test
+    fun `el pais se encuentra tras el prefijo completo del asset`() {
+        assertEquals("es-ES", MetadatosDeVoz.paisDeId("vits-piper-es_ES-sharvard-medium-int8"))
+        assertEquals("es-MX", MetadatosDeVoz.paisDeId("vits-piper-es_MX-ald-medium-int8"))
+        assertEquals("es-ES", MetadatosDeVoz.idiomaDeId("vits-piper-es_ES-davefx-medium-int8"))
+    }
+
+    @Test
+    fun `el nombre corto del asset ignora el prefijo y la calidad`() {
+        assertEquals("sharvard", MetadatosDeVoz.nombreDeId("vits-piper-es_ES-sharvard-medium-int8"))
+        assertEquals("carlfm", MetadatosDeVoz.nombreDeId("vits-piper-es_ES-carlfm-x_low-int8"))
+        assertNull(MetadatosDeVoz.nombreDeId("kokoro-int8-multi-lang-v1_0"))
+    }
+
+    @Test
+    fun `el genero tambien se cuida con el id completo del asset`() {
+        assertEquals(
+            GeneroDeVoz.HOMBRE,
+            MetadatosDeVoz.generoDeId("vits-piper-es_ES-davefx-medium-int8"),
+        )
+        assertEquals(
+            GeneroDeVoz.HOMBRE,
+            MetadatosDeVoz.generoDeId("vits-piper-es_ES-carlfm-x_low-int8"),
+        )
+        assertEquals(
+            GeneroDeVoz.SIN_DATO,
+            MetadatosDeVoz.generoDeId("vits-piper-es_ES-sharvard-medium-int8"),
+        )
+    }
+
+    @Test
     fun `las etiquetas del genero son las de la UI`() {
         assertEquals("Hombre", GeneroDeVoz.HOMBRE.etiqueta)
         assertEquals("Mujer", GeneroDeVoz.MUJER.etiqueta)

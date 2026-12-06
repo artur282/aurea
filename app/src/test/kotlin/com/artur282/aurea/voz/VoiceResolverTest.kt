@@ -2,6 +2,7 @@ package com.artur282.aurea.voz
 
 import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.tts.TtsConfig
+import com.artur282.aurea.tts.TtsKind
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,6 +77,54 @@ class VoiceResolverTest {
     }
 
     @Test
+    fun `un id Kokoro paquete dos puntos sid resuelve ese hablante`() {
+        val roots = listOf(root("files"))
+        paqueteEn(roots[0], "kokoro")
+
+        val config = VoiceResolver.findInstalled(roots, "kokoro:53")
+
+        assertEquals(TtsKind.KOKORO, config?.kind)
+        assertEquals(53, config?.speakerId)
+    }
+
+    @Test
+    fun `un id VITS sin sufijo resuelve el paquete con hablante cero`() {
+        val roots = listOf(root("files"))
+        paqueteVitsEn(roots[0], VITS_ID)
+
+        val config = VoiceResolver.findInstalled(roots, VITS_ID)
+
+        assertEquals(TtsKind.VITS, config?.kind)
+        assertEquals(TtsConfig.VITS_SPEAKER_ID, config?.speakerId)
+        assertEquals(VITS_ID, config?.modelPath?.parentFile?.name)
+    }
+
+    @Test
+    fun `un id VITS con sufijo cero tambien resuelve`() {
+        val roots = listOf(root("files"))
+        paqueteVitsEn(roots[0], VITS_ID)
+
+        assertEquals(TtsKind.VITS, VoiceResolver.findInstalled(roots, "$VITS_ID:0")?.kind)
+    }
+
+    @Test
+    fun `un id VITS con otro sufijo no resuelve`() {
+        val roots = listOf(root("files"))
+        paqueteVitsEn(roots[0], VITS_ID)
+
+        assertNull(VoiceResolver.findInstalled(roots, "$VITS_ID:3"))
+        assertNull(VoiceResolver.findInstalled(roots, "$VITS_ID:28"))
+    }
+
+    @Test
+    fun `la primera instalada puede ser una voz VITS`() {
+        val roots = listOf(root("files"))
+        paqueteVitsEn(roots[0], VITS_ID)
+
+        assertEquals(TtsKind.VITS, VoiceResolver.select(roots, null, null)?.kind)
+    }
+
+    @Test
     fun `la seleccion consulta la voz del libro y cae a la predeterminada si falla`() = runBlocking {
         val roots = listOf(root("files"))
         paqueteEn(roots[0], "defecto")
@@ -108,12 +157,34 @@ class VoiceResolverTest {
         assertEquals(VOZ_DEFECTO, nombreDe(elegida))
     }
 
+    @Test
+    fun `la seleccion resuelve una voz VITS por defecto`() = runBlocking {
+        val roots = listOf(root("files"))
+        paqueteVitsEn(roots[0], VITS_ID)
+
+        val elegida = VoiceSelection(
+            roots = roots,
+            voiceIdForBook = { null },
+            defaultVoiceId = { VITS_ID },
+        ).select(null)
+
+        assertEquals(TtsKind.VITS, elegida?.kind)
+        assertEquals(VITS_ID, elegida?.modelPath?.parentFile?.name)
+    }
+
     private fun root(name: String): File = temporaryFolder.newFolder(name)
 
     private fun paqueteEn(root: File, nombre: String) {
         val paquete = File(root, nombre).apply { mkdirs() }
         File(paquete, "model.int8.onnx").writeText("modelo")
         File(paquete, "voices.bin").writeBytes(byteArrayOf(1, 2, 3))
+        File(paquete, "tokens.txt").writeText("tokens")
+        File(paquete, "espeak-ng-data").mkdirs()
+    }
+
+    private fun paqueteVitsEn(root: File, nombre: String) {
+        val paquete = File(root, nombre).apply { mkdirs() }
+        File(paquete, "model.onnx").writeText("modelo")
         File(paquete, "tokens.txt").writeText("tokens")
         File(paquete, "espeak-ng-data").mkdirs()
     }
@@ -126,5 +197,6 @@ class VoiceResolverTest {
         const val VOZ_LIBRO = "libro:" + "29"
         const val VOZ_DEFECTO = "defecto:" + "53"
         const val VOZ_PRIMERA = "primera:" + "28"
+        const val VITS_ID = "vits-piper-es_ES-davefx-medium-int8"
     }
 }

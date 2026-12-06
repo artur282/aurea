@@ -1,9 +1,11 @@
 package com.artur282.aurea.voz
 
+import com.artur282.aurea.tts.TtsKind
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -11,8 +13,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Pruebas JVM de la parte pura de [VoiceImporter]: saneado de rutas SAF y
- * intercambio no destructivo de la carpeta de destino.
+ * Pruebas JVM de la parte pura de [VoiceImporter]: saneado de rutas SAF,
+ * validación de los layouts Kokoro y VITS/Piper e intercambio no destructivo
+ * de la carpeta de destino.
  */
 class VoiceImporterUnitTest {
 
@@ -123,34 +126,31 @@ class VoiceImporterUnitTest {
     }
 
     @Test
-    fun `la validacion de voz acepta las cuatro piezas`() {
-        assertEquals(
-            emptyList<String>(),
-            missingVoicePieces(
-                listOf(
-                    VoiceEntry("model.int8.onnx", isDirectory = false),
-                    VoiceEntry("voices.bin", isDirectory = false),
-                    VoiceEntry("tokens.txt", isDirectory = false),
-                    VoiceEntry("espeak-ng-data", isDirectory = true),
-                ),
-            ),
-        )
+    fun `la validacion acepta Kokoro con sus cuatro piezas`() {
+        val pieces = listOf(model(), voices(), tokens(), espeak())
+
+        assertEquals(emptyList<String>(), missingVoicePieces(pieces))
+        assertEquals(TtsKind.KOKORO, detectVoiceKind(pieces))
     }
 
     @Test
-    fun `la validacion nombra la pieza que falta`() {
-        val model = VoiceEntry("model.int8.onnx", isDirectory = false)
-        val voices = VoiceEntry("voices.bin", isDirectory = false)
-        val tokens = VoiceEntry("tokens.txt", isDirectory = false)
-        val espeak = VoiceEntry("espeak-ng-data", isDirectory = true)
+    fun `la validacion acepta VITS sin voices bin`() {
+        val pieces = listOf(model(), tokens(), espeak())
 
-        assertEquals(listOf("el modelo .onnx", "voices.bin"), missingVoicePieces(listOf(tokens, espeak)))
-        assertEquals(listOf("voices.bin", "tokens.txt"), missingVoicePieces(listOf(model, espeak)))
-        assertEquals(listOf("voices.bin", "espeak-ng-data/"), missingVoicePieces(listOf(model, tokens)))
+        assertEquals(emptyList<String>(), missingVoicePieces(pieces))
+        assertEquals(TtsKind.VITS, detectVoiceKind(pieces))
+    }
+
+    @Test
+    fun `la validacion nombra la pieza comun que falta`() {
+        assertEquals(listOf("el modelo .onnx", "tokens.txt"), missingVoicePieces(listOf(espeak())))
+        assertEquals(listOf("tokens.txt"), missingVoicePieces(listOf(model(), espeak())))
+        assertEquals(listOf("espeak-ng-data/"), missingVoicePieces(listOf(model(), tokens())))
         assertEquals(
-            listOf("el modelo .onnx", "voices.bin", "tokens.txt", "espeak-ng-data/"),
+            listOf("el modelo .onnx", "tokens.txt", "espeak-ng-data/"),
             missingVoicePieces(emptyList()),
         )
+        assertNull(detectVoiceKind(listOf(model(), tokens())))
     }
 
     @Test
@@ -169,4 +169,9 @@ class VoiceImporterUnitTest {
             ),
         )
     }
+
+    private fun model() = VoiceEntry("model.int8.onnx", isDirectory = false)
+    private fun voices() = VoiceEntry("voices.bin", isDirectory = false)
+    private fun tokens() = VoiceEntry("tokens.txt", isDirectory = false)
+    private fun espeak() = VoiceEntry("espeak-ng-data", isDirectory = true)
 }

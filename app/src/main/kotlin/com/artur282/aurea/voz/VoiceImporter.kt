@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
+import com.artur282.aurea.tts.TtsKind
 import java.io.File
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
@@ -35,12 +36,13 @@ data class VoiceImportProgress(
  * voz sobrevive a reinicios sin volver a pedir permiso.
  *
  * **Validación previa:** antes de copiar nada se comprueba que la raíz elegida
- * o uno de sus subdirectorios directos contiene las 4 piezas de Kokoro
- * (`.onnx`, `voices.bin`, `tokens.txt`, `espeak-ng-data/`); si faltan, falla con un mensaje que las
- * nombra en vez de copiar una carpeta enorme y equivocada. Si la voz está un
- * nivel más abajo (p. ej. se eligió `Download/`), se importa esa subcarpeta
- * para que el destino sea directamente una voz resoluble por
- * [com.artur282.aurea.tts.VoiceFiles].
+ * o uno de sus subdirectorios directos contiene las piezas comunes de una voz
+ * (`.onnx`, `tokens.txt` y `espeak-ng-data/`); `voices.bin` es opcional y su
+ * presencia marca Kokoro, mientras que su ausencia marca VITS/Piper. Si
+ * faltan, falla con un mensaje que las nombra en vez de copiar una carpeta
+ * enorme y equivocada. Si la voz está un nivel más abajo (p. ej. se eligió
+ * `Download/`), se importa esa subcarpeta para que el destino sea directamente
+ * una voz resoluble por [com.artur282.aurea.tts.VoiceFiles].
  *
  * **Escritura segura:** la copia va a un directorio temporal dentro de
  * `voices/.import/` y sólo al completarse se intercambia por el destino con
@@ -108,14 +110,15 @@ class VoiceImporter(
     }
 
     /**
-     * Carpeta que contiene las 4 piezas: la raíz elegida o, si la voz está un
-     * nivel más abajo, la primera subcarpeta directa que las tiene.
+     * Carpeta que contiene las piezas de una voz (Kokoro o VITS/Piper): la
+     * raíz elegida o, si la voz está un nivel más abajo, la primera subcarpeta
+     * directa que las tiene.
      */
     private fun locateVoiceDirectory(tree: DocumentFile): DocumentFile? {
-        if (missingVoicePieces(entriesOf(tree)).isEmpty()) return tree
+        if (detectVoiceKind(entriesOf(tree)) != null) return tree
         return tree.listFiles()
             .filter { it.isDirectory }
-            .firstOrNull { missingVoicePieces(entriesOf(it)).isEmpty() }
+            .firstOrNull { detectVoiceKind(entriesOf(it)) != null }
     }
 
     private fun missingVoiceMessage(tree: DocumentFile): String {
@@ -234,7 +237,6 @@ private const val VOICES_FILE_NAME = "voices.bin"
 private const val TOKENS_FILE_NAME = "tokens.txt"
 private const val ESPEAK_DIR_NAME = "espeak-ng-data"
 private const val MODEL_PIECE_LABEL = "el modelo .onnx"
-private const val VOICES_PIECE_LABEL = "voices.bin"
 private const val TOKENS_PIECE_LABEL = "tokens.txt"
 private const val ESPEAK_PIECE_LABEL = "espeak-ng-data/"
 
@@ -263,19 +265,18 @@ internal fun isSafePathSegment(segment: String): Boolean =
 internal data class VoiceEntry(val name: String, val isDirectory: Boolean)
 
 /**
- * Piezas que le faltan a [entries] para ser un paquete Kokoro completo; lista
- * vacía si están las 4. Los nombres deben coincidir en tipo (`tokens.txt` como
- * directorio no cuenta) y las entradas ocultas se ignoran, igual que en
- * `VoiceFiles`.
+ * Piezas comunes que le faltan a [entries] para ser un paquete TTS completo;
+ * lista vacía si están el modelo `.onnx`, `tokens.txt` y
+ * `espeak-ng-data/`. `voices.bin` no se exige: es el marcador de Kokoro y su
+ * ausencia identifica un paquete VITS/Piper (ver [detectVoiceKind]). Los
+ * nombres deben coincidir en tipo (`tokens.txt` como directorio no cuenta) y
+ * las entradas ocultas se ignoran, igual que en `VoiceFiles`.
  */
 internal fun missingVoicePieces(entries: List<VoiceEntry>): List<String> {
     val visible = entries.filterNot { it.name.startsWith(".") }
     return buildList {
         if (visible.none { !it.isDirectory && it.name.endsWith(MODEL_EXTENSION, true) }) {
             add(MODEL_PIECE_LABEL)
-        }
-        if (visible.none { !it.isDirectory && it.name == VOICES_FILE_NAME }) {
-            add(VOICES_PIECE_LABEL)
         }
         if (visible.none { !it.isDirectory && it.name == TOKENS_FILE_NAME }) {
             add(TOKENS_PIECE_LABEL)
@@ -284,6 +285,18 @@ internal fun missingVoicePieces(entries: List<VoiceEntry>): List<String> {
             add(ESPEAK_PIECE_LABEL)
         }
     }
+}
+
+/**
+ * Familia de la voz que representan [entries], o null si no es un paquete
+ * completo. `voices.bin` marca Kokoro; sin él, un paquete con las piezas
+ * comunes es VITS/Piper. Misma regla que `VoiceFiles.detectKind`.
+ */
+internal fun detectVoiceKind(entries: List<VoiceEntry>): TtsKind? {
+    if (missingVoicePieces(entries).isNotEmpty()) return null
+    val visible = entries.filterNot { it.name.startsWith(".") }
+    val hasStyles = visible.any { !it.isDirectory && it.name == VOICES_FILE_NAME }
+    return if (hasStyles) TtsKind.KOKORO else TtsKind.VITS
 }
 
 /**

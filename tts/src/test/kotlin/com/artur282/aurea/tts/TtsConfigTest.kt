@@ -5,11 +5,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
-/** validación de las 4 piezas del paquete Kokoro y del hablante elegido. */
+/** validación de las piezas, del hablante y del kind del paquete TTS. */
 class TtsConfigTest {
 
     @get:Rule
@@ -62,11 +63,12 @@ class TtsConfigTest {
         val config = configIn(voiceDir, speakerId = 29)
 
         assertTrue(config.modelPath.isFile)
-        assertTrue(config.voicesPath.isFile)
+        assertTrue(config.voicesPath?.isFile == true)
         assertTrue(config.tokensPath.isFile)
         assertTrue(config.espeakDataDir.isDirectory)
         assertEquals(29, config.speakerId)
         assertEquals("es", config.lang)
+        assertEquals(TtsKind.KOKORO, config.kind)
     }
 
     @Test
@@ -76,12 +78,61 @@ class TtsConfigTest {
         assertFailsWith<IllegalArgumentException> { configIn(voiceDir, speakerId = -1) }
     }
 
+    @Test
+    fun `un VITS valido no necesita voices bin y usa el hablante cero`() {
+        val voiceDir = createVoicePieces(voices = false)
+
+        val config = vitsConfigIn(voiceDir)
+
+        assertEquals(TtsKind.VITS, config.kind)
+        assertNull(config.voicesPath)
+        assertEquals(TtsConfig.VITS_SPEAKER_ID, config.speakerId)
+        assertEquals(TtsConfig.VITS_NOISE_SCALE, config.noiseScale)
+        assertEquals(TtsConfig.VITS_NOISE_SCALE_W, config.noiseScaleW)
+    }
+
+    @Test
+    fun `un VITS falla si falta una pieza comun y la nombra`() {
+        val voiceDir = createVoicePieces(voices = false, tokens = false)
+
+        val error = assertFailsWith<IllegalStateException> { vitsConfigIn(voiceDir) }
+
+        assertContains(error.message.orEmpty(), "VITS/Piper")
+        assertContains(error.message.orEmpty(), "tokens.txt")
+        assertContains(error.message.orEmpty(), File(voiceDir, TOKENS_NAME).absolutePath)
+    }
+
+    @Test
+    fun `un VITS exige el unico hablante cero`() {
+        val voiceDir = createVoicePieces(voices = false)
+
+        assertFailsWith<IllegalArgumentException> { vitsConfigIn(voiceDir, speakerId = 1) }
+    }
+
+    @Test
+    fun `un VITS no exige idioma porque lo fija espeak-ng-data`() {
+        val voiceDir = createVoicePieces(voices = false)
+
+        val config = vitsConfigIn(voiceDir).copy(lang = "")
+
+        assertEquals("", config.lang)
+    }
+
     private fun configIn(voiceDir: File, speakerId: Int = 28) = TtsConfig(
         modelPath = File(voiceDir, MODEL_NAME),
         voicesPath = File(voiceDir, VOICES_NAME),
         tokensPath = File(voiceDir, TOKENS_NAME),
         espeakDataDir = File(voiceDir, ESPEAK_DIR),
         speakerId = speakerId,
+    )
+
+    private fun vitsConfigIn(voiceDir: File, speakerId: Int = TtsConfig.VITS_SPEAKER_ID) = TtsConfig(
+        modelPath = File(voiceDir, MODEL_NAME),
+        voicesPath = null,
+        tokensPath = File(voiceDir, TOKENS_NAME),
+        espeakDataDir = File(voiceDir, ESPEAK_DIR),
+        speakerId = speakerId,
+        kind = TtsKind.VITS,
     )
 
     private fun createVoicePieces(

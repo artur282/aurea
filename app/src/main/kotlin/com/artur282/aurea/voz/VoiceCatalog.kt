@@ -3,11 +3,19 @@ package com.artur282.aurea.voz
 import android.content.Context
 import com.artur282.aurea.data.VoiceEntity
 import com.artur282.aurea.tts.KokoroSpanishVoices
+import com.artur282.aurea.tts.TtsKind
 import com.artur282.aurea.tts.VoiceFiles
+import com.artur282.aurea.voz.catalogo.FAMILIA_KOKORO
+import com.artur282.aurea.voz.catalogo.FAMILIA_PIPER
 import java.io.File
 import java.util.Locale
 
-/** Una voz del catalogo instalado. */
+/**
+ * Una voz del catalogo instalado.
+ *
+ * [family] etiqueta el motor para la UI: [FAMILIA_KOKORO] (default, las 3
+ * voces del paquete compartido) o [FAMILIA_PIPER] (un paquete por voz).
+ */
 data class VoiceInfo(
     val id: String,
     val name: String,
@@ -15,15 +23,21 @@ data class VoiceInfo(
     val sizeBytes: Long,
     val speakerId: Int?,
     val installed: Boolean,
+    val family: String = FAMILIA_KOKORO,
 )
 
 /** Criterio de orden de la lista de voces. */
 enum class VoiceOrder { NOMBRE, TAMANO }
 
 /**
- * Catalogo de voces instaladas: enumera las carpetas de VoiceResolver.roots,
- * valida el paquete Kokoro con VoiceFiles y da una voz por cada hablante
- * espanol que contiene (todas comparten el mismo modelo en disco).
+ * Catalogo de voces instaladas: enumera las carpetas de VoiceResolver.roots y
+ * valida cada paquete con VoiceFiles.
+ *
+ * - Kokoro: una fila por cada hablante espanol del paquete compartido
+ *   (`paquete:sid`), todas con el mismo modelo en disco.
+ * - VITS/Piper: una sola fila por paquete, monohablante (`speakerId` 0) y con
+ *   `id` igual al nombre de la carpeta.
+ * - Carpeta que no valida: una fila incompleta con el nombre de la carpeta.
  *
  * Room no es la verdad: es un indice que VocesViewModel reconcilia tras cada
  * importacion o borrado. Es puro sobre Files (JVM, sin android.*).
@@ -42,7 +56,7 @@ object VoiceCatalog {
         val voces = LinkedHashMap<String, VoiceInfo>()
         roots.forEach { root ->
             directoriosDe(root).forEach { directorio ->
-                val config = VoiceFiles.configIn(directorio)
+                val config = VoiceFiles.resolveIn(directorio)
                 if (config == null) {
                     if (directorio.name !in voces) {
                         val fila = known[directorio.name]
@@ -57,19 +71,36 @@ object VoiceCatalog {
                     }
                     return@forEach
                 }
-                KokoroSpanishVoices.ALL.forEach { hablante ->
-                    val id = KokoroSpanishVoices.idFor(directorio.name, hablante.speakerId)
-                    if (id in voces) return@forEach
-                    val fila = known[id]
-                    voces[id] = VoiceInfo(
-                        id = id,
-                        name = fila?.name?.takeIf { it.isNotBlank() }
-                            ?: "Kokoro · " + hablante.name,
-                        language = fila?.language ?: "es",
-                        sizeBytes = sizeInBytes(directorio),
-                        speakerId = hablante.speakerId,
-                        installed = true,
-                    )
+                when (config.kind) {
+                    TtsKind.KOKORO -> KokoroSpanishVoices.ALL.forEach { hablante ->
+                        val id = KokoroSpanishVoices.idFor(directorio.name, hablante.speakerId)
+                        if (id in voces) return@forEach
+                        val fila = known[id]
+                        voces[id] = VoiceInfo(
+                            id = id,
+                            name = fila?.name?.takeIf { it.isNotBlank() }
+                                ?: "Kokoro · " + hablante.name,
+                            language = fila?.language ?: "es",
+                            sizeBytes = sizeInBytes(directorio),
+                            speakerId = hablante.speakerId,
+                            installed = true,
+                            family = FAMILIA_KOKORO,
+                        )
+                    }
+                    TtsKind.VITS -> {
+                        val id = directorio.name
+                        if (id in voces) return@forEach
+                        val fila = known[id]
+                        voces[id] = VoiceInfo(
+                            id = id,
+                            name = fila?.name?.takeIf { it.isNotBlank() } ?: "Piper · " + id,
+                            language = fila?.language ?: languageTagFromId(id),
+                            sizeBytes = sizeInBytes(directorio),
+                            speakerId = config.speakerId,
+                            installed = true,
+                            family = FAMILIA_PIPER,
+                        )
+                    }
                 }
             }
         }

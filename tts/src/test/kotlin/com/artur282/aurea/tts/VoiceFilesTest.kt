@@ -3,12 +3,13 @@ package com.artur282.aurea.tts
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
-/** Resolución determinista del paquete Kokoro instalado y de su hablante. */
+/** Resolución determinista de los paquetes Kokoro y VITS instalados. */
 class VoiceFilesTest {
 
     @get:Rule
@@ -25,19 +26,47 @@ class VoiceFilesTest {
     }
 
     @Test
-    fun `devuelve null si faltan los voices`() {
+    fun `un paquete sin voices bin se detecta como VITS`() {
         val root = tempFolder.newFolder("voices")
-        createVoicePieces(tempFolder.newFolder("voices", "voz-rota"), voices = false)
+        val voiceDir = tempFolder.newFolder("voices", "vits-piper-es_ES-davefx-medium-int8")
+        createVoicePieces(voiceDir, voices = false)
 
-        assertNull(VoiceFiles.findIn(root))
+        assertEquals(TtsKind.VITS, VoiceFiles.detectKind(voiceDir))
+        val config = VoiceFiles.findIn(root)
+        assertNotNull(config)
+        assertEquals(TtsKind.VITS, config?.kind)
+        assertNull(config?.voicesPath)
+        assertEquals(TtsConfig.VITS_SPEAKER_ID, config?.speakerId)
+        assertEquals(voiceDir.name, config?.modelPath?.parentFile?.name)
     }
 
     @Test
-    fun `devuelve null si el subdirectorio no tiene las cuatro piezas`() {
+    fun `un paquete con voices bin se detecta como Kokoro`() {
+        val root = tempFolder.newFolder("voices")
+        val voiceDir = tempFolder.newFolder("voices", "kokoro")
+
+        createVoicePieces(voiceDir)
+
+        assertEquals(TtsKind.KOKORO, VoiceFiles.detectKind(voiceDir))
+        assertEquals(TtsKind.KOKORO, VoiceFiles.findIn(root)?.kind)
+    }
+
+    @Test
+    fun `configIn es solo Kokoro y no acepta un paquete VITS`() {
+        val voiceDir = tempFolder.newFolder("voices", "vits")
+
+        createVoicePieces(voiceDir, voices = false)
+
+        assertNull(VoiceFiles.configIn(voiceDir))
+    }
+
+    @Test
+    fun `devuelve null si el subdirectorio no tiene las piezas comunes`() {
         val root = tempFolder.newFolder("voices")
         createVoicePieces(tempFolder.newFolder("voices", "voz-rota"), espeak = false)
 
         assertNull(VoiceFiles.findIn(root))
+        assertNull(VoiceFiles.detectKind(File(root, "voz-rota")))
     }
 
     @Test
@@ -72,6 +101,17 @@ class VoiceFilesTest {
     }
 
     @Test
+    fun `resolveIn valida el hablante segun el layout`() {
+        val kokoro = createVoicePieces(tempFolder.newFolder("voices", "kokoro"))
+        val vits = createVoicePieces(tempFolder.newFolder("voices", "vits"), voices = false)
+
+        assertEquals(29, VoiceFiles.resolveIn(kokoro, speakerId = 29)?.speakerId)
+        assertNull(VoiceFiles.resolveIn(kokoro, speakerId = 0))
+        assertEquals(TtsKind.VITS, VoiceFiles.resolveIn(vits, speakerId = 0)?.kind)
+        assertNull(VoiceFiles.resolveIn(vits, speakerId = 1))
+    }
+
+    @Test
     fun `elige el paquete modificado mas recientemente aunque no sea el primero alfabetico`() {
         val root = tempFolder.newFolder("voices")
         val old = createVoicePieces(tempFolder.newFolder("voices", "aaa-paquete"))
@@ -86,7 +126,7 @@ class VoiceFilesTest {
     fun `ignora entradas ocultas`() {
         val root = tempFolder.newFolder("voices")
         createVoicePieces(tempFolder.newFolder("voices", ".import", "tmp-123"))
-        createVoicePieces(tempFolder.newFolder("voices", ".paquete-oculto"))
+        createVoicePieces(tempFolder.newFolder("voices", ".paquete-oculto"), voices = false)
 
         assertNull(VoiceFiles.findIn(root))
     }

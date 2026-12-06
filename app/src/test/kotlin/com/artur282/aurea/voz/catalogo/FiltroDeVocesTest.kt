@@ -6,22 +6,22 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Reglas de búsqueda del catálogo Kokoro: 3 voces, un paquete compartido. */
+/** Reglas de búsqueda del catálogo: 3 Kokoro con paquete compartido y 7 Piper. */
 class FiltroDeVocesTest {
 
     @Test
-    fun `sin criterios devuelve las tres voces en orden`() {
+    fun `sin criterios devuelve todas las voces en orden`() {
         val filtro = FiltroDeVoces()
 
         assertFalse(filtro.activo)
         assertEquals(VocesRemotas.TODAS, filtro.aplicar(VocesRemotas.TODAS))
-        assertEquals(3, VocesRemotas.TODAS.size)
+        assertEquals(10, VocesRemotas.TODAS.size)
     }
 
     @Test
     fun `un texto en blanco no filtra`() {
         assertFalse(FiltroDeVoces(texto = "   ").activo)
-        assertEquals(3, FiltroDeVoces(texto = "   ").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(10, FiltroDeVoces(texto = "   ").aplicar(VocesRemotas.TODAS).size)
     }
 
     @Test
@@ -29,12 +29,16 @@ class FiltroDeVocesTest {
         val filtro = FiltroDeVoces(texto = "DORA")
 
         assertTrue(filtro.activo)
-        assertEquals(listOf(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 28)), filtro.aplicar(VocesRemotas.TODAS).map { it.id })
+        assertEquals(
+            listOf(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 28)),
+            filtro.aplicar(VocesRemotas.TODAS).map { it.id },
+        )
     }
 
     @Test
     fun `busca por idioma`() {
-        assertEquals(3, FiltroDeVoces(texto = "es").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(10, FiltroDeVoces(texto = "es").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(5, FiltroDeVoces(texto = "es-ES").aplicar(VocesRemotas.TODAS).size)
     }
 
     @Test
@@ -46,15 +50,25 @@ class FiltroDeVocesTest {
     }
 
     @Test
+    fun `busca una voz Piper por su id de asset`() {
+        assertEquals(
+            listOf("vits-piper-es_ES-davefx-medium-int8"),
+            FiltroDeVoces(texto = "davefx").aplicar(VocesRemotas.TODAS).map { it.id },
+        )
+    }
+
+    @Test
     fun `filtra por genero`() {
         assertEquals(1, FiltroDeVoces(genero = GeneroDeVoz.MUJER).aplicar(VocesRemotas.TODAS).size)
-        assertEquals(2, FiltroDeVoces(genero = GeneroDeVoz.HOMBRE).aplicar(VocesRemotas.TODAS).size)
+        assertEquals(4, FiltroDeVoces(genero = GeneroDeVoz.HOMBRE).aplicar(VocesRemotas.TODAS).size)
+        assertEquals(5, FiltroDeVoces(genero = GeneroDeVoz.SIN_DATO).aplicar(VocesRemotas.TODAS).size)
     }
 
     @Test
     fun `filtra por pais`() {
-        assertEquals(3, FiltroDeVoces(pais = "es-ES").aplicar(VocesRemotas.TODAS).size)
-        assertTrue(FiltroDeVoces(pais = "es-MX").aplicar(VocesRemotas.TODAS).isEmpty())
+        assertEquals(8, FiltroDeVoces(pais = "es-ES").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(2, FiltroDeVoces(pais = "es-MX").aplicar(VocesRemotas.TODAS).size)
+        assertTrue(FiltroDeVoces(pais = "es-AR").aplicar(VocesRemotas.TODAS).isEmpty())
     }
 
     @Test
