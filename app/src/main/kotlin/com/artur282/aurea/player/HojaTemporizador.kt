@@ -26,9 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
@@ -42,9 +45,14 @@ const val TAG_SWITCH_FUNDIDO = "fundido"
 
 /**
  * Hoja del temporizador de apagado: dial con la cuenta atrás, presets
- * 5/15/30/45/60 minutos, parada al acabar el capítulo y fundido gradual
- * opcional en los últimos 30 s. La cuenta atrás y la pausa viven en
- * [ReproductorViewModel]; aquí sólo se elige y se cierra.
+ * 5/15/30/45/60 minutos, parada al acabar el capítulo, parada al acabar la
+ * frase activa del read-along y fundido gradual opcional en los últimos 30 s.
+ * La cuenta atrás y la pausa viven en [ReproductorViewModel]; aquí sólo se
+ * elige y se cierra.
+ *
+ * «Fin de frase» necesita el `endMs` de la frase que suena
+ * ([finDeFraseMs]); sin sidecar o sin frase activa el chip queda atenuado y la
+ * hoja explica que, por ahora, hay que usar fin de capítulo.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -55,6 +63,8 @@ fun HojaTemporizador(
     onSleep: (TemporizadorApagado, Boolean) -> Unit,
     onCerrar: () -> Unit,
     contexto: String? = null,
+    finDeFraseMs: Long? = null,
+    onSleepFinDeFrase: (Long) -> Unit = { onSleep(TemporizadorApagado.FinDeCapitulo, false) },
 ) {
     var seleccion by remember { mutableStateOf(activo) }
     var fade by remember { mutableStateOf(fadeActivo) }
@@ -149,6 +159,24 @@ fun HojaTemporizador(
                     seleccionado = seleccion == TemporizadorApagado.FinDeCapitulo,
                     onClick = { seleccion = TemporizadorApagado.FinDeCapitulo },
                 )
+                ChipFiltro(
+                    texto = "Fin de frase",
+                    seleccionado = seleccion == TemporizadorApagado.FinDeFrase,
+                    onClick = {
+                        if (finDeFraseMs != null) seleccion = TemporizadorApagado.FinDeFrase
+                    },
+                    modifier = Modifier
+                        .alpha(if (finDeFraseMs != null) 1f else 0.38f)
+                        .semantics { if (finDeFraseMs == null) disabled() },
+                )
+            }
+            if (finDeFraseMs == null) {
+                Text(
+                    text = "Fin de frase necesita el texto sincronizado del capítulo; " +
+                        "mientras tanto, usa Fin de capítulo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -166,11 +194,31 @@ fun HojaTemporizador(
                 BotonPrimario(
                     texto = textoIniciar(seleccion),
                     onClick = {
-                        onSleep(seleccion, seleccion is TemporizadorApagado.Duracion && fade)
-                        onCerrar()
+                        when (val opcion = seleccion) {
+                            TemporizadorApagado.Inactivo -> Unit
+                            is TemporizadorApagado.Duracion -> {
+                                onSleep(opcion, fade)
+                                onCerrar()
+                            }
+
+                            TemporizadorApagado.FinDeCapitulo -> {
+                                onSleep(opcion, false)
+                                onCerrar()
+                            }
+
+                            TemporizadorApagado.FinDeFrase -> finDeFraseMs?.let { fin ->
+                                onSleepFinDeFrase(fin)
+                                onCerrar()
+                            }
+                        }
                     },
                     icono = painterResource(R.drawable.ic_snooze),
-                    habilitado = seleccion != TemporizadorApagado.Inactivo,
+                    habilitado = when (seleccion) {
+                        TemporizadorApagado.Inactivo -> false
+                        is TemporizadorApagado.Duracion -> true
+                        TemporizadorApagado.FinDeCapitulo -> true
+                        TemporizadorApagado.FinDeFrase -> finDeFraseMs != null
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -229,6 +277,7 @@ private fun fraccionDelDial(
 
     seleccion is TemporizadorApagado.Duracion -> 1f
     seleccion == TemporizadorApagado.FinDeCapitulo -> 1f
+    seleccion == TemporizadorApagado.FinDeFrase -> 1f
     else -> 0f
 }
 
@@ -240,6 +289,7 @@ private fun textoDelDial(
     activo is TemporizadorApagado.Duracion && restanteMs != null -> formatearTiempo(restanteMs)
     seleccion is TemporizadorApagado.Duracion -> "%02d:00".format(seleccion.minutos)
     seleccion == TemporizadorApagado.FinDeCapitulo -> "Fin"
+    seleccion == TemporizadorApagado.FinDeFrase -> "Frase"
     else -> "--:--"
 }
 
@@ -247,6 +297,7 @@ private fun etiquetaDelDial(seleccion: TemporizadorApagado, enCurso: Boolean): S
     seleccion is TemporizadorApagado.Duracion && enCurso -> "RESTANTES"
     seleccion is TemporizadorApagado.Duracion -> "MINUTOS"
     seleccion == TemporizadorApagado.FinDeCapitulo -> "AL ACABAR EL CAPÍTULO"
+    seleccion == TemporizadorApagado.FinDeFrase -> "AL ACABAR LA FRASE"
     else -> "DESACTIVADO"
 }
 
@@ -254,6 +305,7 @@ private fun textoIniciar(opcion: TemporizadorApagado): String = when (opcion) {
     TemporizadorApagado.Inactivo -> "Iniciar"
     is TemporizadorApagado.Duracion -> "Iniciar (${opcion.minutos} min)"
     TemporizadorApagado.FinDeCapitulo -> "Iniciar (fin de capítulo)"
+    TemporizadorApagado.FinDeFrase -> "Iniciar (fin de frase)"
 }
 
 private const val MS_POR_MINUTO = 60_000L

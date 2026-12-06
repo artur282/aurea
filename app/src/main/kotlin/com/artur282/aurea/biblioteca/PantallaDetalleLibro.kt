@@ -56,6 +56,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.artur282.aurea.R
+import com.artur282.aurea.almacenamiento.M4bChapter
+import com.artur282.aurea.almacenamiento.M4bExportResult
+import com.artur282.aurea.almacenamiento.M4bExporter
+import com.artur282.aurea.almacenamiento.M4bProgress
+import com.artur282.aurea.almacenamiento.M4bRequest
+import com.artur282.aurea.almacenamiento.bookAudioDir
+import com.artur282.aurea.almacenamiento.chapterAudioFile
+import com.artur282.aurea.almacenamiento.nombreSeguroParaMediaStore
+import com.artur282.aurea.conversion.ConversionStorage
 import com.artur282.aurea.data.BookEntity
 import com.artur282.aurea.data.BookFormat
 import com.artur282.aurea.data.BookmarkEntity
@@ -87,6 +96,7 @@ import com.artur282.aurea.ui.theme.sombraDura
 import com.artur282.aurea.voz.EstadoProvisionalVoz
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,6 +106,9 @@ const val TAG_DETALLE_LIBRO = "detalle-libro"
 
 /** MIME del selector SAF al guardar una copia del origen. */
 private const val MIME_COPIA = "application/octet-stream"
+
+/** MIME del selector SAF al exportar el audiolibro único. */
+private const val MIME_M4B = "audio/mp4"
 
 /** Ancho de la portada del detalle (2:3, como en la rejilla). */
 private val ANCHO_PORTADA = 160.dp
@@ -137,6 +150,12 @@ fun PantallaDetalleLibro(
     val alcance = rememberCoroutineScope()
     var rutaACopiar by remember { mutableStateOf<String?>(null) }
     var mensajeCopia by remember { mutableStateOf<String?>(null) }
+    var peticionM4b by remember { mutableStateOf<M4bRequest?>(null) }
+    var exportandoM4b by remember { mutableStateOf(false) }
+    var progresoM4b by remember { mutableStateOf<M4bProgress?>(null) }
+    var mensajeM4b by remember { mutableStateOf<String?>(null) }
+    val exportadorM4b = remember(context) { M4bExporter(context.cacheDir) }
+    val audioRoot = remember(context) { ConversionStorage(context.filesDir).audioRoot }
 
     /**
      * «Guardar copia en…»: el usuario elige la carpeta con SAF
@@ -164,6 +183,45 @@ fun PantallaDetalleLibro(
             }
         }
         rutaACopiar = null
+    }
+
+    /**
+     * «Exportar M4B»: el muxer y el editor de cajas escriben en `cacheDir` y
+     * el fichero sólo se copia al destino SAF cuando ya es un M4B válido. Si
+     * falla a mitad, se borra el documento elegido para no dejar un audiolibro
+     * roto con nombre definitivo.
+     */
+    val guardarM4b = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(MIME_M4B),
+    ) { uri ->
+        val peticion = peticionM4b
+        peticionM4b = null
+        if (uri != null && peticion != null) {
+            alcance.launch {
+                exportandoM4b = true
+                progresoM4b = M4bProgress(percent = 0, detail = "Preparando exportación")
+                try {
+                    val resultado = withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { salida ->
+                            exportadorM4b.export(peticion, salida) { progreso ->
+                                progresoM4b = progreso
+                            }
+                        } ?: throw IllegalStateException("El destino elegido no tiene salida")
+                    }
+                    mensajeM4b = mensajeDeM4b(resultado)
+                } catch (cancelada: CancellationException) {
+                    context.contentResolver.delete(uri, null, null)
+                    throw cancelada
+                } catch (error: Exception) {
+                    context.contentResolver.delete(uri, null, null)
+                    mensajeM4b = "No se pudo exportar el M4B: " +
+                        (error.message ?: error::class.java.simpleName)
+                } finally {
+                    exportandoM4b = false
+                    progresoM4b = null
+                }
+            }
+        }
     }
 
     LaunchedEffect(state.borrado) {
@@ -201,6 +259,22 @@ fun PantallaDetalleLibro(
         },
         mensajeCopia = mensajeCopia,
         onMensajeCopiaVisto = { mensajeCopia = null },
+        onExportarM4b = {
+            val book = state.book
+            if (book != null) {
+                val peticion = peticionM4bPara(book, state.chapters, audioRoot)
+                if (peticion == null) {
+                    mensajeM4b = "No hay capítulos con audio para exportar a M4B"
+                } else {
+                    peticionM4b = peticion
+                    guardarM4b.launch(nombreSeguroParaMediaStore("${book.title}.m4b"))
+                }
+            }
+        },
+        exportandoM4b = exportandoM4b,
+        progresoM4b = progresoM4b,
+        mensajeM4b = mensajeM4b,
+        onMensajeM4bVisto = { mensajeM4b = null },
         marcadores = marcadores,
         modifier = modifier,
     )
@@ -281,6 +355,11 @@ internal fun ContenidoDetalleLibro(
     onGuardarCopia: () -> Unit = {},
     mensajeCopia: String? = null,
     onMensajeCopiaVisto: () -> Unit = {},
+    onExportarM4b: () -> Unit = {},
+    exportandoM4b: Boolean = false,
+    progresoM4b: M4bProgress? = null,
+    mensajeM4b: String? = null,
+    onMensajeM4bVisto: () -> Unit = {},
     marcadores: List<BookmarkEntity> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
@@ -311,6 +390,11 @@ internal fun ContenidoDetalleLibro(
                 onGuardarCopia = onGuardarCopia,
                 mensajeCopia = mensajeCopia,
                 onMensajeCopiaVisto = onMensajeCopiaVisto,
+                onExportarM4b = onExportarM4b,
+                exportandoM4b = exportandoM4b,
+                progresoM4b = progresoM4b,
+                mensajeM4b = mensajeM4b,
+                onMensajeM4bVisto = onMensajeM4bVisto,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(TAG_DETALLE_LIBRO),
@@ -349,6 +433,11 @@ private fun ListaDetalle(
     onGuardarCopia: () -> Unit = {},
     mensajeCopia: String? = null,
     onMensajeCopiaVisto: () -> Unit = {},
+    onExportarM4b: () -> Unit = {},
+    exportandoM4b: Boolean = false,
+    progresoM4b: M4bProgress? = null,
+    mensajeM4b: String? = null,
+    onMensajeM4bVisto: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -369,6 +458,11 @@ private fun ListaDetalle(
         mensajeCopia?.let { mensaje ->
             item(key = "informe-copia") {
                 AvisoInforme(texto = mensaje, onDescartar = onMensajeCopiaVisto)
+            }
+        }
+        mensajeM4b?.let { mensaje ->
+            item(key = "informe-m4b") {
+                AvisoInforme(texto = mensaje, onDescartar = onMensajeM4bVisto)
             }
         }
         item(key = "cabecera") {
@@ -411,6 +505,13 @@ private fun ListaDetalle(
         if (state.puedeReproducir) {
             item(key = "exportar") {
                 BotonExportarAudio(onExportar = onExportarAudio)
+            }
+            item(key = "exportar-m4b") {
+                BotonExportarM4b(
+                    exportando = exportandoM4b,
+                    progreso = progresoM4b,
+                    onExportar = onExportarM4b,
+                )
             }
         }
         item(key = "conversion") {
@@ -630,6 +731,108 @@ private fun BotonExportarAudio(onExportar: () -> Unit) {
         icono = painterResource(R.drawable.ic_share),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * Exporta un único `.m4b` con capítulos y portada. Mientras trabaja sustituye
+ * el botón por el progreso real del muxer, que corre en IO: no hay barra
+ * falsa, el porcentaje sale de los capítulos recodificados y de los bytes
+ * copiados al destino SAF.
+ */
+@Composable
+private fun BotonExportarM4b(
+    exportando: Boolean,
+    progreso: M4bProgress?,
+    onExportar: () -> Unit,
+) {
+    if (!exportando) {
+        BotonContorno(
+            texto = "Exportar M4B",
+            onClick = onExportar,
+            icono = painterResource(R.drawable.ic_audio_file),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        return
+    }
+    Surface(
+        shape = RoundedCornerShape(RadioTarjeta),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(
+            TrazoTinta,
+            MaterialTheme.coloresAurea.borde.copy(alpha = 0.45f),
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Exportando M4B…", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "${progreso?.percent ?: 0} %",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            BarraProgreso(progreso = (progreso?.percent ?: 0) / 100f)
+            progreso?.detail?.let { detalle ->
+                Text(
+                    text = detalle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Arma el pedido M4B con los capítulos ya convertidos y su audio publicado,
+ * más la portada importada del libro (si existe). Devuelve `null` si ninguno
+ * de los capítulos convertidos tiene ya su fichero de audio.
+ */
+private fun peticionM4bPara(
+    book: BookEntity,
+    chapters: List<ChapterRow>,
+    audioRoot: File,
+): M4bRequest? {
+    val audioDir = bookAudioDir(audioRoot, book.id)
+    val incluidos = chapters
+        .filter { it.state == JobState.DONE }
+        .sortedBy { it.index }
+        .mapNotNull { fila ->
+            val audio = chapterAudioFile(audioDir, fila.index) ?: return@mapNotNull null
+            M4bChapter(
+                title = fila.title?.takeIf { it.isNotBlank() } ?: "Capítulo ${fila.index + 1}",
+                audioFile = audio,
+            )
+        }
+    if (incluidos.isEmpty()) return null
+    return M4bRequest(
+        title = book.title,
+        author = book.author,
+        coverFile = book.coverPath?.let(::File)?.takeIf { it.isFile },
+        chapters = incluidos,
+    )
+}
+
+/** Mensaje del resultado del M4B, honesto sobre la portada no embebida. */
+private fun mensajeDeM4b(resultado: M4bExportResult): String {
+    val capitulos = if (resultado.chapters == 1) {
+        "1 capítulo"
+    } else {
+        "${resultado.chapters} capítulos"
+    }
+    val base = "M4B guardado con $capitulos"
+    return when {
+        !resultado.coverRequested || resultado.coverEmbedded -> base
+        else -> "$base; la portada no se embebió (sólo JPEG o PNG)"
+    }
 }
 
 /**

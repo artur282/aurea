@@ -42,6 +42,7 @@ import com.artur282.aurea.data.settings.AjustesDeCache
 import com.artur282.aurea.data.settings.AjustesDeLectura
 import com.artur282.aurea.data.settings.AjustesDeReproduccion
 import com.artur282.aurea.data.settings.ThemeMode
+import com.artur282.aurea.playback.DoubleTapSeek
 import com.artur282.aurea.playback.EffectsState
 import com.artur282.aurea.player.formatearVelocidad
 import com.artur282.aurea.ui.kit.BotonContorno
@@ -60,10 +61,10 @@ const val AVISO_SIN_EFECTOS =
  * configuración y secciones agrupadas en tarjetas con icono (reproducción,
  * lectura acompañada, diccionario, almacenamiento, sistema y avanzado).
  *
- * Los cuatro últimos parámetros (velocidad y rebobinado) nacen con el valor
- * por defecto del plan para que el shell siga compilando sin cablearlos; en
- * cuanto `AureaAppShell` los conecte a `SettingsRepository` quedarán
- * funcionales sin tocar esta pantalla.
+ * Los parámetros con valor por defecto (velocidad, rebobinado y doble toque
+ * del auricular) nacen con el valor por defecto del plan para que el shell
+ * siga compilando sin cablearlos; `AureaAppShell` los conecta a
+ * `SettingsRepository`.
  */
 @Composable
 fun PantallaAjustes(
@@ -89,6 +90,8 @@ fun PantallaAjustes(
     onVelocidadPorDefectoChange: (Float) -> Unit = {},
     rebobinadoSegundos: Int = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO,
     onRebobinadoSegundosChange: (Int) -> Unit = {},
+    dobleToqueBluetooth: Boolean = AjustesDeReproduccion.DOBLE_TOQUE_POR_DEFECTO,
+    onDobleToqueBluetoothChange: (Boolean) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -105,6 +108,14 @@ fun PantallaAjustes(
         ) {
             SelectorDeVelocidad(velocidadPorDefecto, onVelocidadPorDefectoChange)
             SelectorDeRebobinado(rebobinadoSegundos, onRebobinadoSegundosChange)
+            FilaDeConmutador(
+                titulo = "Doble toque del auricular",
+                descripcion = "Un toque sigue cambiando de capítulo; el doble toque " +
+                    "retrocede ${DoubleTapSeek.REWIND_MS / 1_000} s o avanza " +
+                    "${DoubleTapSeek.FORWARD_MS / 1_000} s.",
+                checked = dobleToqueBluetooth,
+                onCheckedChange = onDobleToqueBluetoothChange,
+            )
             FilaDeConmutador(
                 titulo = "Saltar silencios",
                 descripcion = "Recorta las pausas largas del audio para no cortar el ritmo.",

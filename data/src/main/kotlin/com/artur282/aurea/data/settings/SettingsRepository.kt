@@ -14,15 +14,17 @@ import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 private val Context.ajustesDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /**
  * Ajustes de reproducción que la pantalla del reproductor persiste en
- * DataStore: la velocidad por defecto (0,5×–3×) y el rebobinado al reanudar
- * (5/10/15/30 s). El contrato existe para que los tests JVM del ViewModel
- * inyecten un doble sin montar un DataStore.
+ * DataStore: la velocidad por defecto (0,5×–3×), el rebobinado al reanudar
+ * (5/10/15/30 s) y el doble toque del auricular Bluetooth. El contrato existe
+ * para que los tests JVM del ViewModel inyecten un doble sin montar un
+ * DataStore.
  */
 interface AjustesDeReproduccion {
 
@@ -32,11 +34,23 @@ interface AjustesDeReproduccion {
     /** Segundos que se retrocede al reanudar un libro a medias. */
     val rebobinadoSegundos: Flow<Int>
 
+    /**
+     * Si el doble toque de los botones del auricular Bluetooth busca ±15/30 s
+     * en lugar de cambiar de capítulo. Activo por defecto; el valor por
+     * defecto de la interfaz deja compilando los dobles de JVM que no tocan el
+     * auricular.
+     */
+    val dobleToqueBluetooth: Flow<Boolean>
+        get() = flowOf(DOBLE_TOQUE_POR_DEFECTO)
+
     /** Persiste la velocidad elegida; debe caer en el rango soportado. */
     suspend fun setVelocidadPorDefecto(velocidad: Float)
 
     /** Persiste el rebobinado elegido; debe estar en [REBOBINADOS_VALIDOS]. */
     suspend fun setRebobinadoSegundos(segundos: Int)
+
+    /** Persiste el interruptor del doble toque Bluetooth. */
+    suspend fun setDobleToqueBluetooth(activo: Boolean) = Unit
 
     companion object {
         const val VELOCIDAD_POR_DEFECTO = 1.0f
@@ -44,6 +58,9 @@ interface AjustesDeReproduccion {
         const val VELOCIDAD_MAXIMA = 3.0f
         const val REBOBINADO_POR_DEFECTO = 10
         val REBOBINADOS_VALIDOS = setOf(5, 10, 15, 30)
+
+        /** El doble toque del auricular queda activo salvo que se apague. */
+        const val DOBLE_TOQUE_POR_DEFECTO = true
     }
 }
 
@@ -176,8 +193,9 @@ interface AjustesDeLectura {
 /**
  * Ajustes que solo se tocan desde la UI y que no merecen una tabla Room
  * (ARQUITECTURA.md §10): tema, voz por defecto, velocidad por defecto,
- * rebobinado al reanudar, diccionario de pronunciación, efectos de audio,
- * límite de la caché de audio y tipografía del modo lectura.
+ * rebobinado al reanudar, doble toque del auricular, diccionario de
+ * pronunciación, efectos de audio, límite de la caché de audio y tipografía
+ * del modo lectura.
  *
  * El constructor con [DataStore] existe para los tests instrumentados, que
  * montan su propio fichero temporal sin tocar el singleton de la app.
@@ -268,6 +286,20 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) :
                 "${AjustesDeReproduccion.REBOBINADOS_VALIDOS}: $segundos"
         }
         dataStore.edit { preferencias -> preferencias[CLAVE_REBOBINADO] = segundos }
+    }
+
+    /** Doble toque del auricular activo salvo que el usuario lo apague. */
+    override val dobleToqueBluetooth: Flow<Boolean> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { preferencias ->
+            preferencias[CLAVE_DOBLE_TOQUE_BLUETOOTH]
+                ?: AjustesDeReproduccion.DOBLE_TOQUE_POR_DEFECTO
+        }
+
+    override suspend fun setDobleToqueBluetooth(activo: Boolean) {
+        dataStore.edit { preferencias -> preferencias[CLAVE_DOBLE_TOQUE_BLUETOOTH] = activo }
     }
 
     /** Diccionario global en JSON; sin valor guardado emite `[]`. */
@@ -408,6 +440,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) :
         val CLAVE_VOZ = stringPreferencesKey("voz_por_defecto")
         val CLAVE_VELOCIDAD = floatPreferencesKey("velocidad_por_defecto")
         val CLAVE_REBOBINADO = intPreferencesKey("rebobinado_segundos")
+        val CLAVE_DOBLE_TOQUE_BLUETOOTH = booleanPreferencesKey("doble_toque_bluetooth")
         val CLAVE_DICCIONARIO = stringPreferencesKey("diccionario_pronunciacion")
         val CLAVE_SALTAR_SILENCIOS = booleanPreferencesKey("saltar_silencios")
         val CLAVE_ECUALIZADOR_ACTIVO = booleanPreferencesKey("ecualizador_activo")

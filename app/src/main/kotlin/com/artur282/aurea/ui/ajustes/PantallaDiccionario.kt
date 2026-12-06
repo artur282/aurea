@@ -1,5 +1,7 @@
 package com.artur282.aurea.ui.ajustes
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,12 +29,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
 import com.artur282.aurea.ui.kit.BloqueShimmer
+import com.artur282.aurea.ui.kit.BotonContorno
 import com.artur282.aurea.ui.kit.BotonPrimario
 import com.artur282.aurea.ui.kit.EstadoVacio
 import com.artur282.aurea.ui.kit.RadioTarjeta
@@ -62,6 +66,39 @@ fun PantallaDiccionario(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val contexto = LocalContext.current
+    val exportarJson = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                contexto.contentResolver.openOutputStream(uri)?.use { salida ->
+                    salida.write(viewModel.jsonParaExportar().toByteArray(Charsets.UTF_8))
+                } ?: error("No se pudo abrir el archivo")
+            }.onFailure { error ->
+                viewModel.onErrorImportacion(
+                    "No se pudo exportar: " + (error.message ?: "error de escritura"),
+                )
+            }
+        }
+    }
+    val importarJson = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                contexto.contentResolver.openInputStream(uri)
+                    ?.bufferedReader(Charsets.UTF_8)
+                    ?.use { it.readText() }
+                    ?: error("No se pudo abrir el archivo")
+            }.onSuccess(viewModel::onImportarJson)
+                .onFailure { error ->
+                    viewModel.onErrorImportacion(
+                        "No se pudo importar: " + (error.message ?: "error de lectura"),
+                    )
+                }
+        }
+    }
     ContenidoDiccionario(
         state = state,
         onAgregarRegla = viewModel::onAgregarRegla,
@@ -71,6 +108,10 @@ fun PantallaDiccionario(
         onCambiarProbarEntrada = viewModel::onCambiarProbarEntrada,
         onProbar = viewModel::onProbar,
         onGuardar = viewModel::onGuardar,
+        onImportarJson = {
+            importarJson.launch(arrayOf("application/json", "text/plain"))
+        },
+        onExportarJson = { exportarJson.launch("diccionario-aurea.json") },
         modifier = modifier.testTag(TAG_DICCIONARIO_PRONUNCIACION),
     )
 }
@@ -86,6 +127,8 @@ internal fun ContenidoDiccionario(
     onCambiarProbarEntrada: (String) -> Unit,
     onProbar: () -> Unit,
     onGuardar: () -> Unit,
+    onImportarJson: () -> Unit = {},
+    onExportarJson: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var consulta by rememberSaveable { mutableStateOf("") }
@@ -149,6 +192,24 @@ internal fun ContenidoDiccionario(
                     text = mensaje,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BotonContorno(
+                    texto = "Importar JSON",
+                    onClick = onImportarJson,
+                    modifier = Modifier.weight(1f),
+                )
+                BotonContorno(
+                    texto = "Exportar JSON",
+                    onClick = onExportarJson,
+                    habilitado = !state.hayErroresDePatron,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }

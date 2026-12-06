@@ -15,8 +15,12 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.artur282.aurea.R
+import com.artur282.aurea.core.metrics.BenchmarkCalculator
+import com.artur282.aurea.core.metrics.ConversionMetric
+import com.artur282.aurea.diagnostico.ConversionMetricsRepository
 import com.artur282.aurea.tts.ChapterConverter
 import com.artur282.aurea.tts.ChapterPublishPolicy
+import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.voz.VoiceResolver
 import com.artur282.aurea.voz.VoiceSelection
 import kotlinx.coroutines.CancellationException
@@ -45,6 +49,11 @@ import kotlinx.coroutines.withContext
  * motivo accionable en lugar de propagar la excepción. WorkManager mantiene y
  * retira el primer plano por su cuenta al terminar, fallar o cancelarse el
  * trabajo.
+ *
+ * **Métricas:** al publicar un capítulo escribe una línea en
+ * `filesDir/metrics/conversion.jsonl` (pared, audio, RTF, picos de memoria y
+ * voz). Es best-effort: un fallo de telemetría se loguea y no altera la cola ni
+ * el resultado de la conversión.
  *
  * @param dependencies fachada de la cola, fuente de frases y storage de rutas;
  *   la inyecta [ChapterWorkerFactory].
@@ -122,13 +131,25 @@ class ChapterWorker(
         setForeground(foregroundInfo(done = 0, total = utterances.size))
         dependencies.engineFactory(config).use { engine ->
             val audioPath = dependencies.storage.audioFile(bookId, chapterIndex, engine.sampleRate)
+            val voiceName = config.modelPath.parentFile?.name ?: FALLBACK_VOICE_NAME
+            val voiceId = KokoroSpanishVoices.idFor(voiceName, config.speakerId)
+            // Pico aproximado: se muestrea al arrancar y tras cada frase, sin
+            // sumar un hilo al proceso (el pico fino durante una síntesis no
+            // es observable desde fuera del motor nativo).
+            var peaks = MemoryPeaks().track(MemoryProbe.read())
+            val startedNs = System.nanoTime()
             val result = ChapterConverter().convert(
                 chapterIndex = chapterIndex,
                 utterances = utterances,
-                voiceName = config.modelPath.parentFile?.name ?: FALLBACK_VOICE_NAME,
+                voiceName = voiceName,
                 audioPath = audioPath,
                 engine = engine,
-            ) { done, total -> reportProgress(bookId, chapterIndex, done, total) }
+            ) { done, total ->
+                peaks = peaks.track(MemoryProbe.read())
+                reportProgress(bookId, chapterIndex, done, total)
+            }
+            val wallMs = (System.nanoTime() - startedNs) / NANOS_PER_MS
+            peaks = peaks.track(MemoryProbe.read())
             val published = dependencies.jobs.markDone(
                 bookId = bookId,
                 chapterIndex = chapterIndex,
@@ -137,7 +158,46 @@ class ChapterWorker(
             )
             if (published > 0) {
                 dependencies.recordDuration(bookId, chapterIndex, result.durationMs)
+                recordMetric(
+                    bookId = bookId,
+                    chapterIndex = chapterIndex,
+                    wallMs = wallMs,
+                    audioMs = result.durationMs,
+                    peaks = peaks,
+                    voice = voiceId,
+                )
             }
+        }
+    }
+
+    /**
+     * Registra la métrica del capítulo en `filesDir/metrics/conversion.jsonl`.
+     * Es best-effort: un fallo de telemetría se loguea y nunca cambia el
+     * resultado de la conversión ni el estado de la cola.
+     */
+    private fun recordMetric(
+        bookId: String,
+        chapterIndex: Int,
+        wallMs: Long,
+        audioMs: Long,
+        peaks: MemoryPeaks,
+        voice: String,
+    ) {
+        val metric = ConversionMetric(
+            bookId = bookId,
+            chapterIndex = chapterIndex,
+            timestampMs = System.currentTimeMillis(),
+            wallMs = wallMs,
+            audioMs = audioMs,
+            rtf = BenchmarkCalculator.rtf(wallMs, audioMs) ?: 0.0,
+            heapPeakBytes = peaks.heapPeakBytes,
+            nativePeakBytes = peaks.nativePeakBytes,
+            voice = voice,
+        )
+        runCatching {
+            ConversionMetricsRepository.forContext(applicationContext).append(metric)
+        }.onFailure { error ->
+            Log.w(TAG, "No se pudo registrar la métrica de $bookId/$chapterIndex", error)
         }
     }
 
@@ -264,6 +324,7 @@ class ChapterWorker(
 
         private const val MISSING_CHAPTER = -1
         private const val FALLBACK_VOICE_NAME = "voz"
+        private const val NANOS_PER_MS = 1_000_000L
         private const val PERCENT = 100
         private const val INITIAL_PERCENT = -1
         private const val NOTIFICATION_ID = 0x0C0E

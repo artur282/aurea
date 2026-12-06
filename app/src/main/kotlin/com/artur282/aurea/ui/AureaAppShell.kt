@@ -64,6 +64,8 @@ import com.artur282.aurea.data.settings.AjustesDeAudio
 import com.artur282.aurea.data.settings.AjustesDeLectura
 import com.artur282.aurea.data.settings.AjustesDeReproduccion
 import com.artur282.aurea.data.settings.ThemeMode
+import com.artur282.aurea.diagnostico.DiagnosticoViewModel
+import com.artur282.aurea.diagnostico.PantallaDiagnostico
 import com.artur282.aurea.estadisticas.EstadisticasViewModel
 import com.artur282.aurea.estadisticas.PantallaEstadisticas
 import com.artur282.aurea.ui.kit.FileteTinta
@@ -103,6 +105,7 @@ sealed interface Ruta {
     data object Voces : Ruta
     data object Cola : Ruta
     data object Estadisticas : Ruta
+    data object Diagnostico : Ruta
     data object Ajustes : Ruta
     data object Diccionario : Ruta
     data object Almacenamiento : Ruta
@@ -151,6 +154,7 @@ fun AureaAppShell(
                 onVoces = { navController.ir(Ruta.Voces) },
                 onCola = { navController.ir(Ruta.Cola) },
                 onEstadisticas = { navController.ir(Ruta.Estadisticas) },
+                onDiagnostico = { navController.ir(Ruta.Diagnostico) },
                 onColecciones = { navController.ir(Ruta.Colecciones) },
                 onAjustes = { navController.ir(Ruta.Ajustes) },
             )
@@ -318,6 +322,8 @@ fun AureaAppShell(
                     .collectAsState(initial = AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO)
                 val rebobinadoSegundos by app.settings.rebobinadoSegundos
                     .collectAsState(initial = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO)
+                val dobleToqueBluetooth by app.settings.dobleToqueBluetooth
+                    .collectAsState(initial = AjustesDeReproduccion.DOBLE_TOQUE_POR_DEFECTO)
                 PantallaAjustes(
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
@@ -353,6 +359,10 @@ fun AureaAppShell(
                     onRebobinadoSegundosChange = { segundos ->
                         alcance.launch { app.settings.setRebobinadoSegundos(segundos) }
                     },
+                    dobleToqueBluetooth = dobleToqueBluetooth,
+                    onDobleToqueBluetoothChange = { activo ->
+                        alcance.launch { app.settings.setDobleToqueBluetooth(activo) }
+                    },
                     onAbrirDiccionario = { navController.ir(Ruta.Diccionario) },
                     onAbrirVoz = { navController.ir(Ruta.VozAvanzado) },
                     onAbrirConversion = { navController.ir(Ruta.ConversionAvanzado) },
@@ -376,6 +386,12 @@ fun AureaAppShell(
                 val estadisticas: EstadisticasViewModel =
                     viewModel(factory = EstadisticasViewModel.factory(app))
                 PantallaEstadisticas(viewModel = estadisticas)
+            }
+            composable(Rutas.DIAGNOSTICO) {
+                val app = LocalContext.current.applicationContext as AureaApp
+                val diagnostico: DiagnosticoViewModel =
+                    viewModel(factory = DiagnosticoViewModel.factory(app))
+                PantallaDiagnostico(viewModel = diagnostico)
             }
             composable(Rutas.COLECCIONES) {
                 val app = LocalContext.current.applicationContext as AureaApp
@@ -405,6 +421,7 @@ private fun BarraSuperior(
     onVoces: () -> Unit,
     onCola: () -> Unit,
     onEstadisticas: () -> Unit,
+    onDiagnostico: () -> Unit,
     onColecciones: () -> Unit,
     onAjustes: () -> Unit,
 ) {
@@ -476,6 +493,7 @@ private fun BarraSuperior(
                     OpcionDeMenu("Cola de conversión", onCola) { menuAbierto = false }
                     OpcionDeMenu("Colecciones y etiquetas", onColecciones) { menuAbierto = false }
                     OpcionDeMenu("Estadísticas", onEstadisticas) { menuAbierto = false }
+                    OpcionDeMenu("Diagnóstico", onDiagnostico) { menuAbierto = false }
                     OpcionDeMenu("Ajustes", onAjustes) { menuAbierto = false }
                 }
             }
@@ -543,6 +561,7 @@ private fun tituloDe(ruta: String?): String = when (ruta) {
     Rutas.VOCES -> "Voces"
     Rutas.COLA -> "Cola de conversión"
     Rutas.ESTADISTICAS -> "Estadísticas"
+    Rutas.DIAGNOSTICO -> "Diagnóstico"
     Rutas.AJUSTES -> "Ajustes"
     Rutas.DICCIONARIO -> "Diccionario"
     Rutas.ALMACENAMIENTO -> "Almacenamiento"
@@ -560,6 +579,7 @@ private object Rutas {
     const val VOCES = "voces"
     const val COLA = "cola"
     const val ESTADISTICAS = "estadisticas"
+    const val DIAGNOSTICO = "diagnostico"
     const val AJUSTES = "ajustes"
     const val DICCIONARIO = "ajustes/diccionario"
     const val ALMACENAMIENTO = "ajustes/almacenamiento"
@@ -578,6 +598,7 @@ private object Rutas {
         Ruta.Voces -> VOCES
         Ruta.Cola -> COLA
         Ruta.Estadisticas -> ESTADISTICAS
+        Ruta.Diagnostico -> DIAGNOSTICO
         Ruta.Ajustes -> AJUSTES
         Ruta.Diccionario -> DICCIONARIO
         Ruta.Almacenamiento -> ALMACENAMIENTO

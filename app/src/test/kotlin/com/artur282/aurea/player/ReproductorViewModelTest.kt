@@ -24,6 +24,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -385,6 +386,76 @@ class ReproductorViewModelTest {
         assertEquals(1, playback.toggles)
         assertEquals(TemporizadorApagado.Inactivo, viewModel.uiState.value.sleepActivo)
     }
+
+    @Test
+    fun `fin de frase pausa al llegar al final de la frase`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, isPlaying = true, positionMs = 1_000) }
+
+        viewModel.onSleepFinDeFrase(5_000)
+        advanceUntilIdle()
+        assertEquals(TemporizadorApagado.FinDeFrase, viewModel.uiState.value.sleepActivo)
+
+        playback.emitir { copy(positionMs = 4_999) }
+        advanceUntilIdle()
+        assertEquals(0, playback.toggles)
+
+        playback.emitir { copy(positionMs = 5_000) }
+        advanceUntilIdle()
+
+        assertEquals(1, playback.toggles)
+        assertEquals(TemporizadorApagado.Inactivo, viewModel.uiState.value.sleepActivo)
+        assertNull(viewModel.uiState.value.sleepRestanteMs)
+    }
+
+    @Test
+    fun `fin de frase pausa si el capitulo cambia antes del final`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, isPlaying = true, chapterIndex = 0) }
+
+        viewModel.onSleepFinDeFrase(999_000)
+        advanceUntilIdle()
+        assertEquals(0, playback.toggles)
+
+        playback.emitir { copy(chapterIndex = 1) }
+        advanceUntilIdle()
+
+        assertEquals(1, playback.toggles)
+        assertEquals(TemporizadorApagado.Inactivo, viewModel.uiState.value.sleepActivo)
+    }
+
+    @Test
+    fun `fin de frase exige un final positivo`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertThrows(IllegalArgumentException::class.java) {
+            viewModel.onSleepFinDeFrase(0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            viewModel.onSleepFinDeFrase(-1)
+        }
+    }
+
+    @Test
+    fun `onSleep con fin de frase cae a fin de capitulo sin final conocido`() =
+        runTest(dispatcher) {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            playback.emitir { copy(hasMedia = true, isPlaying = true, chapterIndex = 0) }
+
+            viewModel.onSleep(TemporizadorApagado.FinDeFrase)
+            advanceUntilIdle()
+            assertEquals(TemporizadorApagado.FinDeCapitulo, viewModel.uiState.value.sleepActivo)
+
+            playback.emitir { copy(chapterIndex = 1) }
+            advanceUntilIdle()
+
+            assertEquals(1, playback.toggles)
+            assertEquals(TemporizadorApagado.Inactivo, viewModel.uiState.value.sleepActivo)
+        }
 
     @Test
     fun `las opciones de minutos del temporizador rechazan valores fuera de catalogo`() {
