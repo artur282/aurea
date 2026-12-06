@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -70,14 +72,33 @@ fun tagParrafoLector(posicion: Int): String = "lector_parrafo_$posicion"
 /** Tag del chip «Escuchar desde aquí» del párrafo [posicion]. */
 fun tagEscucharDesdeAqui(posicion: Int): String = "lector_escuchar_$posicion"
 
+/** Tag del acceso fijo «Escuchar desde aquí» para los tests instrumentados. */
+const val TAG_ESCUCHAR_DESDE_AQUI_FIJO = "lector_escuchar_fijo"
+
 /** Ancho máximo de la columna de lectura para que las líneas no se estiren. */
 private val ANCHO_LECTURA = 640.dp
 
 /**
+ * Espacio que reserva la lista al final para que el acceso fijo no tape el
+ * último párrafo ni su botón de escucha.
+ */
+private val ALTO_ACCESO_ESCUCHA = 96.dp
+
+/**
+ * Índice del párrafo que se ve arriba en la lista, acotado a [total] párrafos.
+ * Devuelve `null` si no hay párrafos. Es la resolución pura del acceso fijo
+ * «Escuchar desde aquí»: un capítulo nuevo con el scroll del anterior nunca
+ * produce un índice fuera de la lista.
+ */
+internal fun indiceDelPrimerParrafoVisible(firstVisibleItemIndex: Int, total: Int): Int? =
+    if (total <= 0) null else firstVisibleItemIndex.coerceIn(0, total - 1)
+
+/**
  * Modo lectura con ViewModel: cabecera compacta con capítulo, navegación y
  * acceso «Aa» a la hoja «Lectura», texto por párrafos con tipografía, margen y
- * paleta persistidos, hoja de capítulos y botón «Escuchar desde aquí» por
- * párrafo cuando el capítulo tiene audio.
+ * paleta persistidos, hoja de capítulos, botón «Escuchar desde aquí» por
+ * párrafo y, cuando el capítulo tiene audio, un acceso fijo al párrafo que se
+ * ve arriba.
  */
 @Composable
 fun PantallaLector(
@@ -126,6 +147,10 @@ fun PantallaLector(
 /**
  * Parte presentacional: estado inmutable y callbacks, sin ViewModel. Es la
  * puerta que usan los tests instrumentados y las previsualizaciones.
+ *
+ * El dueño del scroll es este composable: el `LazyListState` se hoistea aquí
+ * para que el acceso fijo «Escuchar desde aquí» sepa qué párrafo se ve arriba,
+ * y se pasa a la lista sin que nadie más lo mueva.
  */
 @Composable
 fun ContenidoLector(
@@ -137,6 +162,7 @@ fun ContenidoLector(
     onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val listaState = rememberLazyListState()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -153,12 +179,23 @@ fun ContenidoLector(
             state.cargando -> CargandoTexto()
             state.error != null -> AvisoLectura(state.error)
             state.parrafos.isEmpty() -> LectorVacio()
-            else -> ListaParrafos(
-                state = state,
-                onParrafoTap = onParrafoTap,
-                colores = coloresDeLectura(state.paleta),
-                modifier = Modifier.weight(1f),
-            )
+            else -> Box(modifier = Modifier.weight(1f)) {
+                ListaParrafos(
+                    state = state,
+                    onParrafoTap = onParrafoTap,
+                    colores = coloresDeLectura(state.paleta),
+                    listaState = listaState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (state.audioDisponible) {
+                    AccesoEscuchaFija(
+                        listaState = listaState,
+                        totalParrafos = state.parrafos.size,
+                        onParrafoTap = onParrafoTap,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
         }
     }
 }
@@ -252,21 +289,28 @@ private fun CabeceraLector(
 /**
  * Texto del capítulo: párrafos en una columna de ancho de lectura, con
  * `SelectionContainer` para copiar, el margen lateral elegido, la paleta de
- * fondo/tinta y el botón de salto al audio si toca.
+ * fondo/tinta y el botón de salto al audio si toca. El `LazyListState` llega
+ * hoisteado y, con audio, se reserva abajo el alto del acceso fijo para que no
+ * tape el último párrafo.
  */
 @Composable
 private fun ListaParrafos(
     state: LectorUiState,
     onParrafoTap: (Int) -> Unit,
     colores: ColoresDeLectura,
+    listaState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
+        state = listaState,
         modifier = modifier
             .fillMaxWidth()
             .background(colores.fondo)
             .testTag(TAG_LECTOR_TEXTO),
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = PaddingValues(
+            top = 8.dp,
+            bottom = if (state.audioDisponible) ALTO_ACCESO_ESCUCHA else 8.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         itemsIndexed(state.parrafos) { posicion, texto ->
@@ -285,6 +329,63 @@ private fun ListaParrafos(
                     audioDisponible = state.audioDisponible,
                     onParrafoTap = onParrafoTap,
                     modifier = Modifier.widthIn(max = ANCHO_LECTURA),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Acceso fijo del lector: apunta al párrafo que se ve arriba y reanuda el audio
+ * en él con el mismo `onParrafoTap` que los botones por párrafo. Lee el scroll
+ * dentro de este composable, así que desplazarse sólo recompone la barra cuando
+ * cambia de párrafo, y no escribe progreso por hacer scroll.
+ */
+@Composable
+private fun AccesoEscuchaFija(
+    listaState: LazyListState,
+    totalParrafos: Int,
+    onParrafoTap: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val indice = indiceDelPrimerParrafoVisible(
+        firstVisibleItemIndex = listaState.firstVisibleItemIndex,
+        total = totalParrafos,
+    ) ?: return
+    Surface(
+        onClick = { onParrafoTap(indice) },
+        shape = RoundedCornerShape(RadioTarjeta),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shadowElevation = 6.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag(TAG_ESCUCHAR_DESDE_AQUI_FIJO),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_play_arrow_fill1),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Escuchar desde aquí",
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Párrafo ${indice + 1}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

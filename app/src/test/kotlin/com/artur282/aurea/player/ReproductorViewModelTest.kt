@@ -278,6 +278,186 @@ class ReproductorViewModelTest {
     }
 
     @Test
+    fun `un seek manual guarda el punto de origen en el historial`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, chapterIndex = 3, positionMs = 42_000) }
+        advanceUntilIdle()
+
+        viewModel.onSeekTo(90_000)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(
+            listOf(Salto(3, 42_000L, EtiquetasDeSalto.SALTO_MANUAL)),
+            state.historial,
+        )
+        assertTrue(state.puedeVolver)
+    }
+
+    @Test
+    fun `un cambio de capitulo guarda el punto de origen antes de saltar`() = runTest(dispatcher) {
+        chapterDao.seed(
+            listOf(
+                ChapterEntity(BOOK_ID, 0, "Uno", 100),
+                ChapterEntity(BOOK_ID, 1, "Dos", 100),
+            ),
+        )
+        jobDao.seed(listOf(job(0, JobState.DONE), job(1, JobState.DONE)))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, chapterIndex = 1, positionMs = 5_000) }
+        advanceUntilIdle()
+
+        viewModel.onCapitulo(0)
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), playback.capitulosBuscados)
+        assertEquals(
+            listOf(Salto(1, 5_000L, EtiquetasDeSalto.CAMBIO_DE_CAPITULO)),
+            viewModel.uiState.value.historial,
+        )
+    }
+
+    @Test
+    fun `los capitulos no navegables no dejan salto en el historial`() = runTest(dispatcher) {
+        chapterDao.seed(listOf(ChapterEntity(BOOK_ID, 0, "Uno", 100)))
+        jobDao.seed(listOf(job(0, JobState.RUNNING, progress = 20)))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, positionMs = 7_000) }
+        advanceUntilIdle()
+
+        viewModel.onCapitulo(0)
+        advanceUntilIdle()
+
+        assertTrue(playback.capitulosBuscados.isEmpty())
+        assertTrue(viewModel.uiState.value.historial.isEmpty())
+    }
+
+    @Test
+    fun `volver al salto anterior mueve el audio y no registra el retorno`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, chapterIndex = 2, positionMs = 10_000) }
+        advanceUntilIdle()
+        viewModel.onSeekTo(50_000)
+        advanceUntilIdle()
+        playback.emitir { copy(chapterIndex = 4, positionMs = 80_000) }
+        advanceUntilIdle()
+
+        viewModel.volverAlSaltoAnterior()
+        advanceUntilIdle()
+
+        assertEquals(listOf(2), playback.capitulosBuscados)
+        assertEquals(10_000L, playback.seeks.last())
+        assertTrue(viewModel.uiState.value.historial.isEmpty())
+        assertFalse(viewModel.uiState.value.puedeVolver)
+    }
+
+    @Test
+    fun `volver sin historial no mueve el audio`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.volverAlSaltoAnterior()
+        advanceUntilIdle()
+
+        assertTrue(playback.seeks.isEmpty())
+        assertFalse(viewModel.uiState.value.puedeVolver)
+    }
+
+    @Test
+    fun `tocar una entrada del historial salta sin quitarla`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, chapterIndex = 2, positionMs = 10_000) }
+        advanceUntilIdle()
+        viewModel.onSeekTo(50_000)
+        advanceUntilIdle()
+        val salto = viewModel.uiState.value.historial.single()
+
+        viewModel.onSaltoDelHistorial(salto)
+        advanceUntilIdle()
+
+        assertEquals(10_000L, playback.seeks.last())
+        assertEquals(listOf(salto), viewModel.uiState.value.historial)
+    }
+
+    @Test
+    fun `un marcador guarda el punto de origen con su etiqueta`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, chapterIndex = 1, positionMs = 33_000) }
+        advanceUntilIdle()
+
+        viewModel.registrarSaltoAMarcador()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(Salto(1, 33_000L, EtiquetasDeSalto.MARCADOR)),
+            viewModel.uiState.value.historial,
+        )
+    }
+
+    @Test
+    fun `retroceder y avanzar dejan cada salto manual en el historial`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, positionMs = 12_000) }
+        advanceUntilIdle()
+
+        viewModel.onRetroceder()
+        advanceUntilIdle()
+        viewModel.onAvanzar()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(2_000L, 12_000L),
+            viewModel.uiState.value.historial.map { it.positionMs },
+        )
+    }
+
+    @Test
+    fun `el historial se limpia al cambiar de libro`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        playback.emitir { copy(hasMedia = true, positionMs = 10_000) }
+        advanceUntilIdle()
+        viewModel.onSeekTo(20_000)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.puedeVolver)
+
+        playback.emitir { copy(bookId = "otro-libro", positionMs = 0) }
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.historial.isEmpty())
+        assertFalse(viewModel.uiState.value.puedeVolver)
+    }
+
+    @Test
+    fun `el rebobinado automatico al reanudar no entra al historial`() = runTest(dispatcher) {
+        var nowMs = 1_000_000L
+        val policy = SmartRewindPolicy(clock = { nowMs })
+        val viewModel = viewModel(smartRewind = policy)
+        advanceUntilIdle()
+        playback.emitir {
+            copy(bookId = BOOK_ID, hasMedia = true, isPlaying = true, positionMs = 120_000)
+        }
+        advanceUntilIdle()
+        playback.emitir { copy(isPlaying = false) }
+        advanceUntilIdle()
+
+        nowMs += SmartRewindPolicy.LONG_PAUSE_MS + 1
+        playback.emitir { copy(isPlaying = true) }
+        advanceUntilIdle()
+
+        assertEquals(116_000L, playback.seeks.last())
+        assertTrue(viewModel.uiState.value.historial.isEmpty())
+        assertFalse(viewModel.uiState.value.puedeVolver)
+    }
+
+    @Test
     fun `el temporizador cuenta atras y pausa al llegar a cero`() = runTest(dispatcher) {
         val viewModel = viewModel()
         advanceUntilIdle()
@@ -473,6 +653,7 @@ class ReproductorViewModelTest {
         ajustes: FakeAjustesDeReproduccion = this.ajustes,
         capituloInicial: Int? = null,
         posicionInicial: Long? = null,
+        smartRewind: SmartRewindPolicy = SmartRewindPolicy(),
     ): ReproductorViewModel = ReproductorViewModel(
         bookId = BOOK_ID,
         playback = playback,
@@ -482,6 +663,7 @@ class ReproductorViewModelTest {
         ajustes = ajustes,
         capituloInicial = capituloInicial,
         posicionInicial = posicionInicial,
+        smartRewind = smartRewind,
     )
 
     private fun job(

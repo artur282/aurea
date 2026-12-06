@@ -29,23 +29,31 @@ continuidad pedida el 2026-12-06.
 - **Háptica:** TextHandleMove al cambiar velocidad en pasos de 0,05× y al
   deslizar el progreso por umbrales.
 
-## Diferido (ola 2)
+## Ola 2 entregada
 
-- **Vista previa de voz antes de convertir:** requiere sintetizar las primeras
-  frases del libro con el motor y la voz elegidos dentro del flujo de detalle;
-  no se incluyó para no abrir un pipeline TTS nuevo en esta ola.
-- **Historial de saltos:** necesita un modelo de historial en el reproductor y
-  una UI de retorno; se posterga para no mezclarlo con el modo bolsillo.
-- **Orden manual de sagas:** las colecciones y series existen, pero el orden
-  numérico manual requiere una columna/orden persistido y su migración.
-- **Transición audio → lectura silenciosa:** «Escuchar desde aquí» ya existe;
-  la sincronización bidireccional automática de la página visible queda para la
-  ola 2.
+- **Preview de voz antes de convertir:** botón «Escuchar muestra» en el detalle;
+  sintetiza 2–3 frases del primer capítulo con la voz del libro (o la
+  predeterminada) y la velocidad de Ajustes, sin encolar ni escribir sidecar.
+  Se detiene, se deshabilita sin voz/texto y libera motor y AudioTrack al salir.
+- **Historial de saltos:** pila de 20 orígenes manuales (scrubber, ±10/30 s,
+  bolsillo, capítulo, marcador); «Volver al salto anterior» y hoja con
+  capítulo/tiempo/etiqueta. Los seeks de reanudación y smart rewind no entran.
+- **Orden de sagas:** verificado que `serie`/`numeroSerie` ya persisten y que
+  `BookSort.SERIES` ordena por `seriesIndex`; test que fija el `ORDER BY`. No
+  hubo migración ni cambio de modelo.
+- **Lectura fluida:** barra fija «Escuchar desde aquí» sobre el primer párrafo
+  visible del lector, con audio disponible; reutiliza el salto por párrafo y no
+  escribe progreso al hacer scroll. El listado reserva 96 dp para no tapar el
+  último párrafo.
 
 ## Verificación
 
-- `./gradlew test`: **821 tests** JVM verdes (core 238 · tts 37 · data 77 ·
-  app 469; 1 skipped de corpus).
+- `./gradlew test`: **848 tests** JVM verdes (core 238 · tts 37 · data 78 ·
+  app 495; 1 skipped de corpus).
 - `./gradlew :app:assembleDebug`: OK.
-- Limitaciones: validación física de Bluetooth pendiente; la paleta OLED cubre
-  el área de lectura, no toda la pantalla del lector.
+- Issue #10. Rama `experiencia-v1-4` (sin merge ni release).
+- Limitaciones: el preview usa su propio AudioTrack y no pide audio focus (puede
+  solaparse con el reproductor global); el motor tarda varios segundos en
+  arrancar en emulador; la fila del reproductor pasa a 6 acciones (52 dp mínimo);
+  validación física de Bluetooth pendiente; la paleta OLED cubre el área de
+  lectura, no toda la pantalla del lector.

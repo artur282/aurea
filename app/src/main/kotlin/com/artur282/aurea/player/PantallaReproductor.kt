@@ -99,16 +99,26 @@ import kotlin.math.roundToInt
 const val TAG_REPRODUCTOR = "reproductor"
 
 /** Hojas que la pantalla puede enseñar por encima del contenido. */
-private enum class HojaReproductor { NINGUNA, VELOCIDAD, SUENO, CAPITULOS, COLA, MARCADORES }
+private enum class HojaReproductor {
+    NINGUNA,
+    VELOCIDAD,
+    SUENO,
+    CAPITULOS,
+    COLA,
+    MARCADORES,
+    HISTORIAL,
+}
 
 /**
  * Pantalla del reproductor (Portada ⇄ Read-along). La portada enseña el
  * degradado Palette de la carátula, metadatos, scrubber, transporte
  * (±10/30 s, anterior/siguiente, play/pausa) y la fila
- * Velocidad · Sueño · Capítulos · Cola · Marcadores. Read-along pinta el
- * sidecar del capítulo activo: frase resaltada, tap para saltar y auto-scroll
- * que cede. Marcadores abre la hoja de creación y lista. El candado entra al
- * modo bolsillo: overlay negro con brillo mínimo y dos controles gigantes.
+ * Velocidad · Sueño · Capítulos · Cola · Marcadores · Historial. Read-along
+ * pinta el sidecar del capítulo activo: frase resaltada, tap para saltar y
+ * auto-scroll que cede. Marcadores abre la hoja de creación y lista; Historial
+ * lista los últimos saltos manuales y permite volver al anterior. El candado
+ * entra al modo bolsillo: overlay negro con brillo mínimo y dos controles
+ * gigantes.
  */
 @Composable
 fun PantallaReproductor(
@@ -146,7 +156,12 @@ fun PantallaReproductor(
         onCrearMarcador = marcadores::onCrear,
         onBorrarMarcador = marcadores::onBorrar,
         onActualizarNota = marcadores::onActualizarNota,
-        onIrAMarcador = marcadores::onIrA,
+        onIrAMarcador = { marcador ->
+            viewModel.registrarSaltoAMarcador()
+            marcadores.onIrA(marcador)
+        },
+        onSaltoDelHistorial = viewModel::onSaltoDelHistorial,
+        onVolverSalto = viewModel::volverAlSaltoAnterior,
         onPocketMode = viewModel::onPocketMode,
         onPocketRewind = viewModel::onPocketRewind,
         modifier = modifier.testTag(TAG_REPRODUCTOR),
@@ -182,6 +197,8 @@ fun ContenidoReproductor(
     onIrAMarcador: (BookmarkEntity) -> Unit,
     onPocketMode: (Boolean) -> Unit = {},
     onPocketRewind: () -> Unit = {},
+    onSaltoDelHistorial: (Salto) -> Unit = {},
+    onVolverSalto: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pestana by rememberSaveable { mutableIntStateOf(0) }
@@ -336,6 +353,17 @@ fun ContenidoReproductor(
             onCerrar = { hoja = HojaReproductor.NINGUNA },
             bookTitle = state.bookTitle,
             chapters = state.chapters,
+        )
+
+        HojaReproductor.HISTORIAL -> HojaHistorial(
+            saltos = state.historial,
+            capitulos = state.chapters,
+            onVolver = onVolverSalto,
+            onSalto = { salto ->
+                onSaltoDelHistorial(salto)
+                hoja = HojaReproductor.NINGUNA
+            },
+            onCerrar = { hoja = HojaReproductor.NINGUNA },
         )
 
         HojaReproductor.NINGUNA -> Unit
@@ -888,6 +916,13 @@ private fun FilaAcciones(
             enabled = marcadoresHabilitados,
             onClick = { onAbrir(HojaReproductor.MARCADORES) },
         )
+        AccionRapida(
+            etiqueta = "Historial",
+            icono = painterResource(R.drawable.ic_history),
+            badge = state.historial.size.takeIf { it > 0 }?.toString(),
+            activa = state.puedeVolver,
+            onClick = { onAbrir(HojaReproductor.HISTORIAL) },
+        )
     }
 }
 
@@ -919,7 +954,9 @@ private fun AccionRapida(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.widthIn(min = 56.dp),
+        // Seis acciones (con Historial) entran en 360 dp con este mínimo; el
+        // objetivo táctil sigue siendo la superficie de 44 dp.
+        modifier = modifier.widthIn(min = 52.dp),
     ) {
         Box {
             Surface(

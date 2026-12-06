@@ -30,6 +30,8 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 *skipped* de corpus), 0 fallos; `:app:assembleDebug` OK. Corpus **42/42** EPUB
 y **9/9** PDF. Conversión y reproducción siguen 100 % offline.
 
+**Rama `experiencia-v1-4` (sin merge):** ola de experiencia inmersiva + ola 2: Dedo Libre, ergonomía del lector, smart rewind, modo bolsillo, hero con tiempo restante, filtros de continuidad, preview TTS antes de convertir, historial de saltos, «Escuchar desde aquí» sobre el párrafo visible y verificación del orden de sagas. Suites JVM: **848 tests** (core 238 · tts 37 · data 78 · app 495; 1 skipped), 0 fallos; `:app:assembleDebug` OK.
+
 Verificado en AVD API 37: PDF por geometría, RTF/memoria, sueño al fin de
 frase, citas Markdown, import/export del diccionario, WorkManager de la voz
 (instalación limpia: descarga y extracción `SUCCESS`), doble toque Bluetooth

@@ -101,6 +101,8 @@ data class ReproductorUiState(
     val rebobinadoSegundos: Int = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO,
     val pocketMode: Boolean = false,
     val chapters: List<ChapterItem> = emptyList(),
+    val historial: List<Salto> = emptyList(),
+    val puedeVolver: Boolean = false,
 )
 
 /**
@@ -118,6 +120,11 @@ data class ReproductorUiState(
  * velocidad se normaliza al paso de 0,05× y se recorta al rango 0,5×–3×.
  * El temporizador usa `delay` sobre el scope del ViewModel: en los tests, el
  * reloj virtual de `runTest` controla la cuenta atrás sin esperas reales.
+ *
+ * Los saltos manuales (seek, cambio de capítulo y marcador) se apilan en
+ * [HistorialDeSaltos]; [volverAlSaltoAnterior] mueve el audio al punto
+ * anterior y el historial se vacía al cambiar de libro. Los seeks automáticos
+ * —reanudación y rebobinado inteligente— no se registran.
  */
 class ReproductorViewModel(
     private val bookId: String,
@@ -133,6 +140,8 @@ class ReproductorViewModel(
 
     private val _uiState = MutableStateFlow(ReproductorUiState(bookId = bookId))
     val uiState: StateFlow<ReproductorUiState> = _uiState.asStateFlow()
+
+    private val historialDeSaltos = HistorialDeSaltos()
 
     private var sleepJob: Job? = null
     private var fadeAplicado = false
@@ -151,26 +160,31 @@ class ReproductorViewModel(
     fun onPlayPause() = playback.toggle()
 
     /**
-     * Un salto manual posiciona el audio a propósito: cancela el rebobinado
-     * inteligente pendiente para que la próxima reanudación no lo deshaga.
+     * Un salto manual posiciona el audio a propósito: guarda el punto de
+     * origen en el historial y cancela el rebobinado inteligente pendiente
+     * para que la próxima reanudación no lo deshaga.
      */
     fun onSeekTo(positionMs: Long) {
+        registrarSaltoActual(EtiquetasDeSalto.SALTO_MANUAL)
         cancelSmartRewind()
         playback.seekTo(positionMs.coerceAtLeast(0))
     }
 
     fun onNext() {
+        registrarSaltoActual(EtiquetasDeSalto.CAMBIO_DE_CAPITULO)
         cancelSmartRewind()
         playback.next()
     }
 
     fun onPrevious() {
+        registrarSaltoActual(EtiquetasDeSalto.CAMBIO_DE_CAPITULO)
         cancelSmartRewind()
         playback.previous()
     }
 
     /** Retrocede la posición actual 10 segundos. */
     fun onRetroceder() {
+        registrarSaltoActual(EtiquetasDeSalto.SALTO_MANUAL)
         cancelSmartRewind()
         val posicion = _uiState.value.positionMs
         playback.seekTo((posicion - SALTO_ATRAS_MS).coerceAtLeast(0))
@@ -178,6 +192,7 @@ class ReproductorViewModel(
 
     /** Avanza 30 segundos, sin pasarse de la duración conocida. */
     fun onAvanzar() {
+        registrarSaltoActual(EtiquetasDeSalto.SALTO_MANUAL)
         cancelSmartRewind()
         val state = _uiState.value
         val destino = state.positionMs + SALTO_ADELANTE_MS
@@ -189,10 +204,36 @@ class ReproductorViewModel(
     /** Salta al capítulo [chapterIndex]; los no convertidos no navegan. */
     fun onCapitulo(chapterIndex: Int) {
         val capitulo = _uiState.value.chapters.firstOrNull { it.index == chapterIndex } ?: return
-        if (capitulo.navigable) {
-            cancelSmartRewind()
-            playback.seekToChapter(chapterIndex)
-        }
+        if (!capitulo.navigable) return
+        registrarSaltoActual(EtiquetasDeSalto.CAMBIO_DE_CAPITULO)
+        cancelSmartRewind()
+        playback.seekToChapter(chapterIndex)
+    }
+
+    /**
+     * Registra el punto actual antes de que un marcador mueva el audio: la
+     * pantalla llama aquí y después a `MarcadoresViewModel.onIrA`, que es
+     * quien ejecuta el salto.
+     */
+    fun registrarSaltoAMarcador() {
+        registrarSaltoActual(EtiquetasDeSalto.MARCADOR)
+        cancelSmartRewind()
+    }
+
+    /**
+     * Vuelve al último salto manual: lo quita del historial y mueve el audio
+     * a su capítulo y posición. Aplicar el historial no registra un salto
+     * nuevo, para poder seguir retrocediendo.
+     */
+    fun volverAlSaltoAnterior() {
+        val salto = historialDeSaltos.anterior() ?: return
+        publicarHistorial()
+        saltarA(salto)
+    }
+
+    /** Salta a una entrada concreta del historial sin quitarla ni registrarla. */
+    fun onSaltoDelHistorial(salto: Salto) {
+        saltarA(salto)
     }
 
     /**
@@ -205,6 +246,7 @@ class ReproductorViewModel(
 
     /** El control gigante del modo bolsillo retrocede 15 segundos. */
     fun onPocketRewind() {
+        registrarSaltoActual(EtiquetasDeSalto.SALTO_MANUAL)
         cancelSmartRewind()
         val posicion = _uiState.value.positionMs
         playback.seekTo((posicion - POCKET_REWIND_MS).coerceAtLeast(0))
@@ -290,6 +332,12 @@ class ReproductorViewModel(
     private fun observarReproductor() {
         viewModelScope.launch {
             playback.state.collect { reproductor ->
+                val cambioDeLibro = reproductor.bookId != null &&
+                    reproductor.bookId != _uiState.value.bookId
+                if (cambioDeLibro) {
+                    historialDeSaltos.limpiar()
+                    publicarHistorial()
+                }
                 _uiState.update {
                     it.copy(
                         bookId = reproductor.bookId ?: it.bookId,
@@ -334,6 +382,49 @@ class ReproductorViewModel(
     private fun cancelSmartRewind() {
         smartRewind.cancel()
         headphonesReconnected = false
+    }
+
+    /**
+     * Apila el punto actual como origen de un salto manual. Sin media no hay
+     * una posición válida que recordar. Los seeks automáticos llaman a
+     * [PlaybackController] directamente y nunca pasan por aquí.
+     */
+    private fun registrarSaltoActual(etiqueta: String) {
+        val state = _uiState.value
+        if (!state.hasMedia) return
+        historialDeSaltos.registrar(
+            Salto(
+                chapterIndex = state.chapterIndex,
+                positionMs = state.positionMs,
+                etiqueta = etiqueta,
+            ),
+        )
+        publicarHistorial()
+    }
+
+    private fun publicarHistorial() {
+        _uiState.update {
+            it.copy(
+                historial = historialDeSaltos.saltos,
+                puedeVolver = historialDeSaltos.ultimo != null,
+            )
+        }
+    }
+
+    /**
+     * Mueve el audio a [salto]. Si el capítulo es otro, espera a que el
+     * reproductor lo publique antes de buscar la posición, igual que el salto
+     * a un marcador.
+     */
+    private fun saltarA(salto: Salto) {
+        cancelSmartRewind()
+        viewModelScope.launch {
+            if (playback.state.value.chapterIndex != salto.chapterIndex) {
+                playback.seekToChapter(salto.chapterIndex)
+                playback.state.first { it.chapterIndex == salto.chapterIndex }
+            }
+            playback.seekTo(salto.positionMs)
+        }
     }
 
     private fun observarLibro() {
