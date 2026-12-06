@@ -22,6 +22,9 @@ import com.artur282.aurea.voz.descarga.DescargadorDeVoces
 import com.artur282.aurea.voz.descarga.DescargadorDeVocesHttp
 import com.artur282.aurea.voz.descarga.FaseDeDescarga
 import com.artur282.aurea.voz.descarga.ProgresoDeDescarga
+import com.artur282.aurea.voz.preview.EstadoDeMuestra
+import com.artur282.aurea.voz.preview.SeleccionDePreviewLocal
+import com.artur282.aurea.voz.preview.VoicePreview
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -62,6 +65,12 @@ data class VocesUiState(
     val catalogoRemoto: List<EstadoVozRemota> = emptyList(),
     val muestraSonando: String? = null,
     val filtroOnline: FiltroDeVoces = FiltroDeVoces(),
+    /** Voz cuya prueba local está preparando o sonando; la tarjeta ofrece «Detener». */
+    val previewLocalSonando: String? = null,
+    /** La muestra local todavía está cargando el motor (aún no suena). */
+    val previewLocalPreparando: Boolean = false,
+    /** Último fallo de la prueba local, listo para mostrar. */
+    val previewLocalError: String? = null,
 ) {
 
     /** Voces con las 3 piezas: las únicas que puede resolver el motor. */
@@ -83,6 +92,22 @@ data class VocesUiState(
     /** Países presentes en el catálogo en línea, para los chips de filtro. */
     val paisesOnline: List<String>
         get() = catalogoRemoto.mapNotNull { it.voz.pais }.distinct().sorted()
+
+    /** Voces del paquete Kokoro compartido: las tres comparten descarga. */
+    val kokoroEnDisco: List<VoiceInfo>
+        get() = voces.filter { esPaqueteKokoroCompartido(it.id) }
+
+    /** Bytes del paquete Kokoro compartido, instalado o aún por descargar. */
+    val kokoroBytes: Long
+        get() = kokoroEnDisco.firstOrNull()?.sizeBytes
+            ?: catalogoRemoto
+                .firstOrNull { esPaqueteKokoroCompartido(it.voz.id) }
+                ?.voz
+                ?.sizeBytes
+            ?: 0L
+
+    /** Carpetas incompletas listadas: el motor no las puede usar. */
+    val incompletas: Int get() = voces.count { !it.installed }
 }
 
 /**
@@ -102,9 +127,14 @@ data class VocesUiState(
  * badge «Instalada». La descarga nunca toca la conversión ni la reproducción:
  * es red sólo bajo demanda.
  *
+ * «Probar» es local: [onProbarVoz] resuelve la config de **esa** voz con
+ * [VoiceResolver.findInstalled] y [previewLocal] sintetiza una frase corta con
+ * su speakerId, sin navegar y sin red. [detenerPreview] corta el audio.
+ *
  * [roots], [ahora] y [importer] son inyectables para los tests instrumentados,
  * que montan raíces temporales sin tocar el almacenamiento de la app; el
- * catálogo, el descargador y el reproductor de muestra también.
+ * catálogo, el descargador, el reproductor de muestra y el preview local
+ * también.
  */
 class VocesViewModel(
     application: Application,
@@ -116,6 +146,7 @@ class VocesViewModel(
     private val catalogo: List<VozRemota> = VocesRemotas.TODAS,
     private val descargador: DescargadorDeVoces,
     private val preview: ReproductorDeMuestra,
+    private val previewLocal: VoicePreview = VoicePreview(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : AndroidViewModel(application) {
 
@@ -127,9 +158,13 @@ class VocesViewModel(
     private val reconciliarMutex = Mutex()
     private var descargaJob: Job? = null
 
+    /** Descarta pruebas que quedaron resolviendo su config tras otro toque. */
+    private var peticionPreview = 0
+
     init {
         observarVozPredeterminada()
         observarMuestra()
+        observarPreviewLocal()
         refrescar()
     }
 
@@ -195,8 +230,9 @@ class VocesViewModel(
         descargaJob?.cancel()
     }
 
-    /** Reproduce la muestra [url] en streaming (corta la anterior). */
+    /** Reproduce la muestra [url] en streaming (corta la anterior y la local). */
     fun onReproducirMuestra(url: String) {
+        detenerPreview()
         try {
             preview.reproducir(url)
         } catch (error: Exception) {
@@ -204,9 +240,87 @@ class VocesViewModel(
         }
     }
 
-    /** Corta la muestra que esté sonando. */
+    /** Corta la muestra en streaming que esté sonando. */
     fun onDetenerMuestra() {
         preview.detener()
+    }
+
+    /**
+     * Prueba en el dispositivo la voz [id] con su propio hablante.
+     *
+     * Resuelve la config con [VoiceResolver.findInstalled] (nunca la voz por
+     * defecto), así cada Kokoro sintetiza su speakerId, y sintetiza la frase
+     * fija de [com.artur282.aurea.voz.preview.FraseDeMuestra]. No navega: el
+     * audio sale por el AudioTrack del pipeline local.
+     */
+    fun onProbarVoz(id: String) {
+        val voz = _uiState.value.voces.firstOrNull { it.id == id && it.installed } ?: return
+        preview.detener()
+        val peticion = ++peticionPreview
+        _uiState.update {
+            it.copy(
+                previewLocalSonando = voz.id,
+                previewLocalPreparando = true,
+                previewLocalError = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val muestra = withContext(ioDispatcher) {
+                    SeleccionDePreviewLocal.para(roots, voz.id, voz.name)
+                }
+                if (peticion != peticionPreview) return@launch
+                if (muestra == null) {
+                    publicarErrorDePreview(
+                        "No se encontró el paquete de ${voz.name} en el dispositivo.",
+                        peticion,
+                    )
+                    return@launch
+                }
+                val velocidad = settings.velocidadPorDefecto.first()
+                if (peticion != peticionPreview) return@launch
+                previewLocal.iniciar(
+                    clave = voz.id,
+                    configVoz = muestra.config,
+                    velocidad = velocidad,
+                    textos = listOf(muestra.texto),
+                )
+            } catch (cancelada: CancellationException) {
+                throw cancelada
+            } catch (error: Exception) {
+                publicarErrorDePreview(
+                    "No se pudo preparar la muestra: " +
+                        (error.message?.takeIf { it.isNotBlank() }
+                            ?: error::class.java.simpleName),
+                    peticion,
+                )
+            }
+        }
+    }
+
+    /** Publica un fallo de la prueba local sólo si sigue vigente la petición. */
+    private fun publicarErrorDePreview(mensaje: String, peticion: Int) {
+        if (peticion != peticionPreview) return
+        _uiState.update {
+            it.copy(
+                previewLocalSonando = null,
+                previewLocalPreparando = false,
+                previewLocalError = mensaje,
+            )
+        }
+    }
+
+    /** Corta la prueba local en curso y descarta una que aún se esté resolviendo. */
+    fun detenerPreview() {
+        peticionPreview++
+        previewLocal.detener()
+        _uiState.update {
+            it.copy(
+                previewLocalSonando = null,
+                previewLocalPreparando = false,
+                previewLocalError = null,
+            )
+        }
     }
 
     /** Abre la confirmación de borrado; el borrado real lo hace [confirmarBorrado]. */
@@ -249,6 +363,7 @@ class VocesViewModel(
     override fun onCleared() {
         descargaJob?.cancel()
         preview.liberar()
+        previewLocal.close()
         super.onCleared()
     }
 
@@ -310,6 +425,15 @@ class VocesViewModel(
         viewModelScope.launch {
             preview.urlSonando.collect { url ->
                 _uiState.update { it.copy(muestraSonando = url) }
+            }
+        }
+    }
+
+    private fun observarPreviewLocal() {
+        viewModelScope.launch {
+            previewLocal.estado.collect { estado ->
+                val clave = previewLocal.clave.value
+                _uiState.update { it.conPreviewLocal(clave, estado) }
             }
         }
     }
@@ -395,3 +519,39 @@ class VocesViewModel(
         }
     }
 }
+
+/**
+ * Proyecta el estado de [VoicePreview] en la pantalla.
+ *
+ * Es pura a propósito: los tests JVM comprueban, sin Android ni motor, que la
+ * voz pedida es la que alterna a «Detener», que la fase de preparación se
+ * distingue del audio y que un fallo libera la tarjeta y publica el mensaje.
+ */
+internal fun VocesUiState.conPreviewLocal(
+    clave: String?,
+    estado: EstadoDeMuestra,
+): VocesUiState = when (estado) {
+    EstadoDeMuestra.Inactivo -> copy(
+        previewLocalSonando = null,
+        previewLocalPreparando = false,
+    )
+    EstadoDeMuestra.Preparando -> copy(
+        previewLocalSonando = clave,
+        previewLocalPreparando = true,
+        previewLocalError = null,
+    )
+    EstadoDeMuestra.Sonando -> copy(
+        previewLocalSonando = clave,
+        previewLocalPreparando = false,
+        previewLocalError = null,
+    )
+    is EstadoDeMuestra.Error -> copy(
+        previewLocalSonando = null,
+        previewLocalPreparando = false,
+        previewLocalError = estado.mensaje,
+    )
+}
+
+/** ¿[id] es una de las 3 voces del paquete Kokoro que comparte descarga? */
+internal fun esPaqueteKokoroCompartido(id: String): Boolean =
+    KokoroSpanishVoices.parse(id)?.first == KokoroSpanishVoices.PACKAGE_ID

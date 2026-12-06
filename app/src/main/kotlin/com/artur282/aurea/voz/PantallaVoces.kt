@@ -53,6 +53,7 @@ import com.artur282.aurea.ui.kit.EstadoVacio
 import com.artur282.aurea.ui.kit.TarjetaSeccion
 import com.artur282.aurea.ui.theme.AureaTheme
 import com.artur282.aurea.ui.theme.coloresAurea
+import com.artur282.aurea.voz.catalogo.FAMILIA_PIPER
 import com.artur282.aurea.voz.catalogo.GeneroDeVoz
 import com.artur282.aurea.voz.catalogo.VocesRemotas
 import com.artur282.aurea.voz.catalogo.MuestraDeVoz
@@ -75,6 +76,9 @@ fun tagDescargarVoz(id: String): String = "descargar-$id"
 
 /** Tag del botón «Muestra»/«Detener» de una muestra remota. */
 fun tagMuestraDeVoz(url: String): String = "muestra-$url"
+
+/** Tag del botón «Probar»/«Detener» de la prueba local de una voz. */
+fun tagProbarVoz(id: String): String = "probar-$id"
 
 /** Tag del buscador del catálogo en línea. */
 const val TAG_BUSQUEDA_VOCES = "busqueda-voces"
@@ -99,18 +103,25 @@ data class AccionesVocesOnline(
 
 /**
  * Catálogo de voces (fase 4, T6; voces en línea en la fase 7, T3) según la
- * lámina `cat_logo_de_voces`: cabecera con importación, tarjeta de espacio
- * ocupado, chips de filtro, tarjetas de voz instalada (con borrado y tamaño) y
- * repositorio de voces descargables con muestra en streaming.
+ * lámina `cat_logo_de_voces`: cabecera con importación, resumen de espacio,
+ * chips de filtro, tarjetas de voz instalada (con borrado y tamaño) y
+ * repositorio de voces descargables.
  *
- * La descarga es la única red de la pantalla y es siempre manual; la conversión
- * y la reproducción siguen siendo 100 % offline.
+ * «Probar» no navega ni toca la red: sintetiza en el dispositivo una frase
+ * corta con la config de **esa** voz (ver [VocesViewModel.onProbarVoz]) y la
+ * alterna con «Detener» mientras suena. La descarga es la única red de la
+ * pantalla y es siempre manual; la conversión y la reproducción siguen siendo
+ * 100 % offline.
+ *
+ * [onProbarVoz] ya no se invoca: se conserva con valor por defecto mientras el
+ * shell termina de migrar la navegación al detalle avanzado, para no romper a
+ * los llamadores en vuelo. La prueba real es local y vive en el ViewModel.
  */
 @Composable
 fun PantallaVoces(
     viewModel: VocesViewModel,
-    onProbarVoz: () -> Unit,
     modifier: Modifier = Modifier,
+    onProbarVoz: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsState()
     val importLauncher = rememberLauncherForActivityResult(
@@ -123,7 +134,8 @@ fun PantallaVoces(
         state = state,
         onOrden = viewModel::onOrden,
         onImportar = { importLauncher.launch(null) },
-        onProbarVoz = onProbarVoz,
+        onProbarVoz = viewModel::onProbarVoz,
+        onDetenerPreview = viewModel::detenerPreview,
         onMarcarPredeterminada = viewModel::marcarPredeterminada,
         onPedirBorrado = viewModel::pedirBorrado,
         accionesOnline = AccionesVocesOnline(
@@ -154,7 +166,8 @@ internal fun ContenidoVoces(
     state: VocesUiState,
     onOrden: (VoiceOrder) -> Unit,
     onImportar: () -> Unit,
-    onProbarVoz: () -> Unit,
+    onProbarVoz: (String) -> Unit,
+    onDetenerPreview: () -> Unit,
     onMarcarPredeterminada: (String) -> Unit,
     onPedirBorrado: (VoiceInfo) -> Unit,
     accionesOnline: AccionesVocesOnline = AccionesVocesOnline(),
@@ -191,10 +204,23 @@ internal fun ContenidoVoces(
                 TarjetaVoz(
                     voz = voz,
                     predeterminada = state.predeterminada == voz.id,
-                    onProbarVoz = onProbarVoz,
+                    probando = state.previewLocalSonando == voz.id,
+                    preparando = state.previewLocalSonando == voz.id &&
+                        state.previewLocalPreparando,
+                    onProbar = { onProbarVoz(voz.id) },
+                    onDetener = onDetenerPreview,
                     onMarcarPredeterminada = { onMarcarPredeterminada(voz.id) },
                     onBorrar = { onPedirBorrado(voz) },
                 )
+            }
+            state.previewLocalError?.let { mensaje ->
+                item(key = "error-preview") {
+                    Text(
+                        text = mensaje,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
         item(key = "online") {
@@ -231,12 +257,12 @@ private fun CabeceraVoces(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Voces Kokoro · ONNX",
+                    text = "Voces ONNX",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = "Descargas manuales bajo demanda; nada de red al convertir " +
-                        "ni al reproducir.",
+                    text = "El motor corre en el dispositivo: sin red al convertir ni al " +
+                        "reproducir. Las descargas son manuales y bajo demanda.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -272,7 +298,12 @@ private fun CabeceraVoces(
     }
 }
 
-/** Tarjeta de espacio ocupado por las voces y política de red. */
+/**
+ * Resumen del gestor: cuántas voces hay, cuánto ocupan de verdad en disco, el
+ * paquete compartido de Kokoro (una descarga sirve para las tres), cómo se
+ * ordena/filtra y cómo se importa. Es la explicación que faltaba para no
+ * confundir «3 voces» con «3 paquetes de 126 MB».
+ */
 @Composable
 private fun ResumenVoces(state: VocesUiState) {
     TarjetaSeccion {
@@ -299,13 +330,35 @@ private fun ResumenVoces(state: VocesUiState) {
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = "${state.instaladas.size} instaladas · " +
-                        "${formatVoiceSize(state.totalBytes)} en disco",
+                    text = resumenDeEspacio(state),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+        if (state.kokoroBytes > 0L) {
+            Text(
+                text = "Paquete compartido: las ${KokoroSpanishVoices.ALL.size} voces Kokoro " +
+                    "viven en un solo paquete de ${formatVoiceSize(state.kokoroBytes)}; " +
+                    "descargarlo una vez sirve para las tres.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        Text(
+            text = "Orden por nombre o tamaño; el catálogo en línea se filtra por texto, " +
+                "género y país.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Text(
+            text = "Importar: una carpeta con el modelo .onnx, tokens.txt y espeak-ng-data/.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -324,6 +377,20 @@ private fun ResumenVoces(state: VocesUiState) {
             )
         }
     }
+}
+
+/** «3 listas · 126,2 MB en disco», con las incompletas sólo si las hay. */
+private fun resumenDeEspacio(state: VocesUiState): String = buildString {
+    append(state.instaladas.size)
+    append(if (state.instaladas.size == 1) " lista" else " listas")
+    if (state.incompletas > 0) {
+        append(" · ")
+        append(state.incompletas)
+        append(if (state.incompletas == 1) " incompleta" else " incompletas")
+    }
+    append(" · ")
+    append(formatVoiceSize(state.totalBytes))
+    append(" en disco")
 }
 
 /** Chips de orden de la lista instalada (Nombre / Tamaño). */
@@ -347,7 +414,10 @@ private fun OrdenDeVoces(
 private fun TarjetaVoz(
     voz: VoiceInfo,
     predeterminada: Boolean,
-    onProbarVoz: () -> Unit,
+    probando: Boolean,
+    preparando: Boolean,
+    onProbar: () -> Unit,
+    onDetener: () -> Unit,
     onMarcarPredeterminada: () -> Unit,
     onBorrar: () -> Unit,
 ) {
@@ -397,9 +467,16 @@ private fun TarjetaVoz(
         ) {
             if (voz.installed) {
                 BotonTonal(
-                    texto = "Probar",
-                    onClick = onProbarVoz,
-                    icono = painterResource(R.drawable.ic_play_arrow_fill1),
+                    texto = if (probando) "Detener" else "Probar",
+                    onClick = if (probando) onDetener else onProbar,
+                    icono = painterResource(
+                        if (probando) {
+                            R.drawable.ic_pause_fill1
+                        } else {
+                            R.drawable.ic_play_arrow_fill1
+                        },
+                    ),
+                    modifier = Modifier.testTag(tagProbarVoz(voz.id)),
                 )
                 if (!predeterminada) {
                     TextButton(onClick = onMarcarPredeterminada) {
@@ -412,6 +489,14 @@ private fun TarjetaVoz(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+        }
+        if (voz.installed && probando) {
+            Text(
+                text = if (preparando) "Preparando la muestra…" else "Sonando…",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }
@@ -454,8 +539,8 @@ private fun SeccionVocesOnline(
             contador = visibles.size,
         )
         Text(
-            text = "De las fuentes oficiales de sherpa-onnx; checksum verificado " +
-                "antes de instalar y muestra para escucharlas.",
+            text = "De las fuentes oficiales de sherpa-onnx, con checksum verificado " +
+                "antes de instalar. Las voces se prueban en el dispositivo al instalarlas.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -489,6 +574,9 @@ private fun SeccionVocesOnline(
                 TarjetaVozRemota(
                     estado = estado,
                     muestraSonando = state.muestraSonando,
+                    vocesEnPaquete = state.catalogoRemoto.count {
+                        it.voz.packageId == estado.voz.packageId
+                    },
                     acciones = acciones,
                 )
             }
@@ -599,6 +687,7 @@ private fun FiltroDeGenero(
 private fun TarjetaVozRemota(
     estado: EstadoVozRemota,
     muestraSonando: String?,
+    vocesEnPaquete: Int,
     acciones: AccionesVocesOnline,
 ) {
     val voz = estado.voz
@@ -682,6 +771,15 @@ private fun TarjetaVozRemota(
                 }
             }
         }
+        if (!estado.instalada && vocesEnPaquete > 1) {
+            Text(
+                text = "Paquete compartido: una descarga de ${formatVoiceSize(voz.sizeBytes)} " +
+                    "sirve para estas $vocesEnPaquete voces; se instala una sola vez.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         if (!estado.instalada && estado.descarga == null) {
             BotonPrimario(
                 texto = "Descargar",
@@ -703,7 +801,8 @@ private fun MuestrasDeVoz(
 ) {
     if (muestras.isEmpty()) {
         Text(
-            text = "Sin vista previa",
+            text = "Sin muestra remota publicada: se prueba en el dispositivo al " +
+                "instalar el paquete.",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
@@ -807,9 +906,8 @@ private fun VocesVacias(onImportar: () -> Unit) {
     EstadoVacio(
         icono = painterResource(R.drawable.ic_record_voice_over),
         titulo = "No hay voces instaladas",
-        texto = "Elige la carpeta de una voz Piper con el modelo .onnx, " +
-            "tokens.txt y espeak-ng-data/, o descarga una de la lista " +
-            "de voces en línea.",
+        texto = "Importa una carpeta con el modelo .onnx, tokens.txt y " +
+            "espeak-ng-data/, o descarga una voz del catálogo en línea.",
         accion = {
             BotonPrimario(
                 texto = "Importar primera voz",
@@ -836,11 +934,7 @@ private fun DialogoBorradoVoz(
         },
         title = { Text("Borrar «${voz.name}»") },
         text = {
-            Text(
-                text = "Se borrará el paquete Kokoro compartido (${formatVoiceSize(voz.sizeBytes)}) " +
-                    "y las 3 voces saldrán del catálogo. Tus libros y su audio " +
-                    "convertido no se tocan.",
-            )
+            Text(text = textoDeBorrado(voz))
         },
         confirmButton = {
             TextButton(onClick = onConfirmar) { Text("Borrar") }
@@ -851,10 +945,23 @@ private fun DialogoBorradoVoz(
     )
 }
 
+/** El paquete Kokoro se comparte entre las 3 voces; cada Piper es uno solo. */
+private fun textoDeBorrado(voz: VoiceInfo): String =
+    if (esPaqueteKokoroCompartido(voz.id)) {
+        "Se borrará el paquete Kokoro compartido (${formatVoiceSize(voz.sizeBytes)}) " +
+            "y las 3 voces saldrán del catálogo. Tus libros y su audio " +
+            "convertido no se tocan."
+    } else {
+        "Se borrará «${voz.name}» (${formatVoiceSize(voz.sizeBytes)}) del dispositivo. " +
+            "Tus libros y su audio convertido no se tocan."
+    }
+
 private fun detalleDe(voz: VoiceInfo): String = listOfNotNull(
     voz.language ?: "Idioma sin identificar",
     formatVoiceSize(voz.sizeBytes),
-    etiquetaHablante(voz.speakerId),
+    // Piper es monohablante: «Hablante 0» no aporta nada.
+    etiquetaHablante(voz.speakerId).takeIf { voz.family != FAMILIA_PIPER },
+    "Paquete compartido".takeIf { esPaqueteKokoroCompartido(voz.id) },
     if (voz.installed) "Instalada" else "Incompleta",
 ).joinToString(" · ")
 
@@ -924,6 +1031,7 @@ private fun PreviewVoces() {
             onOrden = {},
             onImportar = {},
             onProbarVoz = {},
+            onDetenerPreview = {},
             onMarcarPredeterminada = {},
             onPedirBorrado = {},
         )
