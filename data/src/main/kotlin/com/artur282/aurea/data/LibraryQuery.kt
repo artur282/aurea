@@ -38,6 +38,9 @@ enum class LibraryFilter {
 
     /** Marcados como favoritos. */
     FAVORITOS,
+
+    /** Anclados por el usuario: se quedan fuera del desalojo de caché. */
+    ANCLADOS,
 }
 
 /**
@@ -91,7 +94,9 @@ object LibraryQuery {
             if (conditions.isNotEmpty()) {
                 append("\nWHERE ").append(conditions.joinToString("\n  AND "))
             }
-            append("\nORDER BY ").append(sort.orderBy())
+            // Los anclados van primero en cualquier criterio: anclar es una
+            // preferencia de la biblioteca, no un orden que se pueda perder.
+            append("\nORDER BY b.pinned DESC, ").append(sort.orderBy())
         }
     }
 
@@ -141,6 +146,7 @@ LEFT JOIN chapters pc ON pc.bookId = b.id AND pc."index" = p.chapterIndex"""
             "EXISTS (SELECT 1 FROM progress p " +
                 "WHERE p.bookId = b.id AND p.completed = 1)"
         LibraryFilter.FAVORITOS -> "b.favorite = 1"
+        LibraryFilter.ANCLADOS -> "b.pinned = 1"
     }
 
     private fun searchCondition(query: String?): String? {

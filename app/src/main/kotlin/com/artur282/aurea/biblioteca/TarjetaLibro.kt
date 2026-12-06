@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +33,8 @@ import com.artur282.aurea.ui.kit.PortadaLibro
 import com.artur282.aurea.ui.theme.EstiloItalica
 import com.artur282.aurea.ui.theme.coloresAurea
 import com.artur282.aurea.ui.theme.sombraDura
+import com.artur282.aurea.ui.kit.TrazoTinta
+import kotlin.math.roundToInt
 
 /**
  * Tarjeta de la rejilla de la dirección Papel: carátula 2:3 con borde de tinta
@@ -44,10 +47,12 @@ fun TarjetaLibro(
     row: LibraryRow,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onReproducir: () -> Unit = {},
     selected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val estado = estadoDe(row)
+    val avance = progresoDeEscucha(row)
     Column(
         modifier = modifier.combinedClickable(
             onClick = onClick,
@@ -82,12 +87,13 @@ fun TarjetaLibro(
             }
             PildoraDeEstado(
                 estado = estado,
+                avance = avance,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(6.dp),
             )
-            if (estado is EstadoLibro.Convirtiendo) {
-                BarraProgreso(
+            when {
+                estado is EstadoLibro.Convirtiendo -> BarraProgreso(
                     progreso = estado.progreso / 100f,
                     altura = 4.dp,
                     color = MaterialTheme.colorScheme.secondary,
@@ -95,6 +101,24 @@ fun TarjetaLibro(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 6.dp, vertical = 6.dp),
+                )
+                avance != null -> BarraProgreso(
+                    progreso = avance,
+                    altura = 4.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    pista = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                )
+            }
+            if (row.doneChapters > 0 && estado !is EstadoLibro.Convirtiendo) {
+                BotonEscuchar(
+                    titulo = row.book.title,
+                    onClick = onReproducir,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 6.dp, bottom = 18.dp),
                 )
             }
         }
@@ -124,9 +148,48 @@ fun TarjetaLibro(
     }
 }
 
+/** Tag del botón de escucha de la tarjeta del libro [bookId]. */
+fun tagEscucharTarjeta(bookId: String): String = "biblioteca_escuchar_$bookId"
+
+/**
+ * Botón de escucha sobre la portada: reanuda sin entrar al detalle. Sólo
+ * aparece cuando el libro ya tiene audio; el toque en la tarjeta sigue abriendo
+ * el detalle y la pulsación larga sigue seleccionando.
+ */
 @Composable
-private fun PildoraDeEstado(estado: EstadoLibro, modifier: Modifier = Modifier) {
-    val estilo = estiloDe(estado) ?: return
+private fun BotonEscuchar(
+    titulo: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        border = androidx.compose.foundation.BorderStroke(
+            TrazoTinta,
+            MaterialTheme.coloresAurea.borde,
+        ),
+        modifier = modifier.size(34.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_play_arrow_fill1),
+                contentDescription = "Escuchar $titulo",
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PildoraDeEstado(
+    estado: EstadoLibro,
+    avance: Float?,
+    modifier: Modifier = Modifier,
+) {
+    val estilo = estiloDe(estado, avance) ?: return
     BadgeEstado(
         texto = estilo.textoEtiqueta,
         color = estilo.color,
@@ -140,7 +203,7 @@ private data class EstiloEstado(
 )
 
 @Composable
-private fun estiloDe(estado: EstadoLibro): EstiloEstado? = when (estado) {
+private fun estiloDe(estado: EstadoLibro, avance: Float?): EstiloEstado? = when (estado) {
     is EstadoLibro.Convirtiendo -> EstiloEstado(
         textoEtiqueta = estado.progreso.toString() + "%",
         color = MaterialTheme.coloresAurea.info,
@@ -155,7 +218,14 @@ private fun estiloDe(estado: EstadoLibro): EstiloEstado? = when (estado) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     EstadoLibro.SinConvertir, EstadoLibro.SinCapitulos -> null
-    EstadoLibro.Continuar -> null
+    // El porcentaje del carrusel en la portada: un libro empezado nunca queda
+    // sin señal. El mínimo de 1 % evita el «0 %» del que acaba de abrir.
+    EstadoLibro.Continuar -> avance?.let { ratio ->
+        EstiloEstado(
+            textoEtiqueta = (ratio * 100).roundToInt().coerceAtLeast(1).toString() + "%",
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
 @Composable

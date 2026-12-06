@@ -380,6 +380,7 @@ private fun RejillaBiblioteca(
                     }
                 },
                 onLongClick = { onPulsacionLarga(row.book.id) },
+                onReproducir = { onReproducir(row.book.id) },
                 selected = row.book.id in state.seleccion,
             )
         }

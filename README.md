@@ -12,7 +12,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 - **Motor de voz** `sherpa-onnx` in-process con modelos **VITS/Piper int8** en español: un paquete por voz, monohablante.
 - **7 voces en línea** en español (5 es-ES, 2 es-MX): cada una es un paquete descargable con checksum sha256, búsqueda y filtros.
 - **Diccionario de pronunciación** editable (regex → reemplazo) con **importación/exportación JSON**; se aplica antes del TTS para nombres propios y siglas.
-- **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros, portadas, marcadores y estadísticas.
+- **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros por estado y anclaje, portadas, marcadores y estadísticas. La rejilla muestra toda la colección —incluidos los libros empezados— con su avance por tarjeta y escucha directa, y el carrusel «Continuar escuchando» es un atajo.
 - **Reproducción** Media3 `ExoPlayer` + `MediaSessionService`: sigue sonando con la pantalla apagada; cola multilibro.
 - **Controles de escucha**: sueño por minutos, fin de capítulo o **fin de frase**, saltar silencios, velocidad 0,5×–3× sin distorsión y **exportación Markdown de citas** de marcadores.
 - **Voz en segundo plano**: la voz por defecto se descarga sola con `WorkManager` (trabajo único, red obligatoria, progreso) y sobrevive a la muerte del proceso; la conversión queda bloqueada hasta que esté lista.

@@ -7,21 +7,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * La pantalla pinta el carrusel «Continuar escuchando» y la rejilla: un libro
- * con progreso no puede salir dos veces. La rejilla es el complemento exacto
- * del carrusel.
+ * La pantalla pinta el carrusel «Continuar escuchando» y la rejilla: el
+ * carrusel es un atajo y la rejilla es la biblioteca entera, así que un libro
+ * con progreso aparece en los dos y nunca desaparece de «Tus Documentos».
  */
 class BibliotecaUiStateTest {
 
     @Test
-    fun `un libro con progreso solo aparece en el carrusel`() {
+    fun `un libro con progreso aparece en el carrusel y en la rejilla`() {
         val state = BibliotecaUiState(
             books = listOf(fila("a", conProgreso = true), fila("b", conProgreso = false)),
             loading = false,
         )
 
         assertEquals(listOf("a"), state.continuarEscuchando.map { it.book.id })
-        assertEquals(listOf("b"), state.rejilla.map { it.book.id })
+        assertEquals(listOf("a", "b"), state.rejilla.map { it.book.id })
     }
 
     @Test

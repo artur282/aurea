@@ -172,6 +172,7 @@ private fun iconoDe(filter: LibraryFilter): Int = when (filter) {
     LibraryFilter.POR_EMPEZAR -> R.drawable.ic_autoplay
     LibraryFilter.TERMINADOS -> R.drawable.ic_check
     LibraryFilter.FAVORITOS -> R.drawable.ic_star
+    LibraryFilter.ANCLADOS -> R.drawable.ic_push_pin
 }
 
 private fun etiquetaDe(sort: BookSort): String = when (sort) {
@@ -191,4 +192,5 @@ internal fun etiquetaDe(filter: LibraryFilter): String = when (filter) {
     LibraryFilter.POR_EMPEZAR -> "Por empezar"
     LibraryFilter.TERMINADOS -> "Terminados"
     LibraryFilter.FAVORITOS -> "Favoritos"
+    LibraryFilter.ANCLADOS -> "Anclados"
 }
