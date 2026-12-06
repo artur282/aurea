@@ -77,9 +77,9 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
 4. Los docs se actualizan en el mismo commit que el código que invalidan.
 5. Antes de tocar una tecnología, cargar su skill de `.agents/skills/` (Gradle, Compose, Kotlin, datos, WorkManager — mapa por fase en `inicio.md` §6).
 
-## Estado (2026-11-28)
+## Estado (2026-12-06)
 
-- Fases 0–7 implementadas y verificadas en S23 (commit `760ed2d`); suites JVM verdes: **651 tests** (`:core` 206 · `:tts` 37 · `:data` 72 · `:app` 336), 1 *skipped* de corpus.
+- Fases 0–7 implementadas y verificadas en S23 (commit `760ed2d`); suites JVM verdes: **934 tests** (`:core` 245 · `:tts` 43 · `:data` 80 · `:app` 566), 1 *skipped* de corpus.
 - **Voz: VITS/Piper int8** (2026-12-06). El catálogo tiene **7 paquetes ES/ES-MX** monohablantes; la provisión automática instala `vits-piper-es_ES-davefx-medium-int8` (la voz con RTF medido). Kokoro 82M se retiró: 132 MB para 3 voces no compensaba.
 - **Buscador de libros online retirado:** no hay Gutenberg/Gutendex ni descarga de EPUB remotos; la biblioteca solo ingiere archivos locales y la red queda para el catálogo manual de voces.
 - Remoto público: `https://github.com/artur282/aurea` (rama `main`). LICENSE GPL-3.0 ya presente en el repo (lo exige `espeak-ng` dentro de sherpa-onnx).
