@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
+import com.artur282.aurea.voz.catalogo.VocesRemotas
 import com.artur282.aurea.ui.kit.BarraProgreso
 import com.artur282.aurea.ui.kit.BotonContorno
 import com.artur282.aurea.ui.kit.TrazoTinta
@@ -126,7 +127,9 @@ fun AvisoDeVoz(
                     )
                 } else if (estado is EstadoProvisionalVoz.SinInstalar) {
                     Text(
-                        text = "Se descarga una sola vez (~126 MB). Conviene usar Wi-Fi.",
+                        text = "Se descarga una sola vez (~" +
+                            tamanoPredeterminadoMb() +
+                            " MB). Conviene usar Wi-Fi.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -183,3 +186,12 @@ private fun porcentajeDe(progreso: ProgresoDeDescarga): Int? = when {
         (progreso.archivosHechos * 100 / progreso.archivosTotales).coerceIn(0, 100)
     else -> null
 }
+
+/**
+ * Tamaño del paquete de voz predeterminado en MB, leído del catálogo.
+ *
+ * El aviso anunciaba «~126 MB», el tamaño del paquete Kokoro que ya no se
+ * instala. Leerlo del catálogo evita que el texto vuelva a quedar viejo.
+ */
+internal fun tamanoPredeterminadoMb(): Long =
+    (VocesRemotas.TODAS.firstOrNull()?.sizeBytes ?: 0L) / (1024 * 1024)
