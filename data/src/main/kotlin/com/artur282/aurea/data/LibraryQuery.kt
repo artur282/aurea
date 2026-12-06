@@ -15,6 +15,9 @@ enum class LibraryFilter {
     /** Sin filtro. */
     TODOS,
 
+    /** Anclados por el usuario: se quedan fuera del desalojo de caché. */
+    ANCLADOS,
+
     /** Algún capítulo convirtiéndose ahora mismo. */
     CONVIRTIENDO,
 
@@ -38,9 +41,6 @@ enum class LibraryFilter {
 
     /** Marcados como favoritos. */
     FAVORITOS,
-
-    /** Anclados por el usuario: se quedan fuera del desalojo de caché. */
-    ANCLADOS,
 }
 
 /**
