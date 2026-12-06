@@ -57,3 +57,9 @@ continuidad pedida el 2026-12-06.
   arrancar en emulador; la fila del reproductor pasa a 6 acciones (52 dp mínimo);
   validación física de Bluetooth pendiente; la paleta OLED cubre el área de
   lectura, no toda la pantalla del lector.
+
+## Release
+
+Publicada como [v1.4.0](https://github.com/artur282/aurea/releases/tag/v1.4.0)
+el 2026-12-06. Merge `cc5a16c`; APK debug arm64-v8a (64.009.687 bytes,
+sha256 `366e7366094ab2eb5d6bbf4c1cfbb2240af1a2e0d3597a7d95fea002bb710e6f`).

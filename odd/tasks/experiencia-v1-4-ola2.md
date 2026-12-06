@@ -38,3 +38,7 @@ Cierre de los diferidos de `docs/experiencia-v1-4.md`. Rama
   verificación (test) del orden serie + `seriesIndex`. 848 tests JVM verdes
   (core 238 · tts 37 · data 78 · app 495; 1 skipped); `:app:assembleDebug` OK.
   Docs y README actualizados. Issue #10.
+
+- **L3** (2026-12-06) Merge `cc5a16c` a `main`, tag y release `v1.4.0` con APK
+  debug arm64-v8a (64.009.687 B, sha256 `366e7366094ab2eb5d6bbf4c1cfbb2240af1a2e0d3597a7d95fea002bb710e6f`).
+  Issues #9 y #10 cerradas.
