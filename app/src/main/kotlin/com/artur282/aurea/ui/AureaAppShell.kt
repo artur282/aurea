@@ -94,8 +94,10 @@ import com.artur282.aurea.ui.ajustes.PantallaDiccionario
 import com.artur282.aurea.voz.PantallaVoces
 import com.artur282.aurea.voz.PantallaVoz
 import com.artur282.aurea.voz.VocesViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Destino del shell. `bookId` viaja como argumento de ruta. */
 sealed interface Ruta {
@@ -437,17 +439,21 @@ fun AureaAppShell(
                     },
                     onBorrarTodosLosDatos = {
                         alcance.launch {
+                            // El controller de Media3 vive en el hilo principal;
+                            // el borrado de ficheros y filas va a IO.
                             app.playbackConnectionIfStarted?.stop()
-                            val filas = app.books.observeLibrary(
-                                sort = BookSort.RECENT,
-                                filter = LibraryFilter.TODOS,
-                                query = null,
-                            ).first()
-                            filas.forEach { fila ->
-                                val book = fila.book
-                                app.conversionQueue.cancelBook(book.id)
-                                app.bookDataCleaner.delete(book)
-                                app.books.delete(book.id)
+                            withContext(Dispatchers.IO) {
+                                val filas = app.books.observeLibrary(
+                                    sort = BookSort.RECENT,
+                                    filter = LibraryFilter.TODOS,
+                                    query = null,
+                                ).first()
+                                filas.forEach { fila ->
+                                    val book = fila.book
+                                    app.conversionQueue.cancelBook(book.id)
+                                    app.bookDataCleaner.delete(book)
+                                    app.books.delete(book.id)
+                                }
                             }
                         }
                     },
