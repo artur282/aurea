@@ -4,6 +4,7 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.Build
 import android.media.MediaMuxer
 import com.artur282.aurea.tts.audio.AudioContainer
 import com.artur282.aurea.tts.audio.AudioEncoder
@@ -340,18 +341,28 @@ class M4bExporter(private val temporaryDirectory: File) {
                     MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                     MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         val outputFormat = codec.outputFormat
-                        sampleRate = outputFormat.getInteger(
-                            MediaFormat.KEY_SAMPLE_RATE,
-                            sampleRate,
-                        )
-                        channelCount = outputFormat.getInteger(
-                            MediaFormat.KEY_CHANNEL_COUNT,
-                            channelCount,
-                        )
-                        pcmEncoding = outputFormat.getInteger(
-                            MediaFormat.KEY_PCM_ENCODING,
-                            AudioFormat.ENCODING_PCM_16BIT,
-                        )
+                        // getInteger(key, default) es API 29; en 26–28 se lee
+                        // el valor obligatorio y se conserva el fallback local.
+                        sampleRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, sampleRate)
+                        } else {
+                            outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        }
+                        channelCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channelCount)
+                        } else {
+                            outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                        }
+                        pcmEncoding = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            outputFormat.getInteger(
+                                MediaFormat.KEY_PCM_ENCODING,
+                                AudioFormat.ENCODING_PCM_16BIT,
+                            )
+                        } else {
+                            runCatching {
+                                outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                            }.getOrDefault(AudioFormat.ENCODING_PCM_16BIT)
+                        }
                     }
 
                     else -> if (outputIndex >= 0) {
