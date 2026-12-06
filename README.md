@@ -25,13 +25,18 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Estado
 
-**v1.4.0** (rama `main`): fases **0–7** + mejoras de ingeniería/UX + ola de
-experiencia inmersiva (lectura, reproducción, continuidad y ola 2). Suites JVM:
-**848 tests** (`:core` 238 · `:tts` 37 · `:data` 78 · `:app` 495; 1 *skipped*
-de corpus), 0 fallos; `:app:assembleDebug` OK. Corpus **42/42** EPUB y **9/9**
-PDF. Conversión y reproducción siguen 100 % offline.
+**v1.5.0** (rama `main`): fases **0–7** + mejoras de ingeniería/UX + olas de
+voces/navegación, actualizaciones desde GitHub Releases y la auditoría UX
+completa. Suites JVM: **931 tests** (`:core` 245 · `:tts` 48 · `:data` 78 ·
+`:app` 560; 1 *skipped* de corpus), 0 fallos; `:app:assembleDebug`,
+`:app:compileDebugAndroidTestKotlin` y `:app:lintDebug` OK. Corpus **42/42**
+EPUB y **9/9** PDF. Conversión y reproducción siguen 100 % offline.
 
-**Rama `actualizaciones-v1-5` (stack sobre `voces-navegacion-v1-5`, sin merge):** 7 voces Piper, preview local por voz, gestor de conversión con tarjetas por libro, navegación inferior de 4 pestañas y actualizaciones desde GitHub Releases (chequeo, descarga verificada y `PackageInstaller` con confirmación del sistema). Suites JVM: **931 tests** (core 245 · tts 48 · data 78 · app 560; 1 skipped), 0 fallos; `:app:assembleDebug` y `:app:compileDebugAndroidTestKotlin` OK.
+Incluye navegación inferior de 4 pestañas, 7 voces Piper con preview local,
+gestor de cola con tarjetas por libro, actualizaciones firmadas por el sistema,
+colecciones navegables, «Convertir todo», consentimiento explícito para la
+descarga de la voz y las correcciones de accesibilidad y jerarquía de la
+auditoría UX.
 
 Verificado en AVD API 37: PDF por geometría, RTF/memoria, sueño al fin de
 frase, citas Markdown, import/export del diccionario, WorkManager de la voz

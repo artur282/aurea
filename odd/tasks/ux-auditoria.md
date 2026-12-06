@@ -63,3 +63,4 @@ S5.7 Ajustes permite repetir la introducción, abrir los permisos de la app y bo
 ## Log
 L1 (2026-12-06): "haz todas las correcciones / recuerda al momento de hacer commit se hace por feature junto con su issue".
 L2 (2026-12-06): implementadas las cinco olas; `:app:testDebugUnitTest` verde y `:app:compileDebugAndroidTestKotlin` compilado. Verificación instrumentada pendiente en dispositivo.
+L3 (2026-12-06): merge a `main` `d398132` y release [v1.5.0](https://github.com/artur282/aurea/releases/tag/v1.5.0).
