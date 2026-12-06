@@ -1,5 +1,6 @@
 package com.artur282.aurea.lector
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,9 @@ const val TAG_LECTOR_TEXTO = "lector_texto"
 /** Tag de la hoja de capítulos del lector para los tests instrumentados. */
 const val TAG_HOJA_CAPITULOS_LECTOR = "lector_hoja_capitulos"
 
+/** Tag del acceso «Aa» a la hoja «Lectura» para los tests instrumentados. */
+const val TAG_AA_LECTOR = "lector_aa"
+
 /** Tag del párrafo [posicion] para los tests instrumentados. */
 fun tagParrafoLector(posicion: Int): String = "lector_parrafo_$posicion"
 
@@ -70,10 +74,10 @@ fun tagEscucharDesdeAqui(posicion: Int): String = "lector_escuchar_$posicion"
 private val ANCHO_LECTURA = 640.dp
 
 /**
- * Modo lectura con ViewModel: cabecera compacta con capítulo y navegación,
- * texto por párrafos con tipografía persistida, hoja de capítulos y hoja
- * «Lectura», y botón «Escuchar desde aquí» por párrafo cuando el capítulo
- * tiene audio.
+ * Modo lectura con ViewModel: cabecera compacta con capítulo, navegación y
+ * acceso «Aa» a la hoja «Lectura», texto por párrafos con tipografía, margen y
+ * paleta persistidos, hoja de capítulos y botón «Escuchar desde aquí» por
+ * párrafo cuando el capítulo tiene audio.
  */
 @Composable
 fun PantallaLector(
@@ -97,8 +101,12 @@ fun PantallaLector(
         HojaLectura(
             tamanoSp = state.tamanoSp,
             interlineado = state.interlineado,
+            margenDp = state.margenLateralDp,
+            paleta = state.paleta,
             onTamano = viewModel::onTamanoTexto,
             onInterlineado = viewModel::onInterlineado,
+            onMargen = viewModel::onMargenLateral,
+            onPaleta = viewModel::onPaleta,
             onCerrar = { ajustesAbiertos = false },
         )
     }
@@ -148,6 +156,7 @@ fun ContenidoLector(
             else -> ListaParrafos(
                 state = state,
                 onParrafoTap = onParrafoTap,
+                colores = coloresDeLectura(state.paleta),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -221,10 +230,11 @@ private fun CabeceraLector(
                 icono = painterResource(R.drawable.ic_format_list_bulleted),
             )
             ChipFiltro(
-                texto = "Ajustes de lectura",
+                texto = "Aa",
                 seleccionado = false,
                 onClick = onAbrirAjustes,
                 icono = painterResource(R.drawable.ic_text_fields),
+                modifier = Modifier.testTag(TAG_AA_LECTOR),
             )
             if (state.reproduciendo) {
                 BadgeEstado(
@@ -241,17 +251,20 @@ private fun CabeceraLector(
 
 /**
  * Texto del capítulo: párrafos en una columna de ancho de lectura, con
- * `SelectionContainer` para copiar y el botón de salto al audio si toca.
+ * `SelectionContainer` para copiar, el margen lateral elegido, la paleta de
+ * fondo/tinta y el botón de salto al audio si toca.
  */
 @Composable
 private fun ListaParrafos(
     state: LectorUiState,
     onParrafoTap: (Int) -> Unit,
+    colores: ColoresDeLectura,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
+            .background(colores.fondo)
             .testTag(TAG_LECTOR_TEXTO),
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -260,7 +273,7 @@ private fun ListaParrafos(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = state.margenLateralDp.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 ParrafoLector(
@@ -268,6 +281,7 @@ private fun ListaParrafos(
                     texto = texto,
                     tamanoSp = state.tamanoSp,
                     interlineado = state.interlineado,
+                    colorTexto = colores.texto,
                     audioDisponible = state.audioDisponible,
                     onParrafoTap = onParrafoTap,
                     modifier = Modifier.widthIn(max = ANCHO_LECTURA),
@@ -283,6 +297,7 @@ private fun ParrafoLector(
     texto: String,
     tamanoSp: Int,
     interlineado: Float,
+    colorTexto: Color,
     audioDisponible: Boolean,
     onParrafoTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -296,7 +311,7 @@ private fun ParrafoLector(
         SelectionContainer {
             Text(
                 text = texto,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colorTexto,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontSize = tamanoSp.sp,
                     lineHeight = (tamanoSp * interlineado).sp,

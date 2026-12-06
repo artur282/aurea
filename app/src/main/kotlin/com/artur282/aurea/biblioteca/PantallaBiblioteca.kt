@@ -335,6 +335,7 @@ private fun RejillaBiblioteca(
             item(key = "carrusel", span = { GridItemSpan(maxLineSpan) }) {
                 CarruselContinuar(
                     rows = state.continuarEscuchando,
+                    velocidad = state.velocidad,
                     onClick = onReproducir,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )

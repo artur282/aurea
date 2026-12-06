@@ -1,5 +1,14 @@
 package com.artur282.aurea.player
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.view.View
+import android.view.Window
+import android.view.WindowManager
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +38,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -35,6 +47,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,17 +57,29 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.artur282.aurea.R
 import com.artur282.aurea.core.model.SidecarUtterance
 import com.artur282.aurea.core.readalong.ReadAlongParagraph
@@ -82,7 +107,8 @@ private enum class HojaReproductor { NINGUNA, VELOCIDAD, SUENO, CAPITULOS, COLA,
  * (±10/30 s, anterior/siguiente, play/pausa) y la fila
  * Velocidad · Sueño · Capítulos · Cola · Marcadores. Read-along pinta el
  * sidecar del capítulo activo: frase resaltada, tap para saltar y auto-scroll
- * que cede. Marcadores abre la hoja de creación y lista.
+ * que cede. Marcadores abre la hoja de creación y lista. El candado entra al
+ * modo bolsillo: overlay negro con brillo mínimo y dos controles gigantes.
  */
 @Composable
 fun PantallaReproductor(
@@ -94,6 +120,11 @@ fun PantallaReproductor(
     val state by viewModel.uiState.collectAsState()
     val readAlongState by readAlong.uiState.collectAsState()
     val listaMarcadores by marcadores.marcadores.collectAsState()
+    val sentenceStartMs = remember(readAlongState.paragraphs, readAlongState.activeIndex) {
+        activeSentenceStart(readAlongState.paragraphs, readAlongState.activeIndex)
+    }
+    LaunchedEffect(sentenceStartMs) { viewModel.onActiveSentenceStart(sentenceStartMs) }
+    AudioDeviceReconnectEffect(onReconnected = viewModel::onHeadphonesReconnected)
     ContenidoReproductor(
         state = state,
         readAlongState = readAlongState,
@@ -116,6 +147,8 @@ fun PantallaReproductor(
         onBorrarMarcador = marcadores::onBorrar,
         onActualizarNota = marcadores::onActualizarNota,
         onIrAMarcador = marcadores::onIrA,
+        onPocketMode = viewModel::onPocketMode,
+        onPocketRewind = viewModel::onPocketRewind,
         modifier = modifier.testTag(TAG_REPRODUCTOR),
     )
 }
@@ -147,6 +180,8 @@ fun ContenidoReproductor(
     onBorrarMarcador: (Long) -> Unit,
     onActualizarNota: (Long, String?) -> Unit,
     onIrAMarcador: (BookmarkEntity) -> Unit,
+    onPocketMode: (Boolean) -> Unit = {},
+    onPocketRewind: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var pestana by rememberSaveable { mutableIntStateOf(0) }
@@ -156,6 +191,17 @@ fun ContenidoReproductor(
     }
     val finDeFraseMs = remember(readAlongState.paragraphs, readAlongState.activeIndex) {
         finDeFraseActiva(readAlongState.paragraphs, readAlongState.activeIndex)
+    }
+
+    if (state.pocketMode) {
+        PocketModeOverlay(
+            isPlaying = state.isPlaying,
+            onPlayPause = onPlayPause,
+            onRewind = onPocketRewind,
+            onUnlock = { onPocketMode(false) },
+            modifier = modifier.fillMaxSize(),
+        )
+        return
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -226,6 +272,12 @@ fun ContenidoReproductor(
             )
             Spacer(Modifier.height(8.dp))
         }
+        PocketLockButton(
+            onClick = { onPocketMode(true) },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 4.dp, end = 8.dp),
+        )
     }
 
     when (hoja) {
@@ -603,6 +655,7 @@ private fun RielProgreso(
     )
     val esquema = MaterialTheme.colorScheme
     val posicionMostrada = if (arrastrando) (fraccion * duracionMs).toLong() else positionMs
+    val haptics = LocalHapticFeedback.current
 
     Column(modifier = Modifier.fillMaxWidth()) {
         BoxWithConstraints(
@@ -618,10 +671,12 @@ private fun RielProgreso(
                 }
                 .pointerInput(habilitado, duracionMs) {
                     if (!habilitado) return@pointerInput
+                    var lastMark = -1
                     detectHorizontalDragGestures(
                         onDragStart = { punto ->
                             arrastrando = true
                             fraccionArrastre = (punto.x / size.width).coerceIn(0f, 1f)
+                            lastMark = hapticMark((fraccionArrastre * duracionMs).toLong())
                         },
                         onDragEnd = {
                             onSeekTo((fraccionArrastre * duracionMs).toLong())
@@ -630,6 +685,11 @@ private fun RielProgreso(
                         onDragCancel = { arrastrando = false },
                     ) { change, _ ->
                         fraccionArrastre = (change.position.x / size.width).coerceIn(0f, 1f)
+                        val mark = hapticMark((fraccionArrastre * duracionMs).toLong())
+                        if (mark != lastMark) {
+                            lastMark = mark
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                     }
                 },
             contentAlignment = Alignment.CenterStart,
@@ -942,6 +1002,335 @@ internal fun formatearTiempo(ms: Long): String {
         "%d:%02d:%02d".format(horas, minutos, segundos)
     } else {
         "%d:%02d".format(minutos, segundos)
+    }
+}
+
+/**
+ * Marca temporal del riel que dispara la háptica: cada minuto de audio.
+ * Deslizar dentro del mismo minuto no vuelve a vibrar.
+ */
+private const val HAPTIC_MARK_MS = 60_000L
+
+private fun hapticMark(positionMs: Long): Int = (positionMs / HAPTIC_MARK_MS).toInt()
+
+/** Brillo mínimo de ventana mientras dura el modo bolsillo. */
+private const val POCKET_BRIGHTNESS = 0.01f
+
+/** `startMs` de la frase activa del read-along, si se conoce. */
+private fun activeSentenceStart(
+    paragraphs: List<ReadAlongParagraph>,
+    activeIndex: Int?,
+): Long? {
+    val index = activeIndex ?: return null
+    return paragraphs.asSequence()
+        .flatMap { paragraph -> paragraph.utterances }
+        .firstOrNull { utterance -> utterance.index == index }
+        ?.startMs
+        ?.takeIf { startMs -> startMs >= 0L }
+}
+
+/** Botón de candado del reproductor: entra al modo bolsillo. */
+@Composable
+private fun PocketLockButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
+        modifier = modifier
+            .size(40.dp)
+            .semantics { contentDescription = "Modo bolsillo" },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Overlay del modo bolsillo: ventana propia a pantalla completa, fondo negro
+ * puro, brillo al mínimo y sólo dos controles gigantes (retroceder 15 s y
+ * play/pausa). La salida es deliberada: «Desbloquear» exige una pulsación
+ * sostenida; atrás y los toques fuera de los controles no salen.
+ */
+@Composable
+private fun PocketModeOverlay(
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onRewind: () -> Unit,
+    onUnlock: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        PocketWindowEffect()
+        val guard = remember { PocketUnlockGuard() }
+        var pressing by remember { mutableStateOf(false) }
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.weight(1f))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(36.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PocketControl(
+                        icon = R.drawable.ic_restart_alt,
+                        description = "Retroceder 15 segundos",
+                        label = "15 s",
+                        onClick = onRewind,
+                    )
+                    PocketControl(
+                        icon = if (isPlaying) {
+                            R.drawable.ic_pause_fill1
+                        } else {
+                            R.drawable.ic_play_arrow_fill1
+                        },
+                        description = if (isPlaying) "Pausar" else "Reproducir",
+                        size = 128.dp,
+                        filled = true,
+                        onClick = onPlayPause,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Surface(
+                    shape = RoundedCornerShape(30.dp),
+                    color = Color.White.copy(alpha = if (pressing) 0.16f else 0.07f),
+                    contentColor = Color.White,
+                    modifier = Modifier
+                        .semantics {
+                            contentDescription = "Desbloquear modo bolsillo"
+                            onClick(label = "Desbloquear") {
+                                onUnlock()
+                                true
+                            }
+                        }
+                        .pointerInput(guard) {
+                            detectTapGestures(
+                                onPress = {
+                                    pressing = true
+                                    guard.onPress()
+                                    val released = tryAwaitRelease()
+                                    pressing = false
+                                    if (released && guard.onRelease()) {
+                                        onUnlock()
+                                    } else {
+                                        guard.onCancel()
+                                    }
+                                },
+                            )
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_lock),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(text = "Desbloquear", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                Text(
+                    text = "Mantén pulsado para salir",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Control circular gigante y de alto contraste del modo bolsillo. */
+@Composable
+private fun PocketControl(
+    icon: Int,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    size: Dp = 108.dp,
+    filled: Boolean = false,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (filled) Color.White else Color.White.copy(alpha = 0.08f),
+        contentColor = if (filled) Color.Black else Color.White,
+        modifier = modifier
+            .size(size)
+            .semantics { contentDescription = description },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(size * 0.38f),
+                )
+                if (label != null) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Baja el brillo de la ventana al mínimo mientras dura el modo bolsillo,
+ * oculta las barras del sistema y restaura ambos al salir.
+ */
+@Composable
+private fun PocketWindowEffect() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        // El overlay vive en su propia ventana (Dialog): el brillo y las barras
+        // se tocan ahí; si no se puede resolver, cae en la ventana Activity.
+        val window = view.findWindow()
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previousBrightness = window?.attributes?.screenBrightness
+        val previousBehavior = controller?.systemBarsBehavior
+        if (window != null) {
+            val attributes = window.attributes
+            attributes.screenBrightness = POCKET_BRIGHTNESS
+            window.attributes = attributes
+        }
+        controller?.apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (window != null) {
+                val attributes = window.attributes
+                attributes.screenBrightness = previousBrightness
+                    ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                window.attributes = attributes
+            }
+            controller?.apply {
+                previousBehavior?.let { systemBarsBehavior = it }
+                show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
+}
+
+/**
+ * Avisa cuando se conecta un auricular mientras el reproductor está abierto,
+ * para que el ViewModel arme el rebobinado de la próxima reanudación. Sólo
+ * mira el tipo de dispositivo: no pide permisos ni toca el audio.
+ */
+@Composable
+private fun AudioDeviceReconnectEffect(onReconnected: () -> Unit) {
+    val context = LocalContext.current
+    val current = rememberUpdatedState(onReconnected)
+    DisposableEffect(context) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val callback = object : AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                if (addedDevices.any { device -> device.isHeadphoneSink() }) current.value()
+            }
+        }
+        audio?.registerAudioDeviceCallback(callback, null)
+        onDispose {
+            audio?.unregisterAudioDeviceCallback(callback)
+        }
+    }
+}
+
+private fun AudioDeviceInfo.isHeadphoneSink(): Boolean {
+    if (!isSink) return false
+    return when (type) {
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET,
+        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> true
+
+        else -> false
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/** Ventana del overlay: la del Dialog si existe, si no la de la Activity. */
+private fun View.findWindow(): Window? {
+    var current: View? = this
+    while (current != null) {
+        if (current is DialogWindowProvider) return current.window
+        current = current.parent as? View
+    }
+    return context.findActivity()?.window
+}
+
+/**
+ * Guarda de la salida deliberada del modo bolsillo: un toque suelto no
+ * desbloquea; sólo una pulsación sostenida [holdMs]. El reloj se inyecta para
+ * probarla sin esperas reales.
+ */
+internal class PocketUnlockGuard(
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val holdMs: Long = HOLD_TO_UNLOCK_MS,
+) {
+
+    private var pressedAtMs: Long? = null
+
+    /** Empieza la pulsación del botón «Desbloquear». */
+    fun onPress() {
+        pressedAtMs = clock()
+    }
+
+    /** Suelta el botón: `true` sólo si se mantuvo al menos [holdMs]. */
+    fun onRelease(): Boolean {
+        val pressedAt = pressedAtMs ?: return false
+        pressedAtMs = null
+        return clock() - pressedAt >= holdMs
+    }
+
+    /** El gesto se canceló (arrastre, interrupción): no desbloquea. */
+    fun onCancel() {
+        pressedAtMs = null
+    }
+
+    companion object {
+
+        /** Pulsación sostenida necesaria para salir del modo bolsillo. */
+        const val HOLD_TO_UNLOCK_MS = 1_200L
     }
 }
 

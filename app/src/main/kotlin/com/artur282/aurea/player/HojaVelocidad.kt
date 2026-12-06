@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,17 @@ fun HojaVelocidad(
     onCerrar: () -> Unit,
 ) {
     var velocidad by remember { mutableFloatStateOf(velocidadActual) }
+    val haptics = LocalHapticFeedback.current
+    val stepOf: (Float) -> Int = { valor -> (valor * STEPS_PER_UNIT).roundToInt() }
+    // La háptica marca cada paso de 0,05×, también cuando el deslizador salta
+    // varios pasos de golpe: una vibración por cruce, no por evento.
+    val applyStep: (Float) -> Unit = { nueva ->
+        if (stepOf(nueva) != stepOf(velocidad)) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        velocidad = nueva
+        onSpeed(nueva)
+    }
 
     HojaBase(onDismiss = onCerrar) {
         Column(
@@ -75,7 +88,12 @@ fun HojaVelocidad(
             }
             Slider(
                 value = velocidad,
-                onValueChange = { nueva -> velocidad = nueva },
+                onValueChange = { nueva ->
+                    if (stepOf(nueva) != stepOf(velocidad)) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    velocidad = nueva
+                },
                 onValueChangeFinished = { onSpeed(velocidad) },
                 valueRange = AjustesDeReproduccion.VELOCIDAD_MINIMA..AjustesDeReproduccion.VELOCIDAD_MAXIMA,
                 colors = SliderDefaults.colors(
@@ -92,26 +110,17 @@ fun HojaVelocidad(
                 AjusteFino(
                     icono = R.drawable.ic_remove,
                     etiqueta = "-0.05×",
-                    onClick = {
-                        velocidad = ajustarVelocidad(velocidad, -PASO_FINO)
-                        onSpeed(velocidad)
-                    },
+                    onClick = { applyStep(ajustarVelocidad(velocidad, -PASO_FINO)) },
                 )
                 AjusteFino(
                     icono = R.drawable.ic_restart_alt,
                     etiqueta = "Reset",
-                    onClick = {
-                        velocidad = 1f
-                        onSpeed(velocidad)
-                    },
+                    onClick = { applyStep(1f) },
                 )
                 AjusteFino(
                     icono = R.drawable.ic_add,
                     etiqueta = "+0.05×",
-                    onClick = {
-                        velocidad = ajustarVelocidad(velocidad, PASO_FINO)
-                        onSpeed(velocidad)
-                    },
+                    onClick = { applyStep(ajustarVelocidad(velocidad, PASO_FINO)) },
                 )
             }
             FlowRow(
@@ -123,10 +132,7 @@ fun HojaVelocidad(
                     ChipFiltro(
                         texto = formatearVelocidad(rapida),
                         seleccionado = velocidad == rapida,
-                        onClick = {
-                            velocidad = rapida
-                            onSpeed(rapida)
-                        },
+                        onClick = { applyStep(rapida) },
                     )
                 }
             }
@@ -182,6 +188,9 @@ private fun AjusteFino(icono: Int, etiqueta: String, onClick: () -> Unit) {
 }
 
 private const val PASO_FINO = 0.05f
+
+/** Pasos de 0,05× por unidad de velocidad: el mismo paso que persiste el ViewModel. */
+private const val STEPS_PER_UNIT = 20f
 
 private fun ajustarVelocidad(actual: Float, delta: Float): Float =
     (actual + delta)

@@ -99,6 +99,7 @@ data class ReproductorUiState(
     val sleepActivo: TemporizadorApagado = TemporizadorApagado.Inactivo,
     val fadeActivo: Boolean = false,
     val rebobinadoSegundos: Int = AjustesDeReproduccion.REBOBINADO_POR_DEFECTO,
+    val pocketMode: Boolean = false,
     val chapters: List<ChapterItem> = emptyList(),
 )
 
@@ -106,6 +107,12 @@ data class ReproductorUiState(
  * Dueño de la pantalla del reproductor: arranca la cola del libro (o la deja
  * sonar si ya estaba), rebobina al reanudar, espeja el estado de Media3, mapea
  * los capítulos a filas navegables y programa el temporizador de apagado.
+ *
+ * El rebobinado al abrir un libro sigue el ajuste manual de
+ * [AjustesDeReproduccion]. Al reanudar una pausa dentro de la pantalla manda
+ * [SmartRewindPolicy]: sólo tras más de diez minutos —o una reconexión de
+ * auriculares— y hacia el inicio de la frase activa o cuatro segundos; un
+ * salto manual cancela ese rebobinado pendiente.
  *
  * La velocidad y el rebobinado se persisten en [AjustesDeReproduccion]; la
  * velocidad se normaliza al paso de 0,05× y se recorta al rango 0,5×–3×.
@@ -121,6 +128,7 @@ class ReproductorViewModel(
     private val ajustes: AjustesDeReproduccion,
     private val capituloInicial: Int? = null,
     private val posicionInicial: Long? = null,
+    private val smartRewind: SmartRewindPolicy = SmartRewindPolicy(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReproductorUiState(bookId = bookId))
@@ -128,6 +136,9 @@ class ReproductorViewModel(
 
     private var sleepJob: Job? = null
     private var fadeAplicado = false
+    private var wasPlaying = playback.state.value.isPlaying
+    private var activeSentenceStartMs: Long? = null
+    private var headphonesReconnected = false
 
     init {
         observarReproductor()
@@ -139,20 +150,35 @@ class ReproductorViewModel(
 
     fun onPlayPause() = playback.toggle()
 
-    fun onSeekTo(positionMs: Long) = playback.seekTo(positionMs.coerceAtLeast(0))
+    /**
+     * Un salto manual posiciona el audio a propósito: cancela el rebobinado
+     * inteligente pendiente para que la próxima reanudación no lo deshaga.
+     */
+    fun onSeekTo(positionMs: Long) {
+        cancelSmartRewind()
+        playback.seekTo(positionMs.coerceAtLeast(0))
+    }
 
-    fun onNext() = playback.next()
+    fun onNext() {
+        cancelSmartRewind()
+        playback.next()
+    }
 
-    fun onPrevious() = playback.previous()
+    fun onPrevious() {
+        cancelSmartRewind()
+        playback.previous()
+    }
 
     /** Retrocede la posición actual 10 segundos. */
     fun onRetroceder() {
+        cancelSmartRewind()
         val posicion = _uiState.value.positionMs
         playback.seekTo((posicion - SALTO_ATRAS_MS).coerceAtLeast(0))
     }
 
     /** Avanza 30 segundos, sin pasarse de la duración conocida. */
     fun onAvanzar() {
+        cancelSmartRewind()
         val state = _uiState.value
         val destino = state.positionMs + SALTO_ADELANTE_MS
         playback.seekTo(
@@ -163,7 +189,42 @@ class ReproductorViewModel(
     /** Salta al capítulo [chapterIndex]; los no convertidos no navegan. */
     fun onCapitulo(chapterIndex: Int) {
         val capitulo = _uiState.value.chapters.firstOrNull { it.index == chapterIndex } ?: return
-        if (capitulo.navigable) playback.seekToChapter(chapterIndex)
+        if (capitulo.navigable) {
+            cancelSmartRewind()
+            playback.seekToChapter(chapterIndex)
+        }
+    }
+
+    /**
+     * Enciende o apaga el modo bolsillo: la pantalla pasa a un overlay negro
+     * con dos controles gigantes y se sale sólo con una pulsación sostenida.
+     */
+    fun onPocketMode(active: Boolean) {
+        _uiState.update { it.copy(pocketMode = active) }
+    }
+
+    /** El control gigante del modo bolsillo retrocede 15 segundos. */
+    fun onPocketRewind() {
+        cancelSmartRewind()
+        val posicion = _uiState.value.positionMs
+        playback.seekTo((posicion - POCKET_REWIND_MS).coerceAtLeast(0))
+    }
+
+    /**
+     * Los auriculares volvieron a conectarse: si el audio está en pausa, la
+     * próxima reanudación rebobina aunque la pausa haya sido corta.
+     */
+    fun onHeadphonesReconnected() {
+        if (_uiState.value.isPlaying) return
+        headphonesReconnected = true
+    }
+
+    /**
+     * El read-along informa el inicio de la frase activa; el rebobinado
+     * inteligente la usa para reanudar desde el principio de esa frase.
+     */
+    fun onActiveSentenceStart(startMs: Long?) {
+        activeSentenceStartMs = startMs
     }
 
     /** Aplica y persiste la velocidad; se recorta al rango y paso soportados. */
@@ -242,8 +303,37 @@ class ReproductorViewModel(
                         error = reproductor.error,
                     )
                 }
+                if (wasPlaying != reproductor.isPlaying) {
+                    wasPlaying = reproductor.isPlaying
+                    if (reproductor.isPlaying) {
+                        rewindOnResume(reproductor.positionMs)
+                    } else {
+                        smartRewind.onPaused()
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * Decide el rebobinado inteligente al volver a sonar: una pausa de más de
+     * diez minutos, o una reconexión de auriculares, retrocede al inicio de la
+     * frase activa o cuatro segundos. La pausa corta no toca la posición.
+     */
+    private fun rewindOnResume(positionMs: Long) {
+        val rewind = smartRewind.onResumed(
+            positionMs = positionMs,
+            sentenceStartMs = activeSentenceStartMs,
+            headphonesReconnected = headphonesReconnected,
+        )
+        headphonesReconnected = false
+        if (rewind != null) playback.seekTo(rewind.targetMs)
+    }
+
+    /** Un salto manual manda: olvida la pausa y la reconexión pendientes. */
+    private fun cancelSmartRewind() {
+        smartRewind.cancel()
+        headphonesReconnected = false
     }
 
     private fun observarLibro() {
@@ -397,6 +487,7 @@ class ReproductorViewModel(
     companion object {
         private const val SALTO_ATRAS_MS = 10_000L
         private const val SALTO_ADELANTE_MS = 30_000L
+        private const val POCKET_REWIND_MS = 15_000L
         private const val MS_POR_SEGUNDO = 1_000L
         private const val MS_POR_MINUTO = 60_000L
         private const val TICK_MS = 1_000L

@@ -14,6 +14,7 @@ import com.artur282.aurea.data.ChapterRepository
 import com.artur282.aurea.data.ConversionJobRepository
 import com.artur282.aurea.data.ProgressRepository
 import com.artur282.aurea.data.settings.AjustesDeLectura
+import com.artur282.aurea.data.settings.PaletaLectura
 import com.artur282.aurea.player.PlaybackController
 import java.io.File
 import java.io.IOException
@@ -32,8 +33,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Estado observable del modo lectura: metadatos de cabecera, índice de
- * capítulos para la hoja, párrafos del capítulo activo, tipografía, si el
- * capítulo tiene audio y si ese audio está sonando.
+ * capítulos para la hoja, párrafos del capítulo activo, tipografía (tamaño,
+ * interlineado, margen y paleta), si el capítulo tiene audio y si ese audio
+ * está sonando.
  */
 data class LectorUiState(
     val titulo: String? = null,
@@ -44,6 +46,8 @@ data class LectorUiState(
     val error: String? = null,
     val tamanoSp: Int = AjustesDeLectura.TAMANO_POR_DEFECTO,
     val interlineado: Float = AjustesDeLectura.INTERLINEADO_POR_DEFECTO,
+    val margenLateralDp: Int = AjustesDeLectura.MARGEN_POR_DEFECTO,
+    val paleta: PaletaLectura = AjustesDeLectura.PALETA_POR_DEFECTO,
     val audioDisponible: Boolean = false,
     val reproduciendo: Boolean = false,
 ) {
@@ -150,6 +154,16 @@ class LectorViewModel(
     /** Persiste el interlineado elegido en la hoja «Lectura». */
     fun onInterlineado(valor: Float) {
         viewModelScope.launch { settings.setInterlineado(valor) }
+    }
+
+    /** Persiste el margen lateral elegido en la hoja «Lectura». */
+    fun onMargenLateral(dp: Int) {
+        viewModelScope.launch { settings.setMargenLateral(dp) }
+    }
+
+    /** Persiste la paleta elegida en la hoja «Lectura». */
+    fun onPaleta(paleta: PaletaLectura) {
+        viewModelScope.launch { settings.setPaletaLectura(paleta) }
     }
 
     private fun abrirCapitulo(index: Int) {
@@ -273,6 +287,16 @@ class LectorViewModel(
         }
         viewModelScope.launch {
             settings.interlineado.collect { valor -> _uiState.update { it.copy(interlineado = valor) } }
+        }
+        viewModelScope.launch {
+            settings.margenLateralDp.collect { dp ->
+                _uiState.update { it.copy(margenLateralDp = dp) }
+            }
+        }
+        viewModelScope.launch {
+            settings.paletaLectura.collect { paleta ->
+                _uiState.update { it.copy(paleta = paleta) }
+            }
         }
     }
 

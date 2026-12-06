@@ -168,6 +168,9 @@ private fun iconoDe(filter: LibraryFilter): Int = when (filter) {
     LibraryFilter.SIN_CONVERTIR -> R.drawable.ic_radio_button_unchecked
     LibraryFilter.LISTO -> R.drawable.ic_check_circle
     LibraryFilter.ESCUCHADOS -> R.drawable.ic_done_all
+    LibraryFilter.EN_CURSO -> R.drawable.ic_play_arrow
+    LibraryFilter.POR_EMPEZAR -> R.drawable.ic_autoplay
+    LibraryFilter.TERMINADOS -> R.drawable.ic_check
     LibraryFilter.FAVORITOS -> R.drawable.ic_star
 }
 
@@ -184,5 +187,8 @@ internal fun etiquetaDe(filter: LibraryFilter): String = when (filter) {
     LibraryFilter.SIN_CONVERTIR -> "Sin convertir"
     LibraryFilter.LISTO -> "Listo"
     LibraryFilter.ESCUCHADOS -> "Escuchados"
+    LibraryFilter.EN_CURSO -> "En curso"
+    LibraryFilter.POR_EMPEZAR -> "Por empezar"
+    LibraryFilter.TERMINADOS -> "Terminados"
     LibraryFilter.FAVORITOS -> "Favoritos"
 }

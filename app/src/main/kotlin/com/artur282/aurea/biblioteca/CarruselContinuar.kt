@@ -30,30 +30,47 @@ import com.artur282.aurea.R
 import com.artur282.aurea.data.LibraryRow
 import com.artur282.aurea.data.ProgressEntity
 import com.artur282.aurea.player.formatearTiempo
+import com.artur282.aurea.player.formatearVelocidad
 import com.artur282.aurea.ui.kit.PortadaLibro
 import com.artur282.aurea.ui.kit.TrazoTinta
 import com.artur282.aurea.ui.theme.EstiloItalica
 import com.artur282.aurea.ui.theme.EstiloSello
 import com.artur282.aurea.ui.theme.coloresAurea
 import com.artur282.aurea.ui.theme.sombraDura
+import kotlin.math.ceil
 
 /**
- * Etiqueta de una tarjeta del carrusel: capítulo y porcentaje del capítulo
- * cuando se conoce su duración, tiempo exacto como respaldo y «Terminado» si
- * el libro ya se escuchó entero. Función pura para poder probarla sin componer.
+ * Nombre del capítulo del progreso para la tarjeta: el título real si el libro
+ * lo tiene y, si no, «Capítulo N». Función pura para probarla sin componer.
  */
-fun etiquetaContinuar(progress: ProgressEntity?, chapterDurationMs: Long?): String? {
+fun tituloCapituloContinuar(progress: ProgressEntity?, chapterTitle: String?): String? {
+    if (progress == null) return null
+    return chapterTitle?.trim()?.takeIf { it.isNotEmpty() }
+        ?: "Capítulo " + (progress.chapterIndex + 1)
+}
+
+/**
+ * Tiempo restante del capítulo ajustado a la velocidad de escucha: los
+ * milisegundos que faltan se dividen por [velocidad] y se redondean hacia
+ * arriba al minuto («14 min a 1.25×»). Sin duración conocida cae al tiempo
+ * exacto del punto de reanudación y «Terminado» si el libro ya se escuchó
+ * entero. Función pura para poder probarla sin componer.
+ */
+fun etiquetaContinuar(
+    progress: ProgressEntity?,
+    chapterDurationMs: Long?,
+    velocidad: Float = 1f,
+): String? {
     if (progress == null) return null
     if (progress.completed) return "Terminado"
-    val capitulo = progress.chapterIndex + 1
-    val porcentaje = chapterDurationMs
-        ?.takeIf { it > 0 }
-        ?.let { (progress.positionMs * 100 / it).coerceIn(0, 100) }
-    return if (porcentaje == null) {
-        "Capítulo $capitulo · " + formatearTiempo(progress.positionMs)
-    } else {
-        "Cap. $capitulo · $porcentaje %"
-    }
+    val duracion = chapterDurationMs?.takeIf { it > 0 }
+        ?: return "Capítulo " + (progress.chapterIndex + 1) +
+            " · " + formatearTiempo(progress.positionMs)
+    val ritmo = velocidad.takeIf { it.isFinite() && it > 0f } ?: 1f
+    val restanteMs = (duracion - progress.positionMs).coerceAtLeast(0)
+    val minutos = ceil(restanteMs / ritmo.toDouble() / 60_000.0).toInt()
+    val tiempo = if (minutos <= 0) "Menos de 1 min" else "$minutos min"
+    return "$tiempo a " + formatearVelocidad(ritmo)
 }
 
 /**
@@ -63,6 +80,7 @@ fun etiquetaContinuar(progress: ProgressEntity?, chapterDurationMs: Long?): Stri
 @Composable
 fun CarruselContinuar(
     rows: List<LibraryRow>,
+    velocidad: Float,
     onClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,13 +89,13 @@ fun CarruselContinuar(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         items(rows, key = { it.book.id }) { row ->
-            TarjetaContinuar(row) { onClick(row.book.id) }
+            TarjetaContinuar(row, velocidad) { onClick(row.book.id) }
         }
     }
 }
 
 @Composable
-private fun TarjetaContinuar(row: LibraryRow, onClick: () -> Unit) {
+private fun TarjetaContinuar(row: LibraryRow, velocidad: Float, onClick: () -> Unit) {
     val progreso = porcentajeDe(row) ?: 0f
     val forma = RoundedCornerShape(12.dp)
     Surface(
@@ -127,6 +145,16 @@ private fun TarjetaContinuar(row: LibraryRow, onClick: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    tituloCapituloContinuar(row.progress, row.progressChapterTitle)?.let { capitulo ->
+                        Text(
+                            text = capitulo,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                     OndasDeAudio(
                         progreso = progreso,
                         modifier = Modifier
@@ -134,7 +162,11 @@ private fun TarjetaContinuar(row: LibraryRow, onClick: () -> Unit) {
                             .padding(top = 12.dp, end = 44.dp),
                     )
                     Text(
-                        text = etiquetaContinuar(row.progress, row.progressChapterDurationMs).orEmpty(),
+                        text = etiquetaContinuar(
+                            row.progress,
+                            row.progressChapterDurationMs,
+                            velocidad,
+                        ).orEmpty(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary,
                         maxLines = 1,

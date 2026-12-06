@@ -22,10 +22,14 @@ import com.artur282.aurea.data.LibraryQuery
 import com.artur282.aurea.data.LibraryRow
 import com.artur282.aurea.data.ListeningSessionRepository
 import com.artur282.aurea.data.ProgressEntity
+import com.artur282.aurea.data.settings.AjustesDeReproduccion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -339,11 +343,26 @@ class BibliotecaViewModelTest {
         assertNotNull(viewModel.uiState.value.importReport)
     }
 
+    @Test
+    fun `la velocidad por defecto de los ajustes llega al estado`() = runTest(dispatcher) {
+        val velocidad = MutableStateFlow(1.25f)
+        val viewModel = viewModel(FakeBookDao(), velocidadPorDefecto = velocidad)
+        advanceUntilIdle()
+
+        assertEquals(1.25f, viewModel.uiState.value.velocidad)
+
+        velocidad.value = 1.5f
+        advanceUntilIdle()
+
+        assertEquals(1.5f, viewModel.uiState.value.velocidad)
+    }
+
     private fun viewModel(
         dao: FakeBookDao,
         importador: ImportadorBiblioteca = FakeImportador(),
         jobs: FakeConversionJobDao = FakeConversionJobDao(),
         chapters: FakeChapterDao = FakeChapterDao(),
+        velocidadPorDefecto: Flow<Float> = flowOf(AjustesDeReproduccion.VELOCIDAD_POR_DEFECTO),
     ) = BibliotecaViewModel(
         books = BookRepository(dao) { INSTANT },
         importador = importador,
@@ -354,6 +373,7 @@ class BibliotecaViewModelTest {
         ),
         chapters = ChapterRepository(chapters),
         sesiones = ListeningSessionRepository(FakeListeningSessionDao()) { INSTANT },
+        velocidadPorDefecto = velocidadPorDefecto,
     )
 
     private fun fila(

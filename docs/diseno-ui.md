@@ -7,6 +7,9 @@
 > el estado real está en §9.
 > **2026-12-05 — rediseño «Papel»:** se reemplaza el tema ámbar oscuro por la
 > dirección elegida del prototipo B (papel cálido, tinta, verde bosque).
+> **2026-12-06 — v1.4:** Dedo Libre, paletas de lectura, modo bolsillo, smart
+> rewind, hero contextual y filtros de continuidad; detalle en
+> `docs/experiencia-v1-4.md`.
 
 ---
 
