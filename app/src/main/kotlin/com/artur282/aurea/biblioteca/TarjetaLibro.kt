@@ -112,7 +112,7 @@ fun TarjetaLibro(
                         .padding(horizontal = 6.dp, vertical = 6.dp),
                 )
             }
-            if (row.doneChapters > 0 && estado !is EstadoLibro.Convirtiendo) {
+            if (row.doneChapters > 0) {
                 BotonEscuchar(
                     titulo = row.book.title,
                     onClick = onReproducir,
