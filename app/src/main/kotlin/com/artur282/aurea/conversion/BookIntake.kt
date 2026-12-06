@@ -1,6 +1,8 @@
 package com.artur282.aurea.conversion
 
+import com.artur282.aurea.biblioteca.PdfInspector
 import com.artur282.aurea.core.epub.EpubReader
+import com.artur282.aurea.core.pdf.PdfExtractionResult
 import com.artur282.aurea.core.model.ExtractedChapter
 import com.artur282.aurea.data.BookFormat
 import com.artur282.aurea.data.BookIdentity
@@ -53,10 +55,15 @@ class BookIntake(
     private val storage: ConversionStorage,
     private val books: BookRepository,
     private val queue: ConversionQueue,
+    private val pdfInspector: PdfInspector? = null,
 ) {
 
-    /** Importa [bytes], el EPUB elegido con SAF en la pantalla de conversión. */
-    suspend fun import(bytes: ByteArray): ImportedBook {
+    /**
+     * Importa [bytes], el EPUB o PDF elegido con SAF. [displayName] da el
+     * título del PDF (sus metadatos no son fiables); el EPUB trae el suyo.
+     */
+    suspend fun import(bytes: ByteArray, displayName: String? = null): ImportedBook {
+        if (esPdf(bytes)) return importPdf(bytes, displayName)
         val book = EpubReader.read(bytes)
         require(book.chapters.isNotEmpty()) {
             "El EPUB no tiene ningún capítulo con texto"
@@ -89,11 +96,60 @@ class BookIntake(
         )
     }
 
+    private suspend fun importPdf(bytes: ByteArray, displayName: String?): ImportedBook {
+        val inspector = requireNotNull(pdfInspector) {
+            "La conversión de PDF no está disponible en este entorno"
+        }
+        val inspection = inspector.inspect(bytes)
+        val chapters = when (val extraction = inspection.extraction) {
+            PdfExtractionResult.NeedsOcr -> error(
+                "El PDF no tiene capa de texto: la conversión no está disponible en la v1.",
+            )
+            is PdfExtractionResult.Extracted -> extraction.book.chapters
+        }
+        require(chapters.isNotEmpty()) { "El PDF no tiene ningún capítulo con texto" }
+        val bookId = BookId.of(bytes)
+        val source = storage.writeSource(bookId, PDF_EXTENSION, bytes)
+        val title = displayName
+            ?.substringBeforeLast('.')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: bookId
+        books.importOrReuse(
+            book = NewBook(
+                id = bookId,
+                title = title,
+                author = inspection.author,
+                format = BookFormat.PDF,
+                sourcePath = source.absolutePath,
+                chapters = chapters.map { it.toNewChapter() },
+            ),
+            contentSizeBytes = bytes.size.toLong(),
+            overwrite = false,
+        )
+        val chapterIndices = chapters.map { it.index }
+        queue.enqueueBook(bookId, chapterIndices)
+        return ImportedBook(
+            bookId = bookId,
+            title = title,
+            author = inspection.author,
+            chapterTitles = chapters.map { it.title },
+        )
+    }
+
+    private fun esPdf(bytes: ByteArray): Boolean =
+        bytes.size >= 4 &&
+            bytes[0] == '%'.code.toByte() &&
+            bytes[1] == 'P'.code.toByte() &&
+            bytes[2] == 'D'.code.toByte() &&
+            bytes[3] == 'F'.code.toByte()
+
     private fun ExtractedChapter.toNewChapter() =
         NewChapter(index = index, title = title, charCount = text.length)
 
     private companion object {
         const val EPUB_EXTENSION = "epub"
+        const val PDF_EXTENSION = "pdf"
     }
 }
 

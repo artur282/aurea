@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,6 +43,7 @@ import com.artur282.aurea.ui.theme.coloresAurea
  * La copia del EPUB al almacenamiento privado la hace [BookIntake], así que no
  * se pide permiso persistible de SAF.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaConversion(viewModel: ConversionViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
@@ -62,31 +66,39 @@ fun PantallaConversion(viewModel: ConversionViewModel = viewModel()) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "EPUB a audio con sidecar, un capítulo por trabajo y sin red.",
+                text = "EPUB o PDF a audio con sidecar, un capítulo por trabajo y sin red.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             BotonTonal(
-                texto = "Elegir EPUB",
-                onClick = { filePicker.launch(EPUB_MIME_TYPES) },
+                texto = "Elegir EPUB o PDF",
+                onClick = { filePicker.launch(ARCHIVO_MIME_TYPES) },
                 icono = painterResource(R.drawable.ic_file_open),
                 habilitado = !state.importing,
                 modifier = Modifier.padding(top = 10.dp),
             )
             if (state.importing) {
                 Text(
-                    text = "Importando EPUB…",
+                    text = "Importando el archivo…",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
             state.error?.let { mensaje ->
-                Text(
-                    text = "Error: $mensaje",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Error: $mensaje",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = viewModel::onErrorVisto) { Text("Cerrar") }
+                }
             }
         }
         if (state.hasBook) {
@@ -121,8 +133,9 @@ private fun ResumenDelLibro(
             progreso = state.overallProgress / 100f,
             modifier = Modifier.padding(top = 10.dp),
         )
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 10.dp),
         ) {
             BotonPrimario(
@@ -211,9 +224,10 @@ private fun etiquetaDeEstado(chapter: ChapterUi): String = when (chapter.state) 
     JobState.EVICTED -> "Liberado"
 }
 
-/** MIME types con los que los proveedores SAF suelen declarar un EPUB. */
-private val EPUB_MIME_TYPES = arrayOf(
+/** MIME types con los que los proveedores SAF declaran EPUB o PDF. */
+private val ARCHIVO_MIME_TYPES = arrayOf(
     "application/epub+zip",
+    "application/pdf",
     "application/octet-stream",
     "application/zip",
 )

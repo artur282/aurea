@@ -20,19 +20,22 @@ import kotlinx.coroutines.launch
 
 /** Mensaje común cuando se intenta convertir sin una voz instalada. */
 const val MENSAJE_VOZ_EN_PREPARACION =
-    "La voz todavía se está preparando. Esperá a que termine la descarga."
+    "No hay una voz instalada. Descargala desde el aviso de la Biblioteca y volvé a intentar."
 
 /** Estado de la provisión automática de la voz por defecto. */
 sealed interface EstadoProvisionalVoz {
     data object Comprobando : EstadoProvisionalVoz
+
+    /** No hay voz y todavía no se pidió descargarla (requiere consentimiento). */
+    data object SinInstalar : EstadoProvisionalVoz
     data class Descargando(val progreso: ProgresoDeDescarga) : EstadoProvisionalVoz
     data object Instalada : EstadoProvisionalVoz
     data class Error(val mensaje: String) : EstadoProvisionalVoz
 }
 
 /**
- * Instala automáticamente la primera voz española del catálogo cuando la app
- * arranca sin ninguna voz provisionada.
+ * Instala la primera voz española del catálogo cuando el usuario lo pide
+ * explícitamente (la app ya no descarga ~126 MB sola al arrancar).
  *
  * El trabajo real lo ejecuta [VozWorker] en WorkManager: trabajo único con
  * [androidx.work.NetworkType.CONNECTED], política KEEP (nunca duplica la
@@ -62,7 +65,7 @@ class ProvisionamientoDeVoz(
         if (VoiceResolver.resolve(context) != null) {
             EstadoProvisionalVoz.Instalada
         } else {
-            EstadoProvisionalVoz.Comprobando
+            EstadoProvisionalVoz.SinInstalar
         },
     )
 

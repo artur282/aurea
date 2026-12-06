@@ -107,7 +107,7 @@ class ConversionViewModel internal constructor(
         _state.update { it.copy(importing = true, error = null) }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val imported = intake.import(readBytes(uri))
+                val imported = intake.import(readBytes(uri), nombreDe(uri))
                 importedBook = imported
                 chapterTitles = imported.chapterTitles
                 observeJobs(imported.bookId)
@@ -118,6 +118,11 @@ class ConversionViewModel internal constructor(
                 _state.update { it.copy(importing = false, error = error.readableMessage()) }
             }
         }
+    }
+
+    /** El usuario cerró el error: se limpia el mensaje. */
+    fun onErrorVisto() {
+        _state.update { it.copy(error = null) }
     }
 
     /** Reanuda la conversión del libro; los capítulos hechos no se reconvierten. */
@@ -179,11 +184,19 @@ class ConversionViewModel internal constructor(
         }
     }
 
+    /** Nombre visible del documento: da título al PDF (no usa sus metadatos). */
+    private fun nombreDe(uri: Uri): String? = runCatching {
+        getApplication<Application>().contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val columna = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (columna >= 0 && cursor.moveToFirst()) cursor.getString(columna) else null
+        }
+    }.getOrNull()
+
     private fun readBytes(uri: Uri): ByteArray {
         requireImportableSize(uri)
         return getApplication<Application>().contentResolver.openInputStream(uri)
             ?.use { it.readBytes() }
-            ?: error("No se pudo abrir el EPUB elegido")
+            ?: error("No se pudo abrir el archivo elegido")
     }
 
     private fun requireImportableSize(uri: Uri) {

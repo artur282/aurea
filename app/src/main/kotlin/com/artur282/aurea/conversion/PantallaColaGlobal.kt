@@ -11,13 +11,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,6 +77,8 @@ fun PantallaColaGlobal(
         onReanudar = viewModel::onReanudar,
         onReintentar = viewModel::onReintentar,
         onVaciarCompletados = viewModel::onVaciarCompletados,
+        onPausarTodo = viewModel::onPausarTodo,
+        onReanudarTodo = viewModel::onReanudarTodo,
         onIrABiblioteca = onIrABiblioteca,
     )
 }
@@ -84,9 +91,12 @@ internal fun ContenidoColaGlobal(
     onReanudar: (String) -> Unit,
     onReintentar: (String) -> Unit,
     onVaciarCompletados: () -> Unit,
+    onPausarTodo: () -> Unit = {},
+    onReanudarTodo: () -> Unit = {},
     onIrABiblioteca: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var confirmandoVaciar by remember { mutableStateOf(false) }
     val resumen = state.resumen
     LazyColumn(
         modifier = modifier
@@ -95,7 +105,14 @@ internal fun ContenidoColaGlobal(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "cabecera") { CabeceraCola(state, onVaciarCompletados) }
+        item(key = "cabecera") {
+            CabeceraCola(
+                state = state,
+                onVaciarCompletados = { confirmandoVaciar = true },
+                onPausarTodo = onPausarTodo,
+                onReanudarTodo = onReanudarTodo,
+            )
+        }
         state.error?.let { mensaje ->
             item(key = "error") {
                 Text(
@@ -131,27 +148,73 @@ internal fun ContenidoColaGlobal(
                 )
             }
         }
-        item(key = "limite") { TarjetaLimiteSintesis() }
+        if (state.hayTrabajoPendiente) {
+            item(key = "limite") { TarjetaLimiteSintesis() }
+        }
+    }
+    if (confirmandoVaciar) {
+        AlertDialog(
+            onDismissRequest = { confirmandoVaciar = false },
+            title = { Text("¿Vaciar completados?") },
+            text = {
+                Text(
+                    "Se ocultan de la cola los libros ya terminados. " +
+                        "No se borra ningún audio ni trabajo.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmandoVaciar = false
+                        onVaciarCompletados()
+                    },
+                ) { Text("Vaciar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmandoVaciar = false }) { Text("Cancelar") }
+            },
+        )
     }
 }
 
 @Composable
-private fun CabeceraCola(state: ColaGlobalUiState, onVaciarCompletados: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = "Cola activa (${state.colaActiva.size})",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f),
-        )
-        if (state.hayCompletados) {
-            BotonContorno(
-                texto = "Vaciar completados",
-                onClick = onVaciarCompletados,
+private fun CabeceraCola(
+    state: ColaGlobalUiState,
+    onVaciarCompletados: () -> Unit,
+    onPausarTodo: () -> Unit,
+    onReanudarTodo: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Cola activa (${state.colaActiva.size})",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
             )
+            if (state.hayCompletados) {
+                BotonContorno(
+                    texto = "Vaciar completados",
+                    onClick = onVaciarCompletados,
+                )
+            }
+        }
+        if (state.cola.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BotonTonal(
+                    texto = "Pausar todo",
+                    onClick = onPausarTodo,
+                    icono = painterResource(R.drawable.ic_pause_fill1),
+                )
+                BotonTonal(
+                    texto = "Reanudar todo",
+                    onClick = onReanudarTodo,
+                    icono = painterResource(R.drawable.ic_play_arrow_fill1),
+                )
+            }
         }
     }
 }

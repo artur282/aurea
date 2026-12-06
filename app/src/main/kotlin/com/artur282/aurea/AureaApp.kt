@@ -90,7 +90,6 @@ class AureaApp : Application(), Configuration.Provider {
         super.onCreate()
         installCrashRecorder()
         registerActivityLifecycleCallbacks(appForegroundState)
-        provisionamientoDeVoz.asegurar()
         applicationScope.launch {
             val automaticas = settings.actualizacionesAutomaticas.first()
             if (automaticas) {
@@ -211,7 +210,9 @@ class AureaApp : Application(), Configuration.Provider {
     }
 
     /** Alta de EPUB: identifica, copia a `filesDir/sources` y encola capítulos. */
-    val bookIntake: BookIntake by lazy { BookIntake(storage, books, conversionQueue) }
+    val bookIntake: BookIntake by lazy {
+        BookIntake(storage, books, conversionQueue, PdfBoxInspector(this))
+    }
 
     /**
      * Descarga HTTPS reanudable por `Range`, con `User-Agent` identificable.

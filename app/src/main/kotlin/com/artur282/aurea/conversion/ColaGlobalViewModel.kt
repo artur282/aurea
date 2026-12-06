@@ -307,6 +307,20 @@ class ColaGlobalViewModel(
      * muestre lo que aún tiene trabajo. No borra audio ni trabajos; si el libro
      * recibe capítulos nuevos, vuelve a aparecer.
      */
+    /** Pausa todos los libros con trabajo activo. */
+    fun onPausarTodo() = ejecutar {
+        _uiState.value.libros
+            .filter { it.activos > 0 }
+            .forEach { queue.cancelBook(it.bookId) }
+    }
+
+    /** Reanuda todos los libros que tienen trabajo activo. */
+    fun onReanudarTodo() = ejecutar {
+        _uiState.value.libros
+            .filter { it.activos > 0 }
+            .forEach { queue.resumeBook(it.bookId) }
+    }
+
     fun onVaciarCompletados() {
         _uiState.update { state ->
             state.copy(
