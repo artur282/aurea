@@ -5,6 +5,7 @@ import com.artur282.aurea.data.BookStatus
 import com.artur282.aurea.data.LibraryRow
 import com.artur282.aurea.data.ProgressEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -71,6 +72,62 @@ class EstadoLibroTest {
         positionMs = 30_000,
         updatedAt = 1L,
         completed = completed,
+    )
+
+    @Test
+    fun `sin progreso no hay avance que pintar`() {
+        assertNull(progresoDeEscucha(fila()))
+    }
+
+    @Test
+    fun `un libro terminado esta al cien por ciento`() {
+        assertEquals(1f, progresoDeEscucha(filaConProgreso(completed = true))!!, 0.001f)
+    }
+
+    @Test
+    fun `el avance suma el capitulo del progreso y la fraccion consumida`() {
+        val fila = filaConProgreso(
+            chapterIndex = 3,
+            positionMs = 500,
+            duracion = 1000,
+            totalChapters = 10,
+        )
+
+        assertEquals(0.35f, progresoDeEscucha(fila)!!, 0.001f)
+    }
+
+    @Test
+    fun `sin duracion del capitulo cuenta el capitulo entero`() {
+        val fila = filaConProgreso(chapterIndex = 4, duracion = null, totalChapters = 10)
+
+        assertEquals(0.4f, progresoDeEscucha(fila)!!, 0.001f)
+    }
+
+    private fun filaConProgreso(
+        chapterIndex: Int = 0,
+        positionMs: Long = 0L,
+        duracion: Long? = null,
+        totalChapters: Int = 10,
+        completed: Boolean = false,
+    ) = LibraryRow(
+        book = BookEntity(
+            id = "libro",
+            title = "Libro",
+            sourcePath = "sources/libro.epub",
+            addedAt = 1L,
+        ),
+        runningProgress = null,
+        doneChapters = totalChapters,
+        totalChapters = totalChapters,
+        progress = ProgressEntity(
+            bookId = "libro",
+            chapterIndex = chapterIndex,
+            sentenceIndex = 0,
+            positionMs = positionMs,
+            updatedAt = 1L,
+            completed = completed,
+        ),
+        progressChapterDurationMs = duracion,
     )
 
     private fun fila(

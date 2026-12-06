@@ -145,10 +145,10 @@ class LibraryQueryTest {
 
     @Test
     fun cadaOrdenUsaSusColumnasEnLaConsulta() {
-        assertTrue(LibraryQuery.sql(BookSort.RECENT, LibraryFilter.TODOS, null).contains("ORDER BY b.addedAt DESC"))
-        assertTrue(LibraryQuery.sql(BookSort.AUTHOR, LibraryFilter.TODOS, null).contains("ORDER BY b.author"))
-        assertTrue(LibraryQuery.sql(BookSort.SERIES, LibraryFilter.TODOS, null).contains("ORDER BY b.series"))
-        assertTrue(LibraryQuery.sql(BookSort.TITLE, LibraryFilter.TODOS, null).contains("ORDER BY b.title"))
+        assertTrue(LibraryQuery.sql(BookSort.RECENT, LibraryFilter.TODOS, null).contains("b.addedAt DESC"))
+        assertTrue(LibraryQuery.sql(BookSort.AUTHOR, LibraryFilter.TODOS, null).contains("b.author COLLATE"))
+        assertTrue(LibraryQuery.sql(BookSort.SERIES, LibraryFilter.TODOS, null).contains("b.series COLLATE"))
+        assertTrue(LibraryQuery.sql(BookSort.TITLE, LibraryFilter.TODOS, null).contains("b.title COLLATE"))
     }
 
     @Test
@@ -158,9 +158,24 @@ class LibraryQueryTest {
 
         assertTrue(
             sql.contains(
-                "ORDER BY b.series COLLATE NOCASE ASC, b.seriesIndex ASC, " +
+                "ORDER BY b.pinned DESC, b.series COLLATE NOCASE ASC, b.seriesIndex ASC, " +
                     "b.title COLLATE NOCASE ASC, b.id ASC",
             ),
         )
+    }
+
+    @Test
+    fun losAncladosVanPrimeroEnCualquierOrden() {
+        BookSort.entries.forEach { orden ->
+            val sql = LibraryQuery.sql(orden, LibraryFilter.TODOS, null).replace(Regex("\\s+"), " ")
+            assertTrue("Falta el prefijo de anclados en " + orden, sql.contains("ORDER BY b.pinned DESC, "))
+        }
+    }
+
+    @Test
+    fun ancladosFiltraPorLaColumnaPinned() {
+        val sql = LibraryQuery.sql(BookSort.RECENT, LibraryFilter.ANCLADOS, null)
+
+        assertTrue(sql.contains("b.pinned = 1"))
     }
 }

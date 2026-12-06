@@ -32,6 +32,28 @@ sealed interface EstadoLibro {
 }
 
 /**
+ * Avance de escucha del libro en 0..1, o `null` si nunca se abrió.
+ *
+ * Se calcula sobre capítulos: el índice del capítulo del progreso más la
+ * fracción consumida de ese capítulo, dividido por el total. No necesita la
+ * duración de todos los capítulos, que no está cargada en la biblioteca. Con
+ * libros de muchos capítulos cortos el resultado es una estimación, y por eso
+ * la UI lo muestra redondeado a porcentaje.
+ */
+fun progresoDeEscucha(row: LibraryRow): Float? {
+    val punto = row.progress ?: return null
+    if (punto.completed) return 1f
+    val capitulos = row.totalChapters.coerceAtLeast(1)
+    val duracion = row.progressChapterDurationMs ?: 0L
+    val dentro = if (duracion > 0L) {
+        (punto.positionMs.toFloat() / duracion).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    return ((punto.chapterIndex + dentro) / capitulos).coerceIn(0f, 1f)
+}
+
+/**
  * Badge que corresponde a [row]; el aviso de OCR y la conversión en curso
  * tienen prioridad porque describen algo que está pasando ahora. Después, el
  * progreso de escucha manda sobre el recuento de capítulos: un libro a medias

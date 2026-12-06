@@ -12,7 +12,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 - **Motor de voz** `sherpa-onnx` in-process con **Kokoro 82M** (multi-lang v1.0 int8) en español: 3 hablantes (`ef_dora`, `em_alex`, `em_santa`) que comparten un paquete de ~126 MiB.
 - **3 voces en línea** en español: un paquete descargable con checksum sha256, búsqueda y filtros. Kokoro no publica muestras en español, así que no se ofrece vista previa falsa.
 - **Diccionario de pronunciación** editable (regex → reemplazo) con **importación/exportación JSON**; se aplica antes del TTS para nombres propios y siglas.
-- **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros, portadas, marcadores y estadísticas.
+- **Biblioteca** (Room + DataStore): metadatos, series, colecciones, filtros por estado y anclaje, portadas, marcadores y estadísticas. La rejilla muestra toda la colección —incluidos los libros empezados— con su avance por tarjeta y escucha directa, y el carrusel «Continuar escuchando» es un atajo.
 - **Reproducción** Media3 `ExoPlayer` + `MediaSessionService`: sigue sonando con la pantalla apagada; cola multilibro.
 - **Controles de escucha**: sueño por minutos, fin de capítulo o **fin de frase**, saltar silencios, velocidad 0,5×–3× sin distorsión y **exportación Markdown de citas** de marcadores.
 - **Voz en segundo plano**: la voz por defecto se descarga sola con `WorkManager` (trabajo único, red obligatoria, progreso) y sobrevive a la muerte del proceso; la conversión queda bloqueada hasta que esté lista.
