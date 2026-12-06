@@ -352,7 +352,8 @@ private fun RejillaBiblioteca(
                 CarruselContinuar(
                     rows = state.continuarEscuchando,
                     velocidad = state.velocidad,
-                    onClick = onReproducir,
+                    onAbrir = onAbrirDetalle,
+                    onReproducir = onReproducir,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
