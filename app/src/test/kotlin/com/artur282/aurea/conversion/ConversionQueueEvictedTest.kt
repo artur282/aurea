@@ -83,6 +83,22 @@ class ConversionQueueEvictedTest {
         assertEquals(emptyList<String>(), scheduler.enqueuedNames)
     }
 
+    @Test
+    fun `sin voz no da de alta ni encola capitulos`() = runTest {
+        val sinVoz = ConversionQueue(
+            repository,
+            scheduler,
+            CoroutineScope(Job()),
+            vozDisponible = { false },
+        )
+
+        val encolado = sinVoz.enqueueBook("libro", listOf(0))
+
+        assertNull(encolado)
+        assertNull(dao.find("libro", 0))
+        assertEquals(emptyList<String>(), scheduler.enqueuedNames)
+    }
+
     private fun evictado(bookId: String, chapterIndex: Int) = ConversionJobEntity(
         bookId = bookId,
         chapterIndex = chapterIndex,

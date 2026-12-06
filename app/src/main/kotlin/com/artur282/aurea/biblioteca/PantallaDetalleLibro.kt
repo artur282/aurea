@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -83,6 +84,7 @@ import com.artur282.aurea.ui.theme.AureaTheme
 import com.artur282.aurea.ui.theme.EstiloItalica
 import com.artur282.aurea.ui.theme.coloresAurea
 import com.artur282.aurea.ui.theme.sombraDura
+import com.artur282.aurea.voz.EstadoProvisionalVoz
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -124,6 +126,8 @@ fun PantallaDetalleLibro(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val app = LocalContext.current.applicationContext as com.artur282.aurea.AureaApp
+    val estadoVoz by app.provisionamientoDeVoz.estado.collectAsState()
     val estadoEdicion by editar.uiState.collectAsState()
     var editando by rememberSaveable { mutableStateOf(false) }
     var eligiendoVoz by rememberSaveable { mutableStateOf(false) }
@@ -174,6 +178,7 @@ fun PantallaDetalleLibro(
 
     ContenidoDetalleLibro(
         state = state,
+        vozEstado = estadoVoz,
         onAnclar = viewModel::onAnclar,
         onAbrirVoz = { eligiendoVoz = true },
         onAbrirMarcadores = { viendoMarcadores = true },
@@ -258,6 +263,7 @@ fun PantallaDetalleLibro(
 @Composable
 internal fun ContenidoDetalleLibro(
     state: DetalleLibroUiState,
+    vozEstado: EstadoProvisionalVoz = EstadoProvisionalVoz.Instalada,
     onAnclar: () -> Unit,
     onAbrirVoz: () -> Unit,
     onAbrirMarcadores: () -> Unit,
@@ -284,28 +290,41 @@ internal fun ContenidoDetalleLibro(
 
         book == null -> LibroNoEncontrado(onVolver = onVolver, modifier = modifier)
 
-        else -> ListaDetalle(
-            state = state,
-            book = book,
-            marcadores = marcadores,
-            onAnclar = onAnclar,
-            onAbrirVoz = onAbrirVoz,
-            onAbrirMarcadores = onAbrirMarcadores,
-            onEditar = onEditar,
-            onConvertir = onConvertir,
-            onReintentarFallidos = onReintentarFallidos,
-            onReconvertirLiberados = onReconvertirLiberados,
-            onBorrar = onBorrar,
-            onDescartarError = onDescartarError,
-            onReproducir = onReproducir,
-            onLeer = onLeer,
-            onExportarAudio = onExportarAudio,
-            onInformeExportacionVisto = onInformeExportacionVisto,
-            onGuardarCopia = onGuardarCopia,
-            mensajeCopia = mensajeCopia,
-            onMensajeCopiaVisto = onMensajeCopiaVisto,
-            modifier = modifier.testTag(TAG_DETALLE_LIBRO),
-        )
+        else -> Box(modifier = modifier.fillMaxSize()) {
+            ListaDetalle(
+                state = state,
+                book = book,
+                marcadores = marcadores,
+                onAnclar = onAnclar,
+                onAbrirVoz = onAbrirVoz,
+                onAbrirMarcadores = onAbrirMarcadores,
+                onEditar = onEditar,
+                onConvertir = onConvertir,
+                onReintentarFallidos = onReintentarFallidos,
+                onReconvertirLiberados = onReconvertirLiberados,
+                onBorrar = onBorrar,
+                onDescartarError = onDescartarError,
+                onReproducir = onReproducir,
+                onLeer = onLeer,
+                onExportarAudio = onExportarAudio,
+                onInformeExportacionVisto = onInformeExportacionVisto,
+                onGuardarCopia = onGuardarCopia,
+                mensajeCopia = mensajeCopia,
+                onMensajeCopiaVisto = onMensajeCopiaVisto,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(TAG_DETALLE_LIBRO),
+            )
+            if (vozEstado !is EstadoProvisionalVoz.Instalada) {
+                AvisoSinVoz(
+                    estado = vozEstado,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                )
+            }
+        }
     }
 }
 
@@ -334,7 +353,7 @@ private fun ListaDetalle(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         state.error?.let { error ->
@@ -965,6 +984,45 @@ private fun formatearDuracion(ms: Long?): String? {
         "%d:%02d:%02d".format(horas, minutos, segundos)
     } else {
         "%d:%02d".format(minutos, segundos)
+    }
+}
+
+@Composable
+private fun AvisoSinVoz(estado: EstadoProvisionalVoz, modifier: Modifier = Modifier) {
+    val mensaje = when (estado) {
+        is EstadoProvisionalVoz.Error ->
+            "No hay voz instalada. Reintentá la descarga desde la biblioteca."
+        else -> "La voz se está preparando. La conversión se habilita al terminar."
+    }
+    Surface(
+        shape = RoundedCornerShape(RadioTarjeta),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
+        modifier = modifier
+            .fillMaxWidth()
+            .sombraDura(
+                color = MaterialTheme.coloresAurea.sombra,
+                desplazamiento = 2.dp,
+                radio = RadioTarjeta,
+            ),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_record_voice_over),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = mensaje,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

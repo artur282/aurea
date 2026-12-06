@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import com.artur282.aurea.ui.kit.CabeceraSeccion
 import com.artur282.aurea.ui.kit.EstadoVacio
 import com.artur282.aurea.ui.theme.AureaTheme
 import com.artur282.aurea.ui.theme.coloresAurea
+import com.artur282.aurea.voz.EstadoProvisionalVoz
 
 /**
  * Tipos que acepta el picker multiple de SAF (v1: EPUB y PDF).
@@ -86,6 +88,8 @@ fun PantallaBiblioteca(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val app = LocalContext.current.applicationContext as com.artur282.aurea.AureaApp
+    val estadoVoz by app.provisionamientoDeVoz.estado.collectAsState()
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
@@ -115,6 +119,8 @@ fun PantallaBiblioteca(
         onLimpiarSeleccion = viewModel::onLimpiarSeleccion,
         buscadorVisible = buscadorVisible,
         onCerrarBuscador = onCerrarBuscador,
+        estadoVoz = estadoVoz,
+        onReintentarVoz = app.provisionamientoDeVoz::reintentar,
         modifier = modifier,
     )
 }
@@ -139,6 +145,8 @@ internal fun ContenidoBiblioteca(
     onLimpiarSeleccion: () -> Unit,
     buscadorVisible: Boolean = false,
     onCerrarBuscador: () -> Unit = {},
+    estadoVoz: EstadoProvisionalVoz = EstadoProvisionalVoz.Instalada,
+    onReintentarVoz: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var hojaImportarAbierta by remember { mutableStateOf(false) }
@@ -153,6 +161,11 @@ internal fun ContenidoBiblioteca(
                     onLimpiar = onLimpiarSeleccion,
                 )
             }
+            AvisoDeVoz(
+                estado = estadoVoz,
+                onReintentar = onReintentarVoz,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
             AvisoDeImportacion(
                 state = state,
                 onReintentar = onReintentar,

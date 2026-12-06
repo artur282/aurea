@@ -41,12 +41,15 @@ import kotlinx.coroutines.sync.withLock
  *
  * @param isAppForeground estado real de la app; los tests de la cola lo fijan
  *   a `true` por defecto y [AureaApp] le pasa el tracker del proceso.
+ * @param vozDisponible puerta de voz: sin una voz instalada no se encola ni se
+ *   arranca ningún capítulo. [AureaApp] la cablea a [VoiceResolver.resolve].
  */
 class ConversionQueue(
     private val repository: ConversionJobRepository,
     private val scheduler: WorkScheduler,
     private val scope: CoroutineScope,
     private val isAppForeground: () -> Boolean = { true },
+    private val vozDisponible: () -> Boolean = { true },
 ) {
 
     private val mutex = Mutex()
@@ -89,6 +92,7 @@ class ConversionQueue(
      * @return nombre del trabajo encolado, o `null` si no procedía encolar.
      */
     suspend fun enqueueBook(bookId: String, chapterIndices: List<Int>): String? {
+        if (!vozDisponible()) return null
         mutex.withLock { pausedBooks.update { it - bookId } }
         repository.enqueueAll(bookId, chapterIndices)
         return enqueueNext()
@@ -150,6 +154,7 @@ class ConversionQueue(
      * @return nombre del trabajo encolado, o `null` si no procedía encolar.
      */
     suspend fun enqueueNext(): String? = mutex.withLock {
+        if (!vozDisponible()) return@withLock null
         if (!isAppForeground()) return@withLock null
         if (hasActiveWork()) return@withLock null
         val next = repository.pendingJobs().firstOrNull { it.bookId !in pausedBooks.value }

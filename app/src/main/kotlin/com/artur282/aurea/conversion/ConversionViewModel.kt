@@ -9,6 +9,8 @@ import com.artur282.aurea.AureaApp
 import com.artur282.aurea.data.ConversionJobEntity
 import com.artur282.aurea.data.ConversionJobRepository
 import com.artur282.aurea.data.JobState
+import com.artur282.aurea.voz.MENSAJE_VOZ_EN_PREPARACION
+import com.artur282.aurea.voz.VoiceResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -72,6 +74,7 @@ class ConversionViewModel internal constructor(
     private val repository: ConversionJobRepository,
     private val queue: ConversionQueue,
     private val intake: BookIntake,
+    private val vozDisponible: () -> Boolean = { true },
 ) : AndroidViewModel(application) {
 
     /**
@@ -84,6 +87,7 @@ class ConversionViewModel internal constructor(
         (application as AureaApp).conversionJobs,
         application.conversionQueue,
         application.bookIntake,
+        vozDisponible = { VoiceResolver.resolve(application) != null },
     )
 
     private val _state = MutableStateFlow(ConversionUiState())
@@ -117,13 +121,25 @@ class ConversionViewModel internal constructor(
     }
 
     /** Reanuda la conversión del libro; los capítulos hechos no se reconvierten. */
-    fun convertir() = withBook { book -> queue.enqueueBook(book.bookId, book.chapterIndices) }
+    fun convertir() {
+        if (!vozDisponible()) {
+            _state.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
+        withBook { book -> queue.enqueueBook(book.bookId, book.chapterIndices) }
+    }
 
     /** Cancela los trabajos activos del libro; los capítulos quedan PENDING. */
     fun cancelar() = withBook { book -> queue.cancelBook(book.bookId) }
 
     /** Devuelve a PENDING los capítulos fallidos y reanuda la cola. */
-    fun reintentar() = withBook { book -> queue.retryBook(book.bookId) }
+    fun reintentar() {
+        if (!vozDisponible()) {
+            _state.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
+        withBook { book -> queue.retryBook(book.bookId) }
+    }
 
     private fun withBook(action: suspend (ImportedBook) -> Unit) {
         val book = importedBook ?: return

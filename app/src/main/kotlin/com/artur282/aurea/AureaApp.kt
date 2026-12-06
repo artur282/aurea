@@ -28,6 +28,9 @@ import com.artur282.aurea.core.text.PronunciationDictionaryJson
 import com.artur282.aurea.crash.CrashContext
 import com.artur282.aurea.crash.CrashRecorder
 import com.artur282.aurea.crash.LogcatTail
+import com.artur282.aurea.voz.ProvisionamientoDeVoz
+import com.artur282.aurea.voz.VoiceResolver
+import com.artur282.aurea.voz.descarga.DescargadorDeVocesHttp
 import com.artur282.aurea.crash.crashDestinations
 import com.artur282.aurea.data.AureaDatabase
 import com.artur282.aurea.data.BookRepository
@@ -83,6 +86,7 @@ class AureaApp : Application(), Configuration.Provider {
         super.onCreate()
         installCrashRecorder()
         registerActivityLifecycleCallbacks(appForegroundState)
+        provisionamientoDeVoz.asegurar()
     }
 
     /** Base de datos Room compartida por todos los repositorios. */
@@ -95,6 +99,7 @@ class AureaApp : Application(), Configuration.Provider {
             WorkManagerScheduler(WorkManager.getInstance(this)),
             applicationScope,
             isAppForeground = { appForegroundState.isInForeground },
+            vozDisponible = { VoiceResolver.resolve(this) != null },
         )
     }
 
@@ -141,6 +146,21 @@ class AureaApp : Application(), Configuration.Provider {
 
     /** Catálogo de voces para asignar una a cada libro. */
     val voices: VoiceRepository by lazy { VoiceRepository(db.voiceDao()) }
+
+    /**
+     * Voz por defecto: si al arrancar no hay ninguna provisionada, descarga el
+     * paquete Kokoro español en segundo plano y publica el progreso.
+     */
+    val provisionamientoDeVoz: ProvisionamientoDeVoz by lazy {
+        ProvisionamientoDeVoz(
+            context = this,
+            descargador = DescargadorDeVocesHttp(
+                red = descargadorHttp,
+                voicesRoot = File(filesDir, VoiceResolver.VOICES_DIR),
+            ),
+            scope = applicationScope,
+        )
+    }
 
     /** Etiquetas y colecciones (chips del editor de metadatos). */
     val collections: CollectionRepository by lazy { CollectionRepository(db.collectionDao()) }

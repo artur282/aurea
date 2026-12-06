@@ -18,6 +18,8 @@ import java.security.MessageDigest
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 
@@ -44,6 +46,9 @@ class ChecksumInvalidoException(archivo: String) :
  * staging: nunca queda una voz a medias. El `.part` de GitHub se conserva en
  * cancelaciones (reanudable) y se descarta si el checksum no cuadra.
  */
+/** Serializa las descargas: la automática y la manual no deben compartir .part. */
+private val descargaMutex = Mutex()
+
 class DescargadorDeVocesHttp(
     private val red: DescargadorHttp,
     private val voicesRoot: File,
@@ -54,7 +59,7 @@ class DescargadorDeVocesHttp(
         voz: VozRemota,
         fuente: FuenteDeVoz,
         onProgress: (ProgresoDeDescarga) -> Unit,
-    ): File {
+    ): File = descargaMutex.withLock {
         val staging = crearStaging()
         try {
             when (fuente.origen) {

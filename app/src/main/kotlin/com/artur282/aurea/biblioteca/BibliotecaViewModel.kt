@@ -12,6 +12,8 @@ import com.artur282.aurea.data.BookRepository
 import com.artur282.aurea.data.BookSort
 import com.artur282.aurea.data.ChapterRepository
 import com.artur282.aurea.data.LibraryFilter
+import com.artur282.aurea.voz.MENSAJE_VOZ_EN_PREPARACION
+import com.artur282.aurea.voz.VoiceResolver
 import com.artur282.aurea.data.LibraryRow
 import com.artur282.aurea.data.ListeningSessionRepository
 import kotlinx.coroutines.CancellationException
@@ -97,6 +99,7 @@ class BibliotecaViewModel(
     private val queue: ConversionQueue,
     private val chapters: ChapterRepository,
     private val sesiones: ListeningSessionRepository,
+    private val vozDisponible: () -> Boolean = { true },
     private val retardoBusquedaMs: Long = RETARDO_BUSQUEDA_MS,
 ) : ViewModel() {
 
@@ -205,6 +208,10 @@ class BibliotecaViewModel(
     fun onConvertirSeleccionados() {
         val ids = _uiState.value.seleccion.toList()
         if (ids.isEmpty()) return
+        if (!vozDisponible()) {
+            _uiState.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
         _uiState.update { it.copy(error = null) }
         viewModelScope.launch {
             try {
@@ -302,6 +309,7 @@ class BibliotecaViewModel(
                     queue = app.conversionQueue,
                     chapters = app.chapters,
                     sesiones = app.listeningSessions,
+                    vozDisponible = { VoiceResolver.resolve(app) != null },
                 )
             }
         }

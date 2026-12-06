@@ -20,6 +20,8 @@ import com.artur282.aurea.data.JobState
 import com.artur282.aurea.data.ProgressEntity
 import com.artur282.aurea.data.ProgressRepository
 import com.artur282.aurea.data.VoiceEntity
+import com.artur282.aurea.voz.MENSAJE_VOZ_EN_PREPARACION
+import com.artur282.aurea.voz.VoiceResolver
 import com.artur282.aurea.data.VoiceRepository
 import com.artur282.aurea.player.PlaybackController
 import com.artur282.aurea.player.formatearTiempo
@@ -174,6 +176,7 @@ class DetalleLibroViewModel(
     private val queue: ConversionQueue,
     private val voices: VoiceRepository,
     private val cleaner: BookDataCleaner,
+    private val vozDisponible: () -> Boolean = { true },
     private val playback: () -> PlaybackController? = { null },
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val exportador: ExportadorDeAudio? = null,
@@ -201,6 +204,10 @@ class DetalleLibroViewModel(
      * la cola con ese capítulo.
      */
     fun onConvertirCapitulo(index: Int) {
+        if (!vozDisponible()) {
+            _uiState.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
         val fila = _uiState.value.chapters.firstOrNull { it.index == index }
         enDisco {
             when (fila?.state) {
@@ -212,10 +219,22 @@ class DetalleLibroViewModel(
     }
 
     /** Devuelve a la cola todos los capítulos fallidos del libro. */
-    fun onReintentarFallidos() = enDisco { queue.retryBook(bookId) }
+    fun onReintentarFallidos() {
+        if (!vozDisponible()) {
+            _uiState.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
+        enDisco { queue.retryBook(bookId) }
+    }
 
     /** Reencola los capítulos que la caché liberó para volver a convertirlos. */
-    fun onReconvertirLiberados() = enDisco { queue.retryEvicted(bookId) }
+    fun onReconvertirLiberados() {
+        if (!vozDisponible()) {
+            _uiState.update { it.copy(error = MENSAJE_VOZ_EN_PREPARACION) }
+            return
+        }
+        enDisco { queue.retryEvicted(bookId) }
+    }
 
     /** Asigna la voz del libro (o la quita con `null`). */
     fun onAsignarVoz(voiceId: String?) = enDisco { books.setVoiceId(bookId, voiceId) }
@@ -331,6 +350,7 @@ class DetalleLibroViewModel(
                         queue = app.conversionQueue,
                         voices = app.voices,
                         cleaner = app.bookDataCleaner,
+                        vozDisponible = { VoiceResolver.resolve(app) != null },
                         playback = { app.playbackConnectionIfStarted },
                         exportador = app.exportarAudiobooks,
                     )
