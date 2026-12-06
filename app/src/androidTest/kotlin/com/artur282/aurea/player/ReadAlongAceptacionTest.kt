@@ -157,6 +157,8 @@ class ReadAlongAceptacionTest {
 
         override fun toggle() = Unit
 
+        override fun stop() = Unit
+
         override fun seekTo(positionMs: Long) {
             seeks += positionMs
             _state.value = _state.value.copy(positionMs = positionMs)

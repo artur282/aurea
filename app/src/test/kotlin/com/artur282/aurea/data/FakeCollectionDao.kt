@@ -42,6 +42,24 @@ internal class FakeCollectionDao : CollectionDao {
             catalogo.filter { it.id in idsDe(asignadas, bookId) }
         }
 
+    override fun observeBooksForCollection(collectionId: Long): Flow<List<BookEntity>> =
+        MutableStateFlow(emptyList())
+
+    override fun observeBooksForTag(tagId: Long): Flow<List<BookEntity>> =
+        MutableStateFlow(emptyList())
+
+    override suspend fun renameCollection(id: Long, name: String): Int {
+        collections.value = collections.value.map {
+            if (it.id == id) it.copy(name = name) else it
+        }
+        return 1
+    }
+
+    override suspend fun renameTag(id: Long, name: String): Int {
+        tags.value = tags.value.map { if (it.id == id) it.copy(name = name) else it }
+        return 1
+    }
+
     override fun observeTags(): Flow<List<TagEntity>> = tags
 
     override fun observeTagsForBook(bookId: String): Flow<List<TagEntity>> =
