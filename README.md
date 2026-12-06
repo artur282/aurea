@@ -19,6 +19,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 - **Auriculares**: doble toque configurable: un toque cambia de capítulo, dos retroceden 15 s o avanzan 30 s (`MediaSession`).
 - **Exportación M4B**: un único archivo AAC con capítulos `chpl` y portada `covr` cuando el EPUB la trae, guardable con SAF.
 - **Lectura**: `PantallaLector` con el texto original cacheado por capítulo y «Escuchar desde aquí» por párrafo; read-along resaltando la frase exacta.
+- **Reproductor**: pestaña Read-along que entra con los controles de abajo plegados y una píldora «Mostrar/Ocultar controles» para devolverlos.
 - **Sin buscador de libros online**: la biblioteca se alimenta solo de archivos locales (EPUB/PDF) elegidos por el usuario. La red se usa únicamente para el catálogo manual de voces; conversión y reproducción siguen 100 % offline.
 - **Diagnóstico**: captura global de cierres en `filesDir/crashes` y `getExternalFilesDir("crashes")` (extraíble por `adb` incluso en un APK release).
 - **Rendimiento**: cada conversión registra RTF, duración de audio, tiempo de pared y pico de memoria en `filesDir/metrics/conversion.jsonl`; pantalla **Diagnóstico** con agregados y exportación Markdown.
