@@ -3,6 +3,15 @@
 //
 // Nota: NO se aplica el plugin kotlin-android. AGP 9 trae Kotlin incorporado
 // (ver build.gradle.kts de la raíz).
+import java.util.Properties
+
+// Credenciales de firma release fuera del repo (release-signing.txt está
+// ignorado por git). Sin el archivo, el release queda sin firmar.
+val releaseSigning = Properties().apply {
+    val archivo = rootProject.file("release-signing.txt")
+    if (archivo.isFile) archivo.inputStream().use { load(it) }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -16,9 +25,20 @@ android {
         applicationId = "com.artur282.aurea"
         minSdk = 26          // Android 8: techo real de candela y suelo razonable
         targetSdk = 36       // compilamos contra 37, pero declaramos comportamiento de Android 16
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 7
+        versionName = "1.5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseSigning.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -33,6 +53,7 @@ android {
             }
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             ndk {
                 abiFilters += "arm64-v8a"
             }

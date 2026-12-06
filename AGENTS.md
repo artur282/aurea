@@ -70,7 +70,7 @@ App Android personal que convierte EPUB y PDF en audiolibros **100% offline, on-
    - Commits y pushes permitidos; cada commit y push debe basarse en una feature, sin mezclar cambios no relacionados.
    - Push permitido sin pedir autorización previa (no hace falta que el usuario lo indique en cada caso). En proyectos bajo `/home/arthur/Documentos/Desarrollo/trabajo` seguí pidiendo autorización antes de pushear.
    - Cada feature se crea con su issue antes de commitear; el commit referencia esa issue.
-   - **Todo merge a `main` dispara un release inmediato:** bump de `versionCode`/`versionName`, tag `vX.Y.Z`, APK debug arm64-v8a y GitHub Release con notas. El merge no se considera terminado sin release.
+   - **Todo merge a `main` dispara un release inmediato:** bump de `versionCode`/`versionName`, tag `vX.Y.Z`, APK release firmado arm64-v8a y GitHub Release con notas. El merge no se considera terminado sin release.
    - Este proyecto está en `/home/arthur/Documentos/Desarrollo/personal`: toda feature commiteada y pusheada debe estar ligada a una issue; créala primero si no existe.
    - Mensaje en castellano (Conventional Commits).
 3. Docs en español; código e identificadores en inglés (salvo paquetes de dominio ya en español en `:app`/`:core`).

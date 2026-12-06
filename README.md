@@ -25,7 +25,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Estado
 
-**v1.5.0** (rama `main`): fases **0–7** + mejoras de ingeniería/UX + olas de
+**v1.5.1** (rama `main`): fases **0–7** + mejoras de ingeniería/UX + olas de
 voces/navegación, actualizaciones desde GitHub Releases y la auditoría UX
 completa. Suites JVM: **931 tests** (`:core` 245 · `:tts` 48 · `:data` 78 ·
 `:app` 560; 1 *skipped* de corpus), 0 fallos; `:app:assembleDebug`,
