@@ -35,7 +35,8 @@ sealed interface EstadoProvisionalVoz {
 
 /**
  * Instala la primera voz española del catálogo cuando el usuario lo pide
- * explícitamente (la app ya no descarga ~126 MB sola al arrancar).
+ * explícitamente (la app ya no descarga el paquete por su cuenta al
+ * arrancar; el aviso de la biblioteca muestra su tamaño real).
  *
  * El trabajo real lo ejecuta [VozWorker] en WorkManager: trabajo único con
  * [androidx.work.NetworkType.CONNECTED], política KEEP (nunca duplica la

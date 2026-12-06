@@ -1,6 +1,7 @@
 package com.artur282.aurea.lector
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -163,6 +166,15 @@ fun ContenidoLector(
     modifier: Modifier = Modifier,
 ) {
     val listaState = rememberLazyListState()
+    // La lectura sigue al audio: si el párrafo que suena quedó fuera de la
+    // ventana, la lista lo trae. Si ya se ve, no se mueve nada para no sacarle
+    // el texto al que está leyendo más adelante.
+    LaunchedEffect(state.parrafoActivo) {
+        val activo = state.parrafoActivo ?: return@LaunchedEffect
+        if (activo !in state.parrafos.indices) return@LaunchedEffect
+        val visible = listaState.layoutInfo.visibleItemsInfo.any { it.index == activo }
+        if (!visible) listaState.animateScrollToItem(activo)
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -309,6 +321,8 @@ private fun ListaParrafos(
                     tamanoSp = state.tamanoSp,
                     interlineado = state.interlineado,
                     colorTexto = colores.texto,
+                    resaltado = state.parrafoActivo == posicion,
+                    onEscuchar = { onParrafoTap(posicion) },
                     modifier = Modifier.widthIn(max = ANCHO_LECTURA),
                 )
             }
@@ -380,11 +394,16 @@ private fun ParrafoLector(
     tamanoSp: Int,
     interlineado: Float,
     colorTexto: Color,
+    resaltado: Boolean,
+    onEscuchar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (resaltado) colorTexto.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(onClick = onEscuchar)
             .testTag(tagParrafoLector(posicion))
             .padding(vertical = 6.dp),
     ) {
@@ -399,8 +418,8 @@ private fun ParrafoLector(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        // El acceso fijo de abajo es el único punto de escucha: repetir un
-        // botón por párrafo alargaba la lista y competía con la lectura.
+        // Tocar el párrafo suena desde su primera frase; el botón por párrafo
+        // se quitó en v1.5 para no alargar la lista, no la escucha.
     }
 }
 

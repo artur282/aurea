@@ -16,6 +16,11 @@ import com.artur282.aurea.core.json.comoTexto
  * [nativePeakBytes] son los máximos observados durante la síntesis
  * ([nativePeakBytes] vale [NATIVE_UNKNOWN] si el sistema no expone la memoria
  * nativa). [voice] es el id efectivo de la voz (`paquete:sid`).
+ *
+ * [synthMs], [encodeMs] y [engineMs] desglosan el tiempo de pared: síntesis
+ * (suma de las invocaciones; con paralelismo puede superar [wallMs]),
+ * codificación y construcción del motor. Son opcionales para seguir leyendo
+ * líneas escritas antes de que existieran.
  */
 data class ConversionMetric(
     val bookId: String,
@@ -27,6 +32,9 @@ data class ConversionMetric(
     val heapPeakBytes: Long,
     val nativePeakBytes: Long,
     val voice: String,
+    val synthMs: Long? = null,
+    val encodeMs: Long? = null,
+    val engineMs: Long? = null,
 ) {
     companion object {
         /** Centinela de "el sistema no expuso la memoria nativa". */
@@ -58,6 +66,9 @@ object ConversionMetricsJson {
         append(",\"heapPeakBytes\":").append(metric.heapPeakBytes)
         append(",\"nativePeakBytes\":").append(metric.nativePeakBytes)
         append(",\"voice\":").appendJsonString(metric.voice)
+        metric.synthMs?.let { append(",\"synthMs\":").append(it) }
+        metric.encodeMs?.let { append(",\"encodeMs\":").append(it) }
+        metric.engineMs?.let { append(",\"engineMs\":").append(it) }
         append('}')
     }
 
@@ -75,6 +86,9 @@ object ConversionMetricsJson {
         val nativePeakBytes = objeto["nativePeakBytes"].comoLargo()
             ?.takeIf { it >= ConversionMetric.NATIVE_UNKNOWN } ?: return null
         val voice = objeto["voice"].comoTexto() ?: return null
+        val synthMs = objeto["synthMs"].comoLargo()?.takeIf { it >= 0 }
+        val encodeMs = objeto["encodeMs"].comoLargo()?.takeIf { it >= 0 }
+        val engineMs = objeto["engineMs"].comoLargo()?.takeIf { it >= 0 }
         return ConversionMetric(
             bookId = bookId,
             chapterIndex = chapterIndex,
@@ -85,6 +99,9 @@ object ConversionMetricsJson {
             heapPeakBytes = heapPeakBytes,
             nativePeakBytes = nativePeakBytes,
             voice = voice,
+            synthMs = synthMs,
+            encodeMs = encodeMs,
+            engineMs = engineMs,
         )
     }
 

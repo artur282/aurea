@@ -26,7 +26,7 @@ enum class AudioContainer(val extension: String, internal val muxerOutput: Int) 
  * `ChapterConverter`, con licencia libre y sin regalías (`ARQUITECTURA.md` §5).
  *
  * **Por qué 48000 Hz:** Opus admite 8/12/16/24/48000 Hz; el pipeline elige
- * 48000 como formato común (Kokoro entrega 24000 Hz y antes Piper 22050 Hz)
+ * 48000 como formato común (los modelos Piper entregan 16000 o 22050 Hz)
  * y remuestrea con [LinearResampler].
  *
  * **Por qué AAC-LC de reserva:** en API 26–28 (o si el dispositivo no trae

@@ -1,6 +1,5 @@
 package com.artur282.aurea.voz
 
-import com.artur282.aurea.tts.TtsKind
 import java.io.File
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -14,7 +13,7 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * Pruebas JVM de la parte pura de [VoiceImporter]: saneado de rutas SAF,
- * validación de los layouts Kokoro y VITS/Piper e intercambio no destructivo
+ * validación del layout VITS/Piper e intercambio no destructivo
  * de la carpeta de destino.
  */
 class VoiceImporterUnitTest {
@@ -126,19 +125,21 @@ class VoiceImporterUnitTest {
     }
 
     @Test
-    fun `la validacion acepta Kokoro con sus cuatro piezas`() {
+    fun `la validacion rechaza un paquete Kokoro obsoleto`() {
         val pieces = listOf(model(), voices(), tokens(), espeak())
 
         assertEquals(emptyList<String>(), missingVoicePieces(pieces))
-        assertEquals(TtsKind.KOKORO, detectVoiceKind(pieces))
+        assertTrue(hasKokoroMarker(pieces))
+        assertFalse(isVoicePackage(pieces))
     }
 
     @Test
-    fun `la validacion acepta VITS sin voices bin`() {
+    fun `la validacion acepta un paquete Piper completo`() {
         val pieces = listOf(model(), tokens(), espeak())
 
         assertEquals(emptyList<String>(), missingVoicePieces(pieces))
-        assertEquals(TtsKind.VITS, detectVoiceKind(pieces))
+        assertFalse(hasKokoroMarker(pieces))
+        assertTrue(isVoicePackage(pieces))
     }
 
     @Test
@@ -150,7 +151,7 @@ class VoiceImporterUnitTest {
             listOf("el modelo .onnx", "tokens.txt", "espeak-ng-data/"),
             missingVoicePieces(emptyList()),
         )
-        assertNull(detectVoiceKind(listOf(model(), tokens())))
+        assertFalse(isVoicePackage(listOf(model(), tokens())))
     }
 
     @Test

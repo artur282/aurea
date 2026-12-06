@@ -1,12 +1,11 @@
 package com.artur282.aurea.voz.catalogo
 
-import com.artur282.aurea.tts.KokoroSpanishVoices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Reglas de búsqueda del catálogo: 3 Kokoro con paquete compartido y 7 Piper. */
+/** Reglas de búsqueda del catálogo: 7 paquetes Piper monohablantes. */
 class FiltroDeVocesTest {
 
     @Test
@@ -15,38 +14,30 @@ class FiltroDeVocesTest {
 
         assertFalse(filtro.activo)
         assertEquals(VocesRemotas.TODAS, filtro.aplicar(VocesRemotas.TODAS))
-        assertEquals(10, VocesRemotas.TODAS.size)
+        assertEquals(7, VocesRemotas.TODAS.size)
     }
 
     @Test
     fun `un texto en blanco no filtra`() {
         assertFalse(FiltroDeVoces(texto = "   ").activo)
-        assertEquals(10, FiltroDeVoces(texto = "   ").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(7, FiltroDeVoces(texto = "   ").aplicar(VocesRemotas.TODAS).size)
     }
 
     @Test
     fun `busca por nombre sin distinguir mayusculas ni acentos`() {
-        val filtro = FiltroDeVoces(texto = "DORA")
+        val filtro = FiltroDeVoces(texto = "SHARVARD")
 
         assertTrue(filtro.activo)
         assertEquals(
-            listOf(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 28)),
+            listOf("vits-piper-es_ES-sharvard-medium-int8"),
             filtro.aplicar(VocesRemotas.TODAS).map { it.id },
         )
     }
 
     @Test
     fun `busca por idioma`() {
-        assertEquals(10, FiltroDeVoces(texto = "es").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(7, FiltroDeVoces(texto = "es").aplicar(VocesRemotas.TODAS).size)
         assertEquals(5, FiltroDeVoces(texto = "es-ES").aplicar(VocesRemotas.TODAS).size)
-    }
-
-    @Test
-    fun `busca por el id del hablante`() {
-        assertEquals(
-            listOf(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 53)),
-            FiltroDeVoces(texto = "em_santa").aplicar(VocesRemotas.TODAS).map { it.id },
-        )
     }
 
     @Test
@@ -59,30 +50,33 @@ class FiltroDeVocesTest {
 
     @Test
     fun `filtra por genero`() {
-        assertEquals(1, FiltroDeVoces(genero = GeneroDeVoz.MUJER).aplicar(VocesRemotas.TODAS).size)
-        assertEquals(4, FiltroDeVoces(genero = GeneroDeVoz.HOMBRE).aplicar(VocesRemotas.TODAS).size)
+        assertEquals(0, FiltroDeVoces(genero = GeneroDeVoz.MUJER).aplicar(VocesRemotas.TODAS).size)
+        assertEquals(2, FiltroDeVoces(genero = GeneroDeVoz.HOMBRE).aplicar(VocesRemotas.TODAS).size)
         assertEquals(5, FiltroDeVoces(genero = GeneroDeVoz.SIN_DATO).aplicar(VocesRemotas.TODAS).size)
     }
 
     @Test
     fun `filtra por pais`() {
-        assertEquals(8, FiltroDeVoces(pais = "es-ES").aplicar(VocesRemotas.TODAS).size)
+        assertEquals(5, FiltroDeVoces(pais = "es-ES").aplicar(VocesRemotas.TODAS).size)
         assertEquals(2, FiltroDeVoces(pais = "es-MX").aplicar(VocesRemotas.TODAS).size)
         assertTrue(FiltroDeVoces(pais = "es-AR").aplicar(VocesRemotas.TODAS).isEmpty())
     }
 
     @Test
     fun `combina texto y genero con Y`() {
-        val filtro = FiltroDeVoces(texto = "alex", genero = GeneroDeVoz.HOMBRE, pais = "es-ES")
+        val filtro = FiltroDeVoces(texto = "carlfm", genero = GeneroDeVoz.HOMBRE, pais = "es-ES")
 
         assertEquals(
-            listOf(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 29)),
+            listOf("vits-piper-es_ES-carlfm-x_low-int8"),
             filtro.aplicar(VocesRemotas.TODAS).map { it.id },
         )
     }
 
     @Test
     fun `una combinacion imposible no devuelve nada`() {
-        assertTrue(FiltroDeVoces(texto = "dora", genero = GeneroDeVoz.HOMBRE).aplicar(VocesRemotas.TODAS).isEmpty())
+        assertTrue(
+            FiltroDeVoces(texto = "sharvard", genero = GeneroDeVoz.HOMBRE)
+                .aplicar(VocesRemotas.TODAS).isEmpty(),
+        )
     }
 }

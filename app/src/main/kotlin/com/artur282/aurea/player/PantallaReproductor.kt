@@ -103,7 +103,13 @@ import kotlin.math.roundToInt
 /** Tag de la pantalla para los tests instrumentados. */
 const val TAG_REPRODUCTOR = "reproductor"
 
+/** Tag del botón que muestra u oculta los controles en Read-along. */
+const val TAG_ALTERNAR_CONTROLES = "reproductor_alternar_controles"
+
 /** Hojas que la pantalla puede enseñar por encima del contenido. */
+/** Ancho máximo de la carátula; el alto disponible puede reducirla. */
+private val ANCHO_PORTADA = 236.dp
+
 private enum class HojaReproductor {
     NINGUNA,
     VELOCIDAD,
@@ -208,6 +214,11 @@ fun ContenidoReproductor(
 ) {
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     var hoja by rememberSaveable { mutableStateOf(HojaReproductor.NINGUNA) }
+    // Read-along entra con los controles plegados para que el texto gane el
+    // alto; Portada los muestra siempre. El botón de abajo los devuelve.
+    var controlesVisibles by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(pestana) { controlesVisibles = pestana == 0 }
+    val controlesPlegados = pestana == 1 && !controlesVisibles
     val paleta by produceState<PaletaPortada?>(initialValue = null, key1 = state.coverPath) {
         value = calcularPaletaPortada(state.coverPath)
     }
@@ -273,27 +284,35 @@ fun ContenidoReproductor(
                     )
                 }
             }
-            RielProgreso(
-                positionMs = state.positionMs,
-                durationMs = state.durationMs,
-                habilitado = state.hasMedia,
-                onSeekTo = onSeekTo,
-            )
-            Transporte(
-                isPlaying = state.isPlaying,
-                onPlayPause = onPlayPause,
-                onRetroceder = onRetroceder,
-                onAvanzar = onAvanzar,
-                onAnterior = onAnterior,
-                onSiguiente = onSiguiente,
-            )
-            FilaAcciones(
-                state = state,
-                totalMarcadores = marcadores.size,
-                marcadoresHabilitados = readAlongState.paragraphs.isNotEmpty() &&
-                    readAlongState.aviso == null,
-                onAbrir = { elegida -> hoja = elegida },
-            )
+            if (!controlesPlegados) {
+                RielProgreso(
+                    positionMs = state.positionMs,
+                    durationMs = state.durationMs,
+                    habilitado = state.hasMedia,
+                    onSeekTo = onSeekTo,
+                )
+                Transporte(
+                    isPlaying = state.isPlaying,
+                    onPlayPause = onPlayPause,
+                    onRetroceder = onRetroceder,
+                    onAvanzar = onAvanzar,
+                    onAnterior = onAnterior,
+                    onSiguiente = onSiguiente,
+                )
+                FilaAcciones(
+                    state = state,
+                    totalMarcadores = marcadores.size,
+                    marcadoresHabilitados = readAlongState.paragraphs.isNotEmpty() &&
+                        readAlongState.aviso == null,
+                    onAbrir = { elegida -> hoja = elegida },
+                )
+            }
+            if (pestana == 1) {
+                BotonAlternarControles(
+                    visibles = !controlesPlegados,
+                    onClick = { controlesVisibles = !controlesVisibles },
+                )
+            }
             Spacer(Modifier.height(8.dp))
         }
         PocketLockButton(
@@ -484,18 +503,63 @@ private fun Pestana(
 }
 
 /**
+ * Plegado de controles del Read-along: una píldora centrada que devuelve el
+ * riel, el transporte y las acciones, o los esconde otra vez. Vive en el lugar
+ * que dejan libre, así que nunca tapa el texto.
+ */
+@Composable
+private fun BotonAlternarControles(visibles: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde.copy(alpha = 0.45f)),
+            modifier = Modifier.testTag(TAG_ALTERNAR_CONTROLES),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (visibles) R.drawable.ic_expand_more else R.drawable.ic_expand_less,
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = if (visibles) "Ocultar controles" else "Mostrar controles",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+/**
  * Carátula grande con halo ambiental y chapas de estado; se ajusta al alto
  * disponible para que los metadatos nunca queden fuera de pantalla.
  */
 @Composable
 private fun CaratulaHero(state: ReproductorUiState) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
+        // La carátula nunca excede el alto disponible: con alto fijo se salía
+        // de su caja y el título quedaba encima de la imagen.
+        val ancho = minOf(ANCHO_PORTADA, maxHeight * (3f / 4f))
         Box(
             modifier = Modifier
-                .width(236.dp)
+                .width(ancho)
                 .aspectRatio(3f / 4f)
                 .rotate(-2f)
                 .sombraDura(

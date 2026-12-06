@@ -24,7 +24,7 @@ Cada capítulo convertido agrega una línea a
 
 ```json
 {"bookId":"…","chapterIndex":0,"timestampMs":176…,"wallMs":5200,"audioMs":41000,
- "rtf":0.1268,"heapPeakBytes":…,"nativePeakBytes":…,"voice":"kokoro-int8-multi-lang-v1_0:28"}
+ "rtf":0.185,"heapPeakBytes":…,"nativePeakBytes":…,"voice":"vits-piper-es_ES-davefx-medium-int8"}
 ```
 
 - **RTF** = tiempo de pared / duración del audio (menor es mejor).

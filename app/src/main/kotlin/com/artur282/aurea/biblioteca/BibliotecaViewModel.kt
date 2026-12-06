@@ -54,18 +54,21 @@ data class BibliotecaUiState(
     /**
      * Libros con punto de reanudación guardado, el más reciente primero
      * (carrusel «Continuar escuchando»). La verdad es `progress`: un libro
-     * abierto sin fila de progreso no se puede continuar y no aparece.
+     * abierto sin fila de progreso no se puede continuar y no aparece. Se
+     * repiten con la rejilla a propósito: el carrusel es un atajo.
      */
     val continuarEscuchando: List<LibraryRow>
         get() = books.filter { it.progress != null }
             .sortedByDescending { it.progress?.updatedAt }
 
     /**
-     * Filas de la rejilla: el complemento exacto del carrusel. La misma fila no
-     * puede pintarse dos veces en la pantalla.
+     * Filas de la rejilla: **toda** la biblioteca, en el orden de la consulta.
+     * El carrusel es un atajo de «Continuar escuchando», no un reparto: si la
+     * rejilla excluyera lo empezado, un libro desaparecería de «Tus
+     * Documentos» en cuanto se abriera una vez.
      */
     val rejilla: List<LibraryRow>
-        get() = books.filter { it.progress == null }
+        get() = books
 
     /** Hay búsqueda o chip activo: con la lista vacía, «sin resultados». */
     val hayBusqueda: Boolean

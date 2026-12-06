@@ -76,12 +76,17 @@ fun etiquetaContinuar(
 /**
  * Carrusel «Seguir leyendo»: tarjetas horizontales tipo ficha de biblioteca,
  * con portada, sello, ondas de audio y botón de reproducir.
+ *
+ * La tarjeta abre el **detalle** del libro y sólo el botón circular reproduce:
+ * el carrusel es el único acceso a un libro ya empezado (la rejilla muestra el
+ * complemento exacto), así que sin esto su detalle quedaba inalcanzable.
  */
 @Composable
 fun CarruselContinuar(
     rows: List<LibraryRow>,
     velocidad: Float,
-    onClick: (String) -> Unit,
+    onAbrir: (String) -> Unit,
+    onReproducir: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyRow(
@@ -89,17 +94,27 @@ fun CarruselContinuar(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         items(rows, key = { it.book.id }) { row ->
-            TarjetaContinuar(row, velocidad) { onClick(row.book.id) }
+            TarjetaContinuar(
+                row = row,
+                velocidad = velocidad,
+                onAbrir = { onAbrir(row.book.id) },
+                onReproducir = { onReproducir(row.book.id) },
+            )
         }
     }
 }
 
 @Composable
-private fun TarjetaContinuar(row: LibraryRow, velocidad: Float, onClick: () -> Unit) {
+private fun TarjetaContinuar(
+    row: LibraryRow,
+    velocidad: Float,
+    onAbrir: () -> Unit,
+    onReproducir: () -> Unit,
+) {
     val progreso = porcentajeDe(row) ?: 0f
     val forma = RoundedCornerShape(12.dp)
     Surface(
-        onClick = onClick,
+        onClick = onAbrir,
         shape = forma,
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(TrazoTinta, MaterialTheme.coloresAurea.borde),
@@ -176,7 +191,7 @@ private fun TarjetaContinuar(row: LibraryRow, velocidad: Float, onClick: () -> U
                 }
             }
             Surface(
-                onClick = onClick,
+                onClick = onReproducir,
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

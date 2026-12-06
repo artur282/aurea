@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.artur282.aurea.R
-import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.ui.kit.BadgeEstado
 import com.artur282.aurea.ui.kit.BarraProgreso
 import com.artur282.aurea.ui.kit.BotonContorno
@@ -311,10 +310,8 @@ private fun CabeceraVoces(
 }
 
 /**
- * Resumen del gestor: cuántas voces hay, cuánto ocupan de verdad en disco, el
- * paquete compartido de Kokoro (una descarga sirve para las tres), cómo se
- * ordena/filtra y cómo se importa. Es la explicación que faltaba para no
- * confundir «3 voces» con «3 paquetes de 126 MB».
+ * Resumen del gestor: cuántas voces hay, cuánto ocupan de verdad en disco, cómo
+ * se ordena/filtra y cómo se importa.
  */
 @Composable
 private fun ResumenVoces(state: VocesUiState) {
@@ -347,16 +344,6 @@ private fun ResumenVoces(state: VocesUiState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        if (state.kokoroBytes > 0L) {
-            Text(
-                text = "Paquete compartido: las ${KokoroSpanishVoices.ALL.size} voces Kokoro " +
-                    "viven en un solo paquete de ${formatVoiceSize(state.kokoroBytes)}; " +
-                    "descargarlo una vez sirve para las tres.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp),
-            )
         }
         Text(
             text = "Orden por nombre o tamaño; el catálogo en línea se filtra por texto, " +
@@ -947,23 +934,13 @@ private fun DialogoBorradoVoz(
     )
 }
 
-/** El paquete Kokoro se comparte entre las 3 voces; cada Piper es uno solo. */
 private fun textoDeBorrado(voz: VoiceInfo): String =
-    if (esPaqueteKokoroCompartido(voz.id)) {
-        "Se borrará el paquete Kokoro compartido (${formatVoiceSize(voz.sizeBytes)}) " +
-            "y las 3 voces saldrán del catálogo. Tus libros y su audio " +
-            "convertido no se tocan."
-    } else {
-        "Se borrará «${voz.name}» (${formatVoiceSize(voz.sizeBytes)}) del dispositivo. " +
-            "Tus libros y su audio convertido no se tocan."
-    }
+    "Se borrará «${voz.name}» (${formatVoiceSize(voz.sizeBytes)}) del dispositivo. " +
+        "Tus libros y su audio convertido no se tocan."
 
 private fun detalleDe(voz: VoiceInfo): String = listOfNotNull(
     voz.language ?: "Idioma sin identificar",
     formatVoiceSize(voz.sizeBytes),
-    // Piper es monohablante: «Hablante 0» no aporta nada.
-    etiquetaHablante(voz.speakerId).takeIf { voz.family != FAMILIA_PIPER },
-    "Paquete compartido".takeIf { esPaqueteKokoroCompartido(voz.id) },
     if (voz.installed) "Instalada" else "Incompleta",
 ).joinToString(" · ")
 
@@ -1010,13 +987,12 @@ internal fun inicialesDe(nombre: String): String {
 @Composable
 private fun PreviewVoces() {
     AureaTheme {
-        val paquete = KokoroSpanishVoices.PACKAGE_ID
-        val instaladas = KokoroSpanishVoices.ALL.map { voz ->
+        val instaladas = VocesRemotas.TODAS.take(3).map { voz ->
             VoiceInfo(
-                id = KokoroSpanishVoices.idFor(paquete, voz.speakerId),
-                name = "Kokoro · " + voz.name,
-                language = "es",
-                sizeBytes = 181_000_000,
+                id = voz.id,
+                name = voz.nombre,
+                language = voz.idioma,
+                sizeBytes = voz.sizeBytes,
                 speakerId = voz.speakerId,
                 installed = true,
             )

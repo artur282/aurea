@@ -172,12 +172,12 @@ class VoicePreviewTest {
         val fabrica = FabricaDeSesionesFalsa()
         val preview = VoicePreview(fabrica = fabrica)
         try {
-            preview.iniciar("voz:28", configDePrueba(28), velocidad = 1f, textos = listOf(TEXTO))
+            preview.iniciar("voz:28", configDePrueba(0.9f), velocidad = 1f, textos = listOf(TEXTO))
             esperar("que abra la primera") { fabrica.abiertas == 1 }
             val primera = fabrica.ultima()
             assertTrue(primera.entrandoAReproducir.await(TIEMPO, TimeUnit.SECONDS))
 
-            preview.iniciar("voz:29", configDePrueba(29), velocidad = 1f, textos = listOf(TEXTO))
+            preview.iniciar("voz:29", configDePrueba(0.8f), velocidad = 1f, textos = listOf(TEXTO))
 
             assertEquals("voz:29", preview.clave.value)
             esperar("que abra la segunda") { fabrica.abiertas == 2 }
@@ -234,20 +234,19 @@ class VoicePreviewTest {
         }
     }
 
-    private fun configDePrueba(speakerId: Int = 28): TtsConfig {
+    private fun configDePrueba(lengthScale: Float = 1f): TtsConfig {
         val paquete = temporaryFolder.newFolder()
         return TtsConfig(
-            modelPath = File(paquete, "model.int8.onnx").apply { writeText("modelo") },
-            voicesPath = File(paquete, "voices.bin").apply { writeBytes(byteArrayOf(1, 2, 3)) },
+            modelPath = File(paquete, "model.onnx").apply { writeText("modelo") },
             tokensPath = File(paquete, "tokens.txt").apply { writeText("tokens") },
             espeakDataDir = File(paquete, "espeak-ng-data").apply { mkdirs() },
-            speakerId = speakerId,
+            lengthScale = lengthScale,
         )
     }
 
     private companion object {
-        const val CLAVE = "kokoro-int8-multi-lang-v1_0:28"
-        const val TEXTO = "Hola, soy Kokoro · ef_dora. Así suena mi voz en tus audiolibros."
+        const val CLAVE = "vits-piper-es_ES-davefx-medium-int8"
+        const val TEXTO = "Hola, soy Piper · davefx. Así suena mi voz en tus audiolibros."
         const val TIEMPO = 2L
     }
 }

@@ -39,6 +39,9 @@ internal object DiagnosticoMarkdown {
             appendLine("| Peor RTF | ${if (sinDatos) SIN_DATO else rtfLegible(resumen.maxRtf)} |")
             appendLine("| Audio total | ${if (sinDatos) SIN_DATO else duracionDeConversion(resumen.totalAudioMs)} |")
             appendLine("| Pared total | ${if (sinDatos) SIN_DATO else duracionDeConversion(resumen.totalWallMs)} |")
+            appendLine("| Síntesis total | ${totalDe(metricas) { it.synthMs }} |")
+            appendLine("| Codificación total | ${totalDe(metricas) { it.encodeMs }} |")
+            appendLine("| Motor (construcción) | ${totalDe(metricas) { it.engineMs }} |")
             appendLine("| Heap pico | ${heapPico?.let(::memoriaDeBytes) ?: SIN_DATO} |")
             appendLine("| Nativo pico | ${nativoPico?.let(::memoriaDeBytes) ?: SIN_DATO} |")
             appendLine("| Capítulos medidos | ${resumen.count} |")
@@ -63,6 +66,18 @@ internal object DiagnosticoMarkdown {
                 )
             }
         }
+    }
+
+    /**
+     * Suma de un tiempo opcional de las métricas, o [SIN_DATO] si ninguna lo
+     * trae (líneas escritas antes de que existiera el desglose).
+     */
+    private fun totalDe(
+        metricas: List<ConversionMetric>,
+        campo: (ConversionMetric) -> Long?,
+    ): String {
+        val valores = metricas.mapNotNull(campo)
+        return if (valores.isEmpty()) SIN_DATO else duracionDeConversion(valores.sum())
     }
 
     /** Texto seguro dentro de una celda de tabla: sin saltos y con `|` escapado. */

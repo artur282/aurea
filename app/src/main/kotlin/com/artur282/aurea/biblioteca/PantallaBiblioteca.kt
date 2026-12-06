@@ -352,7 +352,8 @@ private fun RejillaBiblioteca(
                 CarruselContinuar(
                     rows = state.continuarEscuchando,
                     velocidad = state.velocidad,
-                    onClick = onReproducir,
+                    onAbrir = onAbrirDetalle,
+                    onReproducir = onReproducir,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
@@ -379,6 +380,7 @@ private fun RejillaBiblioteca(
                     }
                 },
                 onLongClick = { onPulsacionLarga(row.book.id) },
+                onReproducir = { onReproducir(row.book.id) },
                 selected = row.book.id in state.seleccion,
             )
         }

@@ -79,5 +79,6 @@ class LibraryFilterContinuidadTest {
         assertEquals("Listo", etiquetaDe(LibraryFilter.LISTO))
         assertEquals("Escuchados", etiquetaDe(LibraryFilter.ESCUCHADOS))
         assertEquals("Favoritos", etiquetaDe(LibraryFilter.FAVORITOS))
+        assertEquals("Anclados", etiquetaDe(LibraryFilter.ANCLADOS))
     }
 }

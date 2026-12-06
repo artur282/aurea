@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Forma de los ids persistidos: paquete:sid (Kokoro) y paquete (VITS/Piper). */
+/** Forma de los ids persistidos: paquete y su variante explicita paquete:sid. */
 class VoiceIdTest {
 
     @Test
@@ -16,14 +16,10 @@ class VoiceIdTest {
     }
 
     @Test
-    fun `un id con sufijo conserva el hablante Kokoro`() {
+    fun `un id con sufijo conserva el sid parseado`() {
         assertEquals(
-            VoiceId("kokoro-int8-multi-lang-v1_0", 28),
-            VoiceId.parse("kokoro-int8-multi-lang-v1_0:28"),
-        )
-        assertEquals(
-            VoiceId("kokoro-int8-multi-lang-v1_0", 53),
-            VoiceId.parse("kokoro-int8-multi-lang-v1_0:53"),
+            VoiceId("vits-piper-es_ES-davefx-medium-int8", 28),
+            VoiceId.parse("vits-piper-es_ES-davefx-medium-int8:28"),
         )
     }
 

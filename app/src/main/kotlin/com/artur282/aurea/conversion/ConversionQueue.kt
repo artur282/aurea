@@ -50,6 +50,7 @@ class ConversionQueue(
     private val scope: CoroutineScope,
     private val isAppForeground: () -> Boolean = { true },
     private val vozDisponible: () -> Boolean = { true },
+    private val onIdle: () -> Unit = {},
 ) {
 
     private val mutex = Mutex()
@@ -170,7 +171,10 @@ class ConversionQueue(
 
     private suspend fun observeCompletions() {
         scheduler.workInfosFlow(listOf(ChapterWorker.TAG)).collect { infos ->
-            if (infos.none { !it.state.isFinished }) enqueueNext()
+            if (infos.none { !it.state.isFinished }) {
+                val encolado = enqueueNext()
+                if (encolado == null) onIdle()
+            }
         }
     }
 }

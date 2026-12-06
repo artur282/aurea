@@ -1,6 +1,5 @@
 package com.artur282.aurea.voz.catalogo
 
-import com.artur282.aurea.tts.KokoroSpanishVoices
 import com.artur282.aurea.tts.TtsConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,66 +10,36 @@ import org.junit.Test
 class VocesRemotasTest {
 
     @Test
-    fun `ofrece tres Kokoro y siete Piper con sus ids canonicos`() {
+    fun `ofrece siete Piper con sus ids canonicos y en su orden`() {
         assertEquals(TOTAL_VOCES, VocesRemotas.TODAS.size)
-        assertEquals(
-            KokoroSpanishVoices.ALL.map {
-                KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, it.speakerId)
-            },
-            VocesRemotas.TODAS.take(3).map { it.id },
-        )
-        assertEquals(
-            PiperAsset.ALL.map { it.id },
-            VocesRemotas.TODAS.drop(3).map { it.id },
-        )
+        assertEquals(PiperAsset.ALL.map { it.id }, VocesRemotas.TODAS.map { it.id })
         assertEquals(TOTAL_VOCES, VocesRemotas.TODAS.map { it.id }.distinct().size)
     }
 
     @Test
-    fun `la familia distingue Kokoro de Piper`() {
-        val kokoro = VocesRemotas.TODAS.take(3)
-        val piper = VocesRemotas.TODAS.drop(3)
-
-        assertTrue(kokoro.all { it.familia == FAMILIA_KOKORO })
-        assertTrue(piper.all { it.familia == FAMILIA_PIPER })
-        assertEquals(kokoro.size + piper.size, VocesRemotas.TODAS.size)
+    fun `la primera voz del catalogo es la que instala la provision automatica`() {
+        assertEquals("vits-piper-es_ES-davefx-medium-int8", VocesRemotas.TODAS.first().id)
     }
 
     @Test
-    fun `las tres Kokoro siguen compartiendo el mismo tarball verificado`() {
-        val kokoro = VocesRemotas.TODAS.take(3)
-
-        assertTrue(kokoro.all { it.idioma == "es" })
-        assertEquals(KokoroSpanishVoices.ALL.map { it.speakerId }, kokoro.map { it.speakerId })
-        assertEquals(
-            setOf(KokoroSpanishVoices.PACKAGE_ID),
-            kokoro.map { it.packageId }.toSet(),
-        )
-        kokoro.forEach { voz ->
-            val fuente = voz.fuentes.single()
-            assertEquals(OrigenDeVoz.GITHUB_TARBZ2, fuente.origen)
-            assertEquals("$TARBALLS/kokoro-int8-multi-lang-v1_0.tar.bz2", fuente.url)
-            assertEquals(KOKORO_SHA256, fuente.sha256)
-            assertEquals(KOKORO_SIZE_BYTES, fuente.sizeBytes)
-            assertEquals(KOKORO_SIZE_BYTES, voz.sizeBytes)
-        }
+    fun `todas las voces son de la familia Piper y monohablantes`() {
+        assertTrue(VocesRemotas.TODAS.all { it.familia == FAMILIA_PIPER })
+        assertTrue(VocesRemotas.TODAS.all { it.speakerId == TtsConfig.VITS_SPEAKER_ID })
+        assertTrue(VocesRemotas.TODAS.all { it.idioma.isNotEmpty() })
     }
 
     @Test
-    fun `cada voz Piper tiene su tarball con sha y tamano publicados`() {
-        val piper = VocesRemotas.TODAS.drop(3)
-
-        assertEquals(PiperAsset.ALL.size, piper.size)
-        piper.zip(PiperAsset.ALL).forEach { (voz, asset) ->
+    fun `cada voz tiene su tarball con sha y tamano publicados`() {
+        assertEquals(PiperAsset.ALL.size, VocesRemotas.TODAS.size)
+        VocesRemotas.TODAS.zip(PiperAsset.ALL).forEach { (voz, asset) ->
             val fuente = voz.fuentes.single()
             assertEquals(asset.id, voz.id)
             assertEquals(asset.id, voz.packageId)
-            assertEquals("$TARBALLS/${asset.id}.tar.bz2", fuente.url)
+            assertEquals("${TARBALLS}/${asset.id}.tar.bz2", fuente.url)
             assertEquals(OrigenDeVoz.GITHUB_TARBZ2, fuente.origen)
             assertEquals(asset.sha256, fuente.sha256)
             assertEquals(asset.sizeBytes, fuente.sizeBytes)
             assertEquals(asset.sizeBytes, voz.sizeBytes)
-            assertEquals(TtsConfig.VITS_SPEAKER_ID, voz.speakerId)
         }
     }
 
@@ -95,16 +64,6 @@ class VocesRemotasTest {
     }
 
     @Test
-    fun `el genero y el nombre Kokoro vienen de la voz oficial`() {
-        val dora = VocesRemotas.porId(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 28))!!
-        assertEquals("Kokoro · ef_dora", dora.nombre)
-        assertEquals(GeneroDeVoz.MUJER, dora.genero)
-        assertEquals("es-ES", dora.pais)
-        val alex = VocesRemotas.porId(KokoroSpanishVoices.idFor(KokoroSpanishVoices.PACKAGE_ID, 29))!!
-        assertEquals(GeneroDeVoz.HOMBRE, alex.genero)
-    }
-
-    @Test
     fun `el nombre Piper sale del nombre del modelo`() {
         assertEquals(
             "Piper · sharvard",
@@ -120,11 +79,22 @@ class VocesRemotasTest {
     fun `un id desconocido no esta en el catalogo`() {
         assertNull(VocesRemotas.porId("es_ES-davefx-medium"))
         assertNull(VocesRemotas.porId("vits-piper-es_ES-davefx-medium"))
+        assertNull(VocesRemotas.porId("kokoro-int8-multi-lang-v1_0:28"))
     }
 
     private data class PiperAsset(val id: String, val sizeBytes: Long, val sha256: String) {
         companion object {
             val ALL = listOf(
+                PiperAsset(
+                    "vits-piper-es_ES-davefx-medium-int8",
+                    21_171_632L,
+                    "8bb8ac1cefb727caec9bd9c6c3185c673c8b42c53bd29bb25d5a7715dac37125",
+                ),
+                PiperAsset(
+                    "vits-piper-es_ES-carlfm-x_low-int8",
+                    13_356_095L,
+                    "fe5b74e55254e2a568a4e4d73fcfcc02580c7957fc337777adf46e5fdfe10218",
+                ),
                 PiperAsset(
                     "vits-piper-es_ES-sharvard-medium-int8",
                     23_477_120L,
@@ -139,16 +109,6 @@ class VocesRemotasTest {
                     "vits-piper-es_ES-glados-medium-int8",
                     21_193_827L,
                     "e53ca3bcce7ed004428fd14dc5b5ff17b83d2da4ffa191e2b279435ba728f740",
-                ),
-                PiperAsset(
-                    "vits-piper-es_ES-davefx-medium-int8",
-                    21_171_632L,
-                    "8bb8ac1cefb727caec9bd9c6c3185c673c8b42c53bd29bb25d5a7715dac37125",
-                ),
-                PiperAsset(
-                    "vits-piper-es_ES-carlfm-x_low-int8",
-                    13_356_095L,
-                    "fe5b74e55254e2a568a4e4d73fcfcc02580c7957fc337777adf46e5fdfe10218",
                 ),
                 PiperAsset(
                     "vits-piper-es_MX-claude-high-int8",
@@ -167,9 +127,6 @@ class VocesRemotasTest {
     private companion object {
         const val TARBALLS =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
-        const val KOKORO_SHA256 =
-            "72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653"
-        const val KOKORO_SIZE_BYTES = 132_353_410L
-        const val TOTAL_VOCES = 10
+        const val TOTAL_VOCES = 7
     }
 }

@@ -202,8 +202,8 @@ class VoicePreview(
     }
 
     /**
-     * Aplica la velocidad de escucha al motor: Kokoro usa `lengthScale` como
-     * duración por fonema, así que la escala es inversa a la velocidad.
+     * Aplica la velocidad de escucha al motor: `lengthScale` es la duración
+     * por fonema, así que la escala es inversa a la velocidad.
      */
     private fun TtsConfig.paraVelocidad(velocidad: Float): TtsConfig {
         val ritmo = velocidad.takeIf { it.isFinite() && it > 0f } ?: 1f

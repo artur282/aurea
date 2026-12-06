@@ -13,10 +13,8 @@ data class MuestraLocal(
 /**
  * Resuelve la muestra de la voz [id] instalada en [roots].
  *
- * Usa [VoiceResolver.findInstalled] y **nunca** la selección por defecto: las 3
- * voces Kokoro comparten el mismo paquete en disco y sólo se distinguen por el
- * speakerId de [TtsConfig]. Resolver la predeterminada haría que las tres
- * sonaran iguales, que es justo el defecto que cubre esta selección.
+ * Usa [VoiceResolver.findInstalled] y **nunca** la selección por defecto: la
+ * muestra debe sonar con la voz pedida aunque haya otra predeterminada.
  *
  * Es JVM puro para que los tests comprueben la config y el texto sin motor ni
  * Android.
