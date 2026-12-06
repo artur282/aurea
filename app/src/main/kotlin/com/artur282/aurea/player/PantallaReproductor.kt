@@ -104,6 +104,9 @@ import kotlin.math.roundToInt
 const val TAG_REPRODUCTOR = "reproductor"
 
 /** Hojas que la pantalla puede enseñar por encima del contenido. */
+/** Ancho máximo de la carátula; el alto disponible puede reducirla. */
+private val ANCHO_PORTADA = 236.dp
+
 private enum class HojaReproductor {
     NINGUNA,
     VELOCIDAD,
@@ -489,13 +492,16 @@ private fun Pestana(
  */
 @Composable
 private fun CaratulaHero(state: ReproductorUiState) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
+        // La carátula nunca excede el alto disponible: con alto fijo se salía
+        // de su caja y el título quedaba encima de la imagen.
+        val ancho = minOf(ANCHO_PORTADA, maxHeight * (3f / 4f))
         Box(
             modifier = Modifier
-                .width(236.dp)
+                .width(ancho)
                 .aspectRatio(3f / 4f)
                 .rotate(-2f)
                 .sombraDura(
