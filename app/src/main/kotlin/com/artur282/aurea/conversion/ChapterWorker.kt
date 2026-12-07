@@ -75,7 +75,14 @@ class ChapterWorker(
         }
 
         if (dependencies.jobs.markRunning(bookId, chapterIndex) == 0) {
-            Log.i(TAG, "El capítulo $bookId/$chapterIndex ya no está pendiente: no se convierte")
+            val actual = runCatching {
+                dependencies.jobs.find(bookId, chapterIndex)?.state?.name
+            }.getOrNull() ?: "desconocido"
+            Log.i(
+                TAG,
+                "El capítulo $bookId/$chapterIndex ya no está pendiente " +
+                    "(estado=$actual): no se convierte",
+            )
             return Result.success()
         }
 
@@ -84,6 +91,16 @@ class ChapterWorker(
             withContext(Dispatchers.IO) { convertChapter(bookId, chapterIndex) }
             Result.success()
         } catch (cancellation: CancellationException) {
+            // WorkManager detiene el Worker (cancelación de la app, cuota de
+            // JobScheduler, timeout del servicio en primer plano, standby del
+            // equipo). El motivo queda en logcat: sin él, un reporte de «la
+            // conversión se detiene» no se puede atribuir a ninguna causa.
+            Log.w(
+                TAG,
+                "Conversión detenida $bookId/$chapterIndex: " +
+                    "motivo=${StopReason.describe(stopReason)} ($stopReason), " +
+                    "intento=$runAttemptCount",
+            )
             withContext(NonCancellable) { dependencies.jobs.markPending(bookId, chapterIndex) }
             throw cancellation
         } catch (error: Exception) {
