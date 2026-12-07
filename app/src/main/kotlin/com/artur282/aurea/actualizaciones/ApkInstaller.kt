@@ -73,7 +73,15 @@ class ApkInstaller(private val context: Context) {
     }
 }
 
-/** Recibe el desenlace del instalador; sólo deja traza, la UI la da Android. */
+/**
+ * Recibe el desenlace del instalador.
+ *
+ * **Confirmación:** con `PackageInstaller` + un `PendingIntent` de broadcast,
+ * Android **no** abre el diálogo por su cuenta: manda
+ * `STATUS_PENDING_USER_ACTION` (-1) con el Intent de confirmación en
+ * `Intent.EXTRA_INTENT` y espera que la app lo lance. Si se descarta, el
+ * usuario ve "Android abrió la confirmación" pero no aparece nada.
+ */
 class InstallResultReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -81,8 +89,26 @@ class InstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.EXTRA_STATUS,
             PackageInstaller.STATUS_FAILURE,
         )
+        if (estado == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION")
+            val confirmacion = intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent
+            if (confirmacion == null) {
+                Log.w(TAG, "Instalación pendiente de confirmación sin Intent de confirmación")
+                return
+            }
+            confirmacion.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(confirmacion) }
+                .onFailure { error ->
+                    Log.w(TAG, "No se pudo abrir la confirmación de instalación", error)
+                }
+            return
+        }
         val mensaje = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        Log.i(TAG, "Instalación de Áurea: estado=" + estado + " mensaje=" + mensaje)
+        Log.i(
+            TAG,
+            "Instalación de Áurea: " + InstallStatus.describe(estado) + " (" + estado + ") " +
+                "mensaje=" + mensaje,
+        )
     }
 
     companion object {

@@ -9,12 +9,14 @@ import com.artur282.aurea.AureaApp
 import com.artur282.aurea.BuildConfig
 import com.artur282.aurea.core.update.ReleaseDeGitHub
 import com.artur282.aurea.data.settings.SettingsRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class FaseActualizacion {
     INACTIVA,
@@ -124,10 +126,14 @@ class UpdateViewModel(
                     it.copy(
                         fase = FaseActualizacion.INSTALANDO,
                         progreso = 1f,
-                        mensaje = "Android abrió la confirmación de instalación.",
+                        mensaje = "Preparando la instalación…",
                     )
                 }
-                repo.instalar(apk)
+                // Copiar 57 MB al instalador no puede bloquear el hilo principal.
+                withContext(Dispatchers.IO) { repo.instalar(apk) }
+                _uiState.update {
+                    it.copy(mensaje = "Confirmá la instalación en el diálogo de Android.")
+                }
             } catch (error: InstalacionNoPermitidaException) {
                 _uiState.update {
                     it.copy(
