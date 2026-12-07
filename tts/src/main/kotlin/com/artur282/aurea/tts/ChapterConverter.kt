@@ -249,8 +249,12 @@ class ChapterConverter {
         const val SIDECAR_EXTENSION = ".json"
         const val PART_SUFFIX = ".part"
 
-        /** Frases por motor y ventana: amortiza la barrera entre ventanas. */
-        const val FRASES_POR_MOTOR = 4
+        /**
+         * Frases por motor y ventana: amortiza la barrera entre ventanas. Con 8,
+         * una ventana de dos motores son 16 frases; la memoria sigue acotada por
+         * ventana y el siguiente lote se sintetiza mientras se codifica el actual.
+         */
+        const val FRASES_POR_MOTOR = 8
 
         const val NANOS_PER_MS = 1_000_000L
     }
