@@ -182,6 +182,57 @@ class ConversionQueueTest {
         waitUntil { scheduler.uniqueNames.contains("book-$bookId-ch-1") }
     }
 
+    @Test
+    fun unRunningHuerfanoSeRecuperaYSeEncolaSinIntervencion() = runBlocking {
+        val bookId = ConversionTestSupport.BOOK_ID
+        repository.enqueue(bookId, 0)
+        repository.markRunning(bookId, 0)
+
+        val enqueued = queue.enqueueNext()
+
+        assertEquals(
+            "Sin trabajo activo, un RUNNING es huérfano y debe volver a la cola",
+            "book-$bookId-ch-0",
+            enqueued,
+        )
+        assertEquals(JobState.PENDING, repository.find(bookId, 0)!!.state)
+        assertEquals(listOf("book-$bookId-ch-0"), scheduler.uniqueNames)
+    }
+
+    @Test
+    fun laColaSeReanudaSolaSiElTrabajoTerminaAntesDeQueLaFilaVuelvaAPending() = runBlocking {
+        val bookId = ConversionTestSupport.BOOK_ID
+        val name = "book-$bookId-ch-0"
+        repository.enqueue(bookId, 0)
+        queue.start()
+        waitUntil { scheduler.uniqueNames.contains(name) }
+        repository.markRunning(bookId, 0)
+
+        // Carrera real: WorkManager deja de reportar trabajo activo antes de
+        // que el Worker alcance a escribir markPending. Antes de este fix la
+        // cola veía "sin trabajo activo" pero la fila seguía RUNNING y no
+        // volvía a encolar hasta que el usuario pulsaba Convertir.
+        scheduler.markAllWorkFinished()
+
+        waitUntil { scheduler.uniqueNames.count { it == name } >= 2 }
+    }
+
+    @Test
+    fun conTrabajoActivoNoSeTocaUnaFilaRunning() = runBlocking {
+        val bookId = ConversionTestSupport.BOOK_ID
+        repository.enqueueAll(bookId, listOf(0, 1))
+        queue.start()
+        waitUntil { scheduler.uniqueNames.contains("book-$bookId-ch-0") }
+        repository.markRunning(bookId, 0)
+
+        assertNull("Con trabajo activo no se encola nada", queue.enqueueNext())
+        assertEquals(
+            "La fila del Worker vivo no puede recuperarse como huérfana",
+            JobState.RUNNING,
+            repository.find(bookId, 0)!!.state,
+        )
+    }
+
     private suspend fun waitUntil(condition: () -> Boolean) {
         withTimeout(TIMEOUT_MS) {
             while (!condition()) delay(POLL_MS)

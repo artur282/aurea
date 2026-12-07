@@ -24,6 +24,10 @@ import kotlinx.coroutines.sync.withLock
  * - **Continuidad** ([observeCompletions]): cuando no queda ningún trabajo de
  *   conversión activo, encola el PENDING más antiguo. Así un fallo no bloquea al
  *   resto del libro y una muerte entre capítulos no deja la cola parada.
+ * - **Huérfanos** ([enqueueNext]): si no hay trabajo activo, un capítulo
+ *   `RUNNING` no puede estar convirtiéndose; se recupera a `PENDING` antes de
+ *   elegir el siguiente. Cubre la carrera entre `CANCELLED` y `markPending`
+ *   del Worker, que antes dejaba la cola esperando un botón del usuario.
  * - **Cancelación** ([cancelBook]): pausa el libro (los observadores dejan de
  *   reencolarlo) y cancela todos sus trabajos por etiqueta. Los capítulos
  *   siguen PENDING, así que reabrir el libro con [enqueueBook] los retoma.
@@ -68,9 +72,9 @@ class ConversionQueue(
     }
 
     /**
-     * Reanuda la cola al volver la app a primer plano (`MainActivity.onStart`).
-     * No recupera interrumpidos —eso es sólo de [start], al nacer el proceso—:
-     * aquí basta con encolar el siguiente pendiente si la cola está parada.
+     * Reanuda la cola al volver la app a primer plano (`MainActivity.onStart`):
+     * encola el siguiente pendiente si la cola está parada y, si no hay trabajo
+     * activo, recupera antes cualquier capítulo `RUNNING` huérfano.
      *
      * @return el trabajo lanzado; los tests esperan su efecto con `join()`.
      */
@@ -78,6 +82,8 @@ class ConversionQueue(
 
     /**
      * Recupera los capítulos `RUNNING` interrumpidos y encola el siguiente.
+     * Mantiene el contrato de arranque explícito; [enqueueNext] ya recupera por
+     * su cuenta cuando no hay trabajo activo.
      *
      * @return nombre del trabajo encolado, o `null` si no había nada pendiente.
      */
@@ -152,12 +158,20 @@ class ConversionQueue(
      * activo y la app está en primer plano; el trabajo es único por capítulo
      * con KEEP, así que reencolarlo no lo duplica.
      *
+     * **Recuperación de huérfanos:** WorkManager puede emitir `CANCELLED`
+     * antes de que el Worker alcance a escribir `markPending` (o morir el
+     * proceso sin dejar trabajo activo). Como sin trabajo activo nadie puede
+     * estar convirtiendo, cualquier fila `RUNNING` es huérfana y se devuelve a
+     * `PENDING` aquí mismo: así la cola se reanuda sola en vez de esperar a
+     * que el usuario pulse Convertir. Con trabajo activo no se toca nada.
+     *
      * @return nombre del trabajo encolado, o `null` si no procedía encolar.
      */
     suspend fun enqueueNext(): String? = mutex.withLock {
         if (!vozDisponible()) return@withLock null
         if (!isAppForeground()) return@withLock null
         if (hasActiveWork()) return@withLock null
+        repository.recoverInterruptedJobs()
         val next = repository.pendingJobs().firstOrNull { it.bookId !in pausedBooks.value }
             ?: return@withLock null
         val name = ChapterWorker.uniqueName(next.bookId, next.chapterIndex)
