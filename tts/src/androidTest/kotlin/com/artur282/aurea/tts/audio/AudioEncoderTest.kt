@@ -153,6 +153,17 @@ class AudioEncoderTest {
         assertToneRoundTrip(tone, sampleRate, aacFallbackFormat(sampleRate))
     }
 
+    /**
+     * Camino de las voces de 16 kHz (`x_low`): Opus puede codificar a la misma
+     * frecuencia del motor sin remuestrear. Se valida aparte porque un encoder
+     * que anuncie la frecuencia y no consuma PCM dejaría el capítulo colgado.
+     */
+    @Test
+    fun elTonoDe440HzSobreviveCuandoLaVozEsDe16k() {
+        val sampleRate = 16_000
+        val tone = sineWave(TONE_HZ, sampleRate, TONE_MS)
+        assertToneRoundTrip(tone, sampleRate, EncoderFormat.choose(sampleRate))
+    }
     @Test
     fun informaCapacidadesDeOpusYAacYPruebaConfigurarlos() {
         val lines = mutableListOf(
@@ -190,6 +201,40 @@ class AudioEncoderTest {
         }
     }
 
+    /**
+     * La frecuencia elegida para Opus debe ser la más chica que cubra la voz:
+     * 16 kHz queda en 16 kHz (sin remuestreo) y 22,05 kHz en 24 kHz (la mitad
+     * de PCM que a 48 kHz); 48 kHz queda sólo como respaldo del dispositivo.
+     */
+    @Test
+    fun eligeLaFrecuenciaOpusMasChicaQueCubraLaVoz() {
+        if (Build.VERSION.SDK_INT < EncoderFormat.MIN_OPUS_API ||
+            !EncoderFormat.hasEncoder(EncoderFormat.OPUS_MIME)
+        ) {
+            return
+        }
+        assertFrecuenciaOpusEsperada(16_000)
+        assertFrecuenciaOpusEsperada(22_050)
+    }
+
+    private fun assertFrecuenciaOpusEsperada(engineSampleRate: Int) {
+        val preferida = OpusRates.preferredFor(engineSampleRate)
+        val esperada = when {
+            EncoderFormat.hasEncoderForSampleRate(EncoderFormat.OPUS_MIME, preferida) -> preferida
+            EncoderFormat.hasEncoderForSampleRate(
+                EncoderFormat.OPUS_MIME,
+                EncoderFormat.OPUS_FALLBACK_SAMPLE_RATE,
+            ) -> EncoderFormat.OPUS_FALLBACK_SAMPLE_RATE
+            else -> return
+        }
+        val elegido = EncoderFormat.choose(engineSampleRate)
+        assertEquals(
+            "Para $engineSampleRate Hz debe elegir Opus a $esperada Hz",
+            esperada,
+            elegido.sampleRate,
+        )
+        assertEquals(AudioContainer.OGG, elegido.container)
+    }
     @Test
     fun finalizarSinMuestrasFallaConErrorClaroYNoDejaFicheros() {
         val format = EncoderFormat.choose(22_050)

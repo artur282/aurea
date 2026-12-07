@@ -25,9 +25,11 @@ enum class AudioContainer(val extension: String, internal val muxerOutput: Int) 
  * añade ~40 %), un 20 % por debajo del presupuesto de 20 MB/h decimales de
  * `ChapterConverter`, con licencia libre y sin regalías (`ARQUITECTURA.md` §5).
  *
- * **Por qué 48000 Hz:** Opus admite 8/12/16/24/48000 Hz; el pipeline elige
- * 48000 como formato común (los modelos Piper entregan 16000 o 22050 Hz)
- * y remuestrea con [LinearResampler].
+ * **Por qué la frecuencia del motor (o la siguiente de Opus):** Opus admite
+ * 8/12/16/24/48000 Hz. Elegir la más chica que cubra al motor evita remuestrear
+ * las voces de 16 kHz y reduce a la mitad el PCM de las de 22050 Hz (24000 Hz);
+ * sólo se remuestrea a 48000 cuando la voz ya lo pide o el encoder del
+ * dispositivo no soporta la frecuencia elegida.
  *
  * **Por qué AAC-LC de reserva:** en API 26–28 (o si el dispositivo no trae
  * encoder Opus) se usa `audio/mp4a-latm` a 40 kbps dentro de M4A, manteniendo
@@ -46,7 +48,9 @@ data class EncoderFormat(
         const val AAC_MIME = "audio/mp4a-latm"
         const val OPUS_BITRATE = 24_000
         const val AAC_BITRATE = 40_000
-        const val OPUS_SAMPLE_RATE = 48_000
+
+        /** Frecuencia de respaldo de Opus si el encoder no soporta otra. */
+        const val OPUS_FALLBACK_SAMPLE_RATE = 48_000
         const val MIN_OPUS_API = Build.VERSION_CODES.Q
 
         private const val AAC_MIN_SAMPLE_RATE = 8_000
@@ -54,21 +58,33 @@ data class EncoderFormat(
         private const val AAC_FALLBACK_SAMPLE_RATE = 44_100
 
         /**
-         * Elige Ogg/Opus cuando la API lo permite y hay encoder que acepte los
-         * 48000 Hz; en cualquier otro caso, AAC-LC/M4A.
+         * Elige Ogg/Opus a la frecuencia más chica que cubra la del motor
+         * ([OpusRates.preferredFor]); si el dispositivo no la soporta, prueba
+         * 48000 Hz, y en cualquier otro caso cae a AAC-LC/M4A.
          *
          * @param engineSampleRate frecuencia del PCM del motor (p. ej. 22050).
          */
         fun choose(engineSampleRate: Int): EncoderFormat {
-            if (Build.VERSION.SDK_INT >= MIN_OPUS_API &&
-                hasEncoderForSampleRate(OPUS_MIME, OPUS_SAMPLE_RATE)
-            ) {
-                return EncoderFormat(
-                    mimeType = OPUS_MIME,
-                    sampleRate = OPUS_SAMPLE_RATE,
-                    bitrate = OPUS_BITRATE,
-                    container = AudioContainer.OGG,
-                )
+            if (Build.VERSION.SDK_INT >= MIN_OPUS_API) {
+                val preferred = OpusRates.preferredFor(engineSampleRate)
+                if (hasEncoderForSampleRate(OPUS_MIME, preferred)) {
+                    return EncoderFormat(
+                        mimeType = OPUS_MIME,
+                        sampleRate = preferred,
+                        bitrate = OPUS_BITRATE,
+                        container = AudioContainer.OGG,
+                    )
+                }
+                if (preferred != OPUS_FALLBACK_SAMPLE_RATE &&
+                    hasEncoderForSampleRate(OPUS_MIME, OPUS_FALLBACK_SAMPLE_RATE)
+                ) {
+                    return EncoderFormat(
+                        mimeType = OPUS_MIME,
+                        sampleRate = OPUS_FALLBACK_SAMPLE_RATE,
+                        bitrate = OPUS_BITRATE,
+                        container = AudioContainer.OGG,
+                    )
+                }
             }
             return EncoderFormat(
                 mimeType = AAC_MIME,
@@ -88,7 +104,7 @@ data class EncoderFormat(
                     info.supportedTypes.any { type -> type.equals(mimeType, ignoreCase = true) }
             }
 
-        private fun hasEncoderForSampleRate(mimeType: String, sampleRate: Int): Boolean =
+        internal fun hasEncoderForSampleRate(mimeType: String, sampleRate: Int): Boolean =
             encodersFor(mimeType).any { encoder ->
                 encoder.getCapabilitiesForType(mimeType)
                     .audioCapabilities

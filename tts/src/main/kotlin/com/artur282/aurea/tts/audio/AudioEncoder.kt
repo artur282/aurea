@@ -140,6 +140,10 @@ class AudioEncoder(
             MONO_CHANNELS,
         )
         mediaFormat.setInteger(MediaFormat.KEY_BIT_RATE, format.bitrate)
+        // Sin KEY_MAX_INPUT_SIZE algunos encoders (el Opus del emulador a
+        // 16000/24000 Hz, por ejemplo) entregan buffers de entrada de capacidad
+        // cero: feed() no avanzaría y el capítulo moriría por timeout.
+        mediaFormat.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, maxInputSizeBytes())
         if (format.mimeType == EncoderFormat.AAC_MIME) {
             mediaFormat.setInteger(
                 MediaFormat.KEY_AAC_PROFILE,
@@ -155,6 +159,11 @@ class AudioEncoder(
             val inputIndex = awaitInputBuffer()
             val buffer = codec.getInputBuffer(inputIndex)!!
             val size = minOf(buffer.capacity(), pcm.size - offset)
+            check(size > 0) {
+                "El encoder devolvió un buffer de entrada sin capacidad " +
+                    "(capacidad=${buffer.capacity()}, formato=${format.mimeType} " +
+                    "a ${format.sampleRate} Hz)"
+            }
             buffer.clear()
             buffer.put(pcm, offset, size)
             codec.queueInputBuffer(inputIndex, 0, size, presentationTimeUs(), 0)
@@ -164,10 +173,15 @@ class AudioEncoder(
         }
     }
 
-    private fun drainOutput() {
+    /**
+     * Drena salida mientras haya. Con [timeoutUs] > 0 espera ese tiempo a que
+     * aparezca un buffer: es lo que desbloquea al encoder cuando retiene los
+     * buffers de entrada hasta que se liberan los de salida.
+     */
+    private fun drainOutput(timeoutUs: Long = 0L) {
         val info = MediaCodec.BufferInfo()
         while (true) {
-            when (val outputIndex = codec.dequeueOutputBuffer(info, 0)) {
+            when (val outputIndex = codec.dequeueOutputBuffer(info, timeoutUs)) {
                 MediaCodec.INFO_TRY_AGAIN_LATER -> return
                 MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> startMuxer(codec.outputFormat)
                 else -> if (outputIndex >= 0) writeOutput(outputIndex, info)
@@ -234,6 +248,10 @@ class AudioEncoder(
         while (System.nanoTime() < deadlineNs) {
             val inputIndex = codec.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
             if (inputIndex >= 0) return inputIndex
+            // Sin buffer de entrada puede ser que el encoder esté esperando a
+            // que se liberen buffers de salida (algunos C2 los retienen hasta
+            // llenar una trama): drenar bloqueando un poco evita el deadlock.
+            drainOutput(DEQUEUE_TIMEOUT_US)
         }
         error("El encoder no liberó un buffer de entrada en $INPUT_TIMEOUT_SECONDS s")
     }
@@ -277,6 +295,11 @@ class AudioEncoder(
         check(finished == null) { "El encoder ya se finalizó" }
     }
 
+    /** 100 ms de PCM mono 16 bits: ventana cómoda para cualquier encoder. */
+    private fun maxInputSizeBytes(): Int =
+        (format.sampleRate * PCM_BYTES_PER_FRAME / INPUT_WINDOW_DIVISOR)
+            .coerceAtLeast(MIN_INPUT_BYTES)
+
     private fun presentationTimeUs(): Long =
         framesEncoded * MICROSECONDS_PER_SECOND / format.sampleRate
 
@@ -299,6 +322,12 @@ class AudioEncoder(
         const val INPUT_TIMEOUT_SECONDS = 10L
         const val DRAIN_TIMEOUT_SECONDS = 10L
         const val MICROSECONDS_PER_SECOND = 1_000_000L
+
+        /** Divisor de 1 s: los buffers de entrada piden 100 ms de PCM. */
+        const val INPUT_WINDOW_DIVISOR = 10
+
+        /** Piso de capacidad para frecuencias muy bajas. */
+        const val MIN_INPUT_BYTES = 1_024
     }
 }
 

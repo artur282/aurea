@@ -3,9 +3,10 @@ package com.artur282.aurea.tts.audio
 /**
  * Remuestreador mono por interpolación lineal, JVM puro.
  *
- * **Por qué existe:** el pipeline fija 48000 Hz para Opus; el motor entrega PCM
- * a 16000 o 22050 Hz (frecuencias no válidas para Opus). El
- * remuestreo mantiene un único formato de salida para Opus y el AAC de reserva.
+ * **Por qué existe:** Opus sólo admite 8/12/16/24/48 kHz y los motores Piper
+ * entregan PCM a 16000 o 22050 Hz. El encoder pide la frecuencia de Opus más
+ * cercana (16000, 24000 o 48000); cuando no coincide, este remuestreador
+ * adapta el PCM.
  *
  * **Coste asumido:** la interpolación lineal no lleva filtro antialias, así que
  * la energía por encima de ~11 kHz (Nyquist original) se pliega; en voz hablada
