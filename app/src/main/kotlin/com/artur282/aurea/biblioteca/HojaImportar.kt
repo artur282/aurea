@@ -35,6 +35,7 @@ internal fun HojaImportar(
     onDismiss: () -> Unit,
     onElegirArchivos: () -> Unit,
     onEscanearCarpeta: () -> Unit,
+    onImportarAurea: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     HojaBase(onDismiss = onDismiss, modifier = modifier.testTag(TAG_HOJA_IMPORTAR)) {
@@ -54,6 +55,12 @@ internal fun HojaImportar(
             titulo = "Escanear carpeta",
             descripcion = "Elegí una subcarpeta con EPUB/PDF: la raíz de Descargas está protegida",
             onClick = onEscanearCarpeta,
+        )
+        OpcionDeImportacion(
+            icono = R.drawable.ic_file_open,
+            titulo = "Bundle de Áurea Studio",
+            descripcion = "ZIP ya convertido: audio, marcas y sidecars listos para escuchar",
+            onClick = onImportarAurea,
         )
         Box(modifier = Modifier.padding(bottom = 24.dp))
     }

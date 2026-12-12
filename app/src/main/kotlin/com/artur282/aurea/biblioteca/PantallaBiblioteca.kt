@@ -102,6 +102,11 @@ fun PantallaBiblioteca(
     ) { uri ->
         if (uri != null) viewModel.onImportarCarpeta(uri)
     }
+    val bundleAurea = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) viewModel.onImportarAurea(uri)
+    }
 
     ContenidoBiblioteca(
         state = state,
@@ -112,6 +117,7 @@ fun PantallaBiblioteca(
         onFilter = viewModel::onFilter,
         onElegirArchivos = { picker.launch(TIPOS_IMPORTABLES) },
         onEscanearCarpeta = { arbol.launch(null) },
+        onImportarAurea = { bundleAurea.launch(arrayOf("application/zip", "application/octet-stream")) },
         onReintentar = viewModel::reintentar,
         onDescartarInforme = viewModel::onDescartarInforme,
         onCancelarImportacion = viewModel::onCancelarImportacion,
@@ -139,6 +145,7 @@ internal fun ContenidoBiblioteca(
     onFilter: (LibraryFilter) -> Unit,
     onElegirArchivos: () -> Unit,
     onEscanearCarpeta: () -> Unit,
+    onImportarAurea: () -> Unit = {},
     onReintentar: () -> Unit,
     onDescartarInforme: () -> Unit,
     onCancelarImportacion: () -> Unit,
@@ -270,6 +277,10 @@ internal fun ContenidoBiblioteca(
                 onEscanearCarpeta = {
                     hojaImportarAbierta = false
                     onEscanearCarpeta()
+                },
+                onImportarAurea = {
+                    hojaImportarAbierta = false
+                    onImportarAurea()
                 },
             )
         }

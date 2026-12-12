@@ -168,6 +168,15 @@ class BibliotecaViewModel(
         )
     }
 
+    /** Importa el ZIP de un bundle ya convertido por Aurea Studio. */
+    fun onImportarAurea(uri: Uri) {
+        lanzarImportacion(
+            SolicitudImportacion(total = 1) { onProgress ->
+                importador.importarAurea(uri, onProgress)
+            },
+        )
+    }
+
     /** Cancela el barrido o la importación en curso. */
     fun onCancelarImportacion() {
         val enCurso = importacionEnCurso ?: return

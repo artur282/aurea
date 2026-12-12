@@ -20,6 +20,16 @@ interface ImportadorBiblioteca {
         treeUri: Uri,
         onProgress: (ImportProgress) -> Unit,
     ): ImportReport
+
+    /** Importa un ZIP ya convertido por Aurea Studio. */
+    suspend fun importarAurea(
+        uri: Uri,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportReport = ImportReport(
+        imported = emptyList(),
+        duplicates = emptyList(),
+        failed = listOf(ImportFailure("Áurea Studio", "este importador no acepta bundles")),
+    )
 }
 
 /**
@@ -29,6 +39,7 @@ interface ImportadorBiblioteca {
 class ImportadorDeApp(
     private val importer: BookImporter,
     private val listador: ListadorDeCarpeta,
+    private val bundleImporter: AureaBundleImporter,
 ) : ImportadorBiblioteca {
 
     override suspend fun importar(
@@ -51,6 +62,27 @@ class ImportadorDeApp(
             uris = documentos.map { Uri.parse(it.uri) },
             policy = DuplicatePolicy.CONSERVAR,
             onProgress = onProgress,
+        )
+    }
+
+    override suspend fun importarAurea(
+        uri: Uri,
+        onProgress: (ImportProgress) -> Unit,
+    ): ImportReport = when (val outcome = bundleImporter.import(uri, onProgress)) {
+        is BundleImportOutcome.Imported -> ImportReport(
+            imported = listOf(outcome.title),
+            duplicates = emptyList(),
+            failed = emptyList(),
+        )
+        is BundleImportOutcome.Duplicate -> ImportReport(
+            imported = emptyList(),
+            duplicates = listOf(outcome.title),
+            failed = emptyList(),
+        )
+        is BundleImportOutcome.Failed -> ImportReport(
+            imported = emptyList(),
+            duplicates = emptyList(),
+            failed = listOf(ImportFailure(outcome.title, outcome.reason)),
         )
     }
 }

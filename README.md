@@ -6,7 +6,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Características
 
-- **Importación** de EPUB y PDF vía SAF: ficheros sueltos o **carpeta entera**.
+- **Importación** de EPUB y PDF vía SAF: ficheros sueltos o **carpeta entera**. También acepta el **ZIP de Aurea Studio** ya convertido (audio por capítulo, marcas y sidecars) y lo deja listo para escuchar sin reconvertir.
 - **Estructura PDF**: cabeceras, pies y folios descartados por coordenadas Y (bandas del 8 %), palabras cortadas unidas y párrafos separados por hueco vertical.
 - **Conversión** a Ogg/Opus 24 kbps mono 48 kHz (**15,97 MB/h** medidos), un fichero por capítulo y un *sidecar* JSON con las marcas de tiempo de cada frase. Reanudable y cancelable (`WorkManager` + servicio en primer plano `mediaProcessing`).
 - **Motor de voz** `sherpa-onnx` in-process con modelos **VITS/Piper int8** en español: un paquete por voz, monohablante.
@@ -26,12 +26,7 @@ App Android nativa (**Kotlin + Jetpack Compose**) que convierte **EPUB y PDF** e
 
 ## Estado
 
-**v1.5.1** (rama `main`): fases **0–7** + mejoras de ingeniería/UX + olas de
-voces/navegación, actualizaciones desde GitHub Releases y la auditoría UX
-completa. Suites JVM: **931 tests** (`:core` 245 · `:tts` 48 · `:data` 78 ·
-`:app` 560; 1 *skipped* de corpus), 0 fallos; `:app:assembleDebug`,
-`:app:compileDebugAndroidTestKotlin` y `:app:lintDebug` OK. Corpus **42/42**
-EPUB y **9/9** PDF. Conversión y reproducción siguen 100 % offline.
+**v1.5.5** (rama `main`): fases **0–7**, importación de bundles de Aurea Studio, mejoras de ingeniería/UX, olas de voces/navegación, actualizaciones desde GitHub Releases y la auditoría UX completa. Suites JVM: **947 tests** (`:core` 248 · `:tts` 47 · `:data` 80 · `:app` 572; 1 *skipped* de corpus), 0 fallos. Conversión y reproducción siguen 100 % offline.
 
 Incluye navegación inferior de 4 pestañas, 7 voces Piper con preview local,
 gestor de cola con tarjetas por libro, actualizaciones firmadas por el sistema,
@@ -96,7 +91,7 @@ Núcleo testeable sin teléfono ni emulador:
 
 **Áurea** is a native Android app (**Kotlin + Jetpack Compose**) that turns **EPUB and PDF files into audiobooks, 100% offline on-device**, with a full library and **per-sentence read-along** (the text highlights exactly as it plays).
 
-- **Features**: SAF import (single files or a whole folder); PDF structure cleanup by Y coordinates; editable pronunciation dictionary with JSON import/export; Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Piper Spanish voices running in-process, with seven downloadable voice packages verified by checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off; sleep timer to the end of the current sentence, silence skipping, 0.5×–3× speed and Markdown quote export; per-chapter RTF/memory metrics with a Diagnostics screen. There is **no online book search**: the library only ingests local files; the network is used solely for the manual voice catalog, while conversion and playback stay fully offline.
+- **Features**: SAF import (single files or a whole folder) plus Aurea Studio ZIP bundles (per-chapter audio, marks and sidecars imported as ready books); PDF structure cleanup by Y coordinates; editable pronunciation dictionary with JSON import/export; Ogg/Opus conversion (measured **15.97 MB/h**), one file per chapter plus a JSON sidecar with per-sentence timestamps; `sherpa-onnx` + Piper Spanish voices running in-process, with seven downloadable voice packages verified by checksum; Room library with covers, series, collections and stats; Media3 playback with the screen off; sleep timer to the end of the current sentence, silence skipping, 0.5×–3× speed and Markdown quote export; per-chapter RTF/memory metrics with a Diagnostics screen. There is **no online book search**: the library only ingests local files; the network is used solely for the manual voice catalog, while conversion and playback stay fully offline.
 - **Status**: phases 0–7 implemented and verified on a Galaxy S23; manual on-device acceptance remains.
 - **Build**: open in Android Studio or run `./gradlew assembleDebug`; phone-free test suite via `./gradlew :core:test`.
 - **Docs**: `AGENTS.md` (in Spanish). Only the README and the agent rules are versioned; the plan and architecture notes stay out of the repo.

@@ -13,6 +13,7 @@ import com.artur282.aurea.actualizaciones.UpdateRepository
 import com.artur282.aurea.actualizaciones.UpdateScheduler
 import com.artur282.aurea.almacenamiento.ExportadorDeAudio
 import com.artur282.aurea.almacenamiento.ExportarAudiobooks
+import com.artur282.aurea.biblioteca.AureaBundleImporter
 import com.artur282.aurea.biblioteca.BookDataCleaner
 import com.artur282.aurea.biblioteca.BookImporter
 import com.artur282.aurea.biblioteca.CoverStore
@@ -234,11 +235,24 @@ class AureaApp : Application(), Configuration.Provider {
         ExportarAudiobooks(this, storage.audioRoot)
     }
 
+    /** Importa bundles ZIP ya convertidos por Aurea Studio. */
+    private val aureaBundleImporter by lazy {
+        AureaBundleImporter(
+            resolver = contentResolver,
+            cacheDir = cacheDir,
+            storage = storage,
+            covers = coverStore,
+            books = books,
+            db = db,
+        )
+    }
+
     /** Puerta de importación de la Biblioteca: SAF múltiple o carpeta. */
     val importadorBiblioteca: ImportadorBiblioteca by lazy {
         ImportadorDeApp(
             importer = bookImporter,
             listador = ListadorDeCarpetaDocumentFile(this),
+            bundleImporter = aureaBundleImporter,
         )
     }
 
