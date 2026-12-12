@@ -28,6 +28,9 @@ enum class BookStatus {
 enum class BookFormat {
     EPUB,
     PDF,
+
+    /** Bundle ya convertido por Aurea Studio (audio + sidecars). */
+    AUREA_STUDIO,
 }
 
 /**

@@ -362,13 +362,14 @@ class LectorViewModel(
         }
     }
 
-    private fun mensajeSinTexto(book: BookEntity): String =
-        if (book.format == BookFormat.PDF) {
+    private fun mensajeSinTexto(book: BookEntity): String = when (book.format) {
+        BookFormat.PDF ->
             "Este PDF no tiene capa de texto: no hay texto que leer. " +
                 "La conversión no está disponible en la v1 y no se promete OCR."
-        } else {
-            "Este libro no tiene texto que mostrar."
-        }
+        BookFormat.AUREA_STUDIO ->
+            "Este audiolibro ya viene convertido; el texto sincronizado está en el read-along."
+        else -> "Este libro no tiene texto que mostrar."
+    }
 
     private fun Throwable.readableMessage(): String =
         message?.takeIf { it.isNotBlank() } ?: this::class.java.simpleName

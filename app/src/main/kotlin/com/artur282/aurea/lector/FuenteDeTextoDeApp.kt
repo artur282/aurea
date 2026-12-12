@@ -32,6 +32,7 @@ class FuenteDeTextoDeApp(private val pdf: PdfTextProvider) : FuenteDeTextoDeLibr
         return when (book.format ?: formatoDe(source)) {
             BookFormat.EPUB -> EpubReader.read(bytes).chapters.map { it.aLectura() }
             BookFormat.PDF -> capitulosDePdf(bytes)
+            BookFormat.AUREA_STUDIO -> emptyList()
         }
     }
 

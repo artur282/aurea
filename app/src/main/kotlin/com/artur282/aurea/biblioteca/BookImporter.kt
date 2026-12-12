@@ -193,6 +193,7 @@ class BookImporter(
         when (format) {
             BookFormat.EPUB -> extractEpub(document.bytes)
             BookFormat.PDF -> extractPdf(document.bytes, document.displayTitle)
+            BookFormat.AUREA_STUDIO -> error("los bundles se importan con AureaBundleImporter")
         }
 
     private fun extractEpub(bytes: ByteArray): ImportedMetadata {
@@ -248,6 +249,7 @@ class BookImporter(
         get() = when (this) {
             BookFormat.EPUB -> EPUB_EXTENSION
             BookFormat.PDF -> PDF_EXTENSION
+            BookFormat.AUREA_STUDIO -> "aurea"
         }
 
     private data class ImportedMetadata(

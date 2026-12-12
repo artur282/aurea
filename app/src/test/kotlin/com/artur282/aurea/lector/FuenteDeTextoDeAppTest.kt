@@ -107,6 +107,7 @@ class FuenteDeTextoDeAppTest {
         val extension = when (format) {
             BookFormat.EPUB -> "epub"
             BookFormat.PDF -> "pdf"
+            BookFormat.AUREA_STUDIO -> "aurea"
         }
         val source = File(temporal.root, "$BOOK_ID.$extension").apply { writeBytes(bytes) }
         return BookEntity(

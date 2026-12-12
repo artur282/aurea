@@ -32,6 +32,7 @@ data class NewChapter(
     val index: Int,
     val title: String? = null,
     val charCount: Int = 0,
+    val durationMs: Long? = null,
 )
 
 /**
@@ -257,4 +258,5 @@ private fun NewChapter.toEntity(bookId: String): ChapterEntity = ChapterEntity(
     index = index,
     title = title,
     charCount = charCount,
+    durationMs = durationMs,
 )
